@@ -1,0 +1,389 @@
+openapi: 3.1.0
+info:
+  title: POS Sync API
+  version: 0.1.0
+  description: Kontrak API sinkronisasi antara pos-desktop dan pos-api.
+
+paths:
+  /api/v1/sync/sku:
+    get:
+      summary: Delta sync master SKU dan harga aktif per cabang (site_id)
+      parameters:
+        - name: siteId
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int32
+        - name: sinceVersion
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+            default: 0
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            default: 500
+      responses:
+        '200':
+          description: Daftar SKU yang berubah beserta max_version
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkuSyncResponse'
+
+  /api/v1/sync/shifts:
+    post:
+      summary: Upload data shift kasir secara idempotent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShiftSyncRequest'
+      responses:
+        '200':
+          description: Shift sudah ada (idempotent)
+        '201':
+          description: Shift berhasil disimpan
+
+  /api/v1/sync/transactions:
+    post:
+      summary: Upload transaksi penjualan secara idempotent (tx_id TSID)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransactionSyncRequest'
+      responses:
+        '200':
+          description: Transaksi sudah ada (idempotent)
+        '201':
+          description: Transaksi berhasil disimpan
+        '400':
+          description: Payload tidak valid
+
+  /api/v1/sync/users:
+    get:
+      summary: Delta sync master user dan PIN hash ke pos-desktop
+      parameters:
+        - name: sinceVersion
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+            default: 0
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            default: 500
+      responses:
+        '200':
+          description: Daftar user yang berubah beserta maxVersion
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserSyncResponse'
+
+  /api/v1/updates/manifest:
+    get:
+      summary: Cek manifest versi JAR terbaru untuk self-update pos-desktop
+      responses:
+        '200':
+          description: Daftar versi dan checksum SHA-256 per-JAR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdateManifestResponse'
+
+components:
+  schemas:
+    SkuSyncResponse:
+      type: object
+      required: [items, maxVersion, hasMore]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SkuSyncItem'
+        maxVersion:
+          type: integer
+          format: int64
+        hasMore:
+          type: boolean
+
+    SkuSyncItem:
+      type: object
+      required: [skuId, skuIsdisabled, sellprice, disctype, discvalue, isTaxable, syncVersion]
+      properties:
+        skuId:
+          type: integer
+          format: int64
+        skuIsdisabled:
+          type: boolean
+        skuCode:
+          type: string
+          nullable: true
+        skuName:
+          type: string
+          nullable: true
+        productCode:
+          type: string
+        varianceCode:
+          type: string
+        skuoptCode:
+          type: string
+        brandId:
+          type: integer
+          format: int32
+          nullable: true
+        sellprice:
+          type: number
+        disctype:
+          type: string
+          enum: [NONE, VALUE, RATE]
+        discvalue:
+          type: number
+        isTaxable:
+          type: boolean
+        syncVersion:
+          type: integer
+          format: int64
+
+    ShiftSyncRequest:
+      type: object
+      required: [shiftId, siteId, terminalId, cashierId, openedAt, openingCash, shiftStatus]
+      properties:
+        shiftId:
+          type: integer
+          format: int64
+        siteId:
+          type: integer
+          format: int32
+        terminalId:
+          type: integer
+          format: int32
+        cashierId:
+          type: integer
+          format: int64
+        openedAt:
+          type: string
+          format: date-time
+        closedAt:
+          type: string
+          format: date-time
+          nullable: true
+        openingCash:
+          type: number
+        closingCash:
+          type: number
+          nullable: true
+        shiftStatus:
+          type: string
+          enum: [OPEN, CLOSED]
+
+    TransactionSyncRequest:
+      type: object
+      required:
+        [txId, txNumber, siteId, channelId, terminalId, shiftId, cashierId, txstatusId, txDate, grossAmount, discountAmount, taxAmount, netAmount, posVersion, items, payments]
+      properties:
+        txId:
+          type: integer
+          format: int64
+        txNumber:
+          type: string
+        siteId:
+          type: integer
+          format: int32
+        channelId:
+          type: integer
+          format: int32
+        siteeventId:
+          type: integer
+          format: int64
+          nullable: true
+        terminalId:
+          type: integer
+          format: int32
+        shiftId:
+          type: integer
+          format: int64
+        cashierId:
+          type: integer
+          format: int64
+        salespersonId:
+          type: integer
+          format: int64
+          nullable: true
+        customerId:
+          type: integer
+          format: int64
+          nullable: true
+        txstatusId:
+          type: integer
+          format: int32
+        refTxId:
+          type: integer
+          format: int64
+          nullable: true
+        txDate:
+          type: string
+          format: date-time
+        grossAmount:
+          type: number
+        discountAmount:
+          type: number
+        taxAmount:
+          type: number
+        netAmount:
+          type: number
+        voidReason:
+          type: string
+          nullable: true
+        approvedBy:
+          type: integer
+          format: int64
+          nullable: true
+        posVersion:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TransactionItemDto'
+        payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/TransactionPaymentDto'
+
+    TransactionItemDto:
+      type: object
+      required:
+        [txItemId, skuId, skuCode, skuName, qty, orisellprice, oridisctype, oridiscvalue, sellprice, disctype, discvalue, promoDiscount, isTaxable, taxAmount, subtotal]
+      properties:
+        txItemId:
+          type: integer
+          format: int64
+        skuId:
+          type: integer
+          format: int64
+        skuCode:
+          type: string
+        skuName:
+          type: string
+        qty:
+          type: number
+        orisellprice:
+          type: number
+        oridisctype:
+          type: string
+          enum: [NONE, VALUE, RATE]
+        oridiscvalue:
+          type: number
+        sellprice:
+          type: number
+        disctype:
+          type: string
+          enum: [NONE, VALUE, RATE]
+        discvalue:
+          type: number
+        promoId:
+          type: integer
+          format: int64
+          nullable: true
+        promoDiscount:
+          type: number
+        isTaxable:
+          type: boolean
+        taxAmount:
+          type: number
+        subtotal:
+          type: number
+
+    TransactionPaymentDto:
+      type: object
+      required: [txPaymentId, paymentmethodId, amount, paidAt]
+      properties:
+        txPaymentId:
+          type: integer
+          format: int64
+        paymentmethodId:
+          type: integer
+          format: int32
+        deviceId:
+          type: integer
+          format: int32
+          nullable: true
+        amount:
+          type: number
+        referenceNo:
+          type: string
+          nullable: true
+        paidAt:
+          type: string
+          format: date-time
+
+    UserSyncResponse:
+      type: object
+      required: [items, maxVersion, hasMore]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserSyncItem'
+        maxVersion:
+          type: integer
+          format: int64
+        hasMore:
+          type: boolean
+
+    UserSyncItem:
+      type: object
+      required: [userId, username, fullName, roleId, isActive, syncVersion]
+      properties:
+        userId:
+          type: integer
+          format: int64
+        username:
+          type: string
+        fullName:
+          type: string
+        roleId:
+          type: integer
+          format: int32
+        pinHash:
+          type: string
+          nullable: true
+        isActive:
+          type: boolean
+        syncVersion:
+          type: integer
+          format: int64
+
+    UpdateManifestResponse:
+      type: object
+      required: [artifacts]
+      properties:
+        artifacts:
+          type: array
+          items:
+            type: object
+            required: [name, version, sha256, downloadUrl]
+            properties:
+              name:
+                type: string
+              version:
+                type: string
+              sha256:
+                type: string
+              downloadUrl:
+                type: string

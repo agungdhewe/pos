@@ -1,7 +1,7 @@
 # GEMINI.md — Instruksi AI, Rencana Fitur & Teknis Enterprise POS System
 
 Dokumen ini adalah panduan utama bagi AI agent dalam merencanakan dan mengimplementasikan fitur pada monorepo **Enterprise POS System**.
-Gunakan dokumen ini bersama [docs/setup.md](docs/setup.md) sebagai acuan arsitektur dan batasan teknis.
+Gunakan dokumen ini bersama [docs/setup.md](docs/setup.md) dan [docs/database-schema.md](docs/database-schema.md) sebagai acuan arsitektur, spesifikasi skema data (termasuk tabel `sku`), dan batasan teknis.
 
 ---
 
@@ -9,6 +9,7 @@ Gunakan dokumen ini bersama [docs/setup.md](docs/setup.md) sebagai acuan arsitek
 
 1. **Bahasa & Tech Stack**
    - Gunakan **Java 25** (manfaatkan `record`, pattern matching, virtual threads bila relevan) dengan **Gradle (Groovy DSL `build.gradle`)**.
+   - Gunakan **PostgreSQL 18** untuk database pusat/server (`pos-api` & `posadmin`) dan **Firebird 5** untuk database lokal offline-first (`pos-desktop`).
    - Semua build dan test harus berjalan melalui Gradle Wrapper (`./gradlew` di Ubuntu/macOS, `gradlew.bat` di Windows).
 2. **Multiplatform (Windows, Ubuntu, macOS)**
    - Dilarang melakukan hardcode path OS-spesifik (`\` atau `/`). Gunakan `Path.of(...)` dan environment variable / konfigurasi eksternal.

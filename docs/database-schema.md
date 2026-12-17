@@ -1,0 +1,193 @@
+# Spesifikasi Skema Database — Enterprise POS System
+
+Dokumen ini mendefinisikan spesifikasi bisnis dan aturan validasi skema database yang menjadi acuan bersama antara `shared-db/` (PostgreSQL & Firebird), `pos-api`, `posadmin`, dan `pos-desktop`.
+
+---
+
+## 1. Tabel `sku` (Master Data Item)
+
+Tabel `sku` menyimpan master data item yang disinkronkan dengan sistem inventory.
+
+### Daftar Field Minimal
+
+| Nama Field | Tipe Data (Konseptual) | Wajib / Nullable | Keterangan |
+| :--- | :--- | :--- | :--- |
+| `sku_id` | `int8` (BIGINT) | `NOT NULL` | Primary key |
+| `sku_isdisabled` | `bool` (BOOLEAN) | `NOT NULL`, default `false` | Jika `true`, produk nonaktif dan tidak dapat ditransaksikan di POS |
+| `sku_code` | `varchar(90)` | `NULL` | Kode unik SKU untuk masing-masing brand |
+| `sku_name` | `varchar(256)` | `NULL` | Nama item SKU |
+| `product_code` | `varchar(30)` | `NOT NULL`, default `''` | Kode product / article |
+| `variance_code` | `varchar(30)` | `NOT NULL`, default `''` | Kode variasi (misalnya warna, material) |
+| `skuopt_code` | `varchar(30)` | `NOT NULL`, default `''` | Kode opsi SKU (misalnya size) |
+| `brand_id` | `int4` (INTEGER) | `NULL` | Kode brand |
+| `origro` | `varchar(120)` | `NULL` | Nama group original dari supplier / principal |
+| `orictg` | `varchar(120)` | `NULL` | Nama kategori original dari supplier / principal |
+| `gro_id` | `int4` (INTEGER) | `NULL` | Kode group konsolidasi / mapping internal |
+| `ctg_id` | `int4` (INTEGER) | `NULL` | Kode kategori konsolidasi / mapping internal |
+| `sea_id` | `int2` (SMALLINT) | `NULL` | Kode season |
+| `sellprice` | `decimal(15, 2)` | `NULL` / default `0` | Harga jual default |
+| `disctype` | `varchar(10)` | `NOT NULL`, default `'NONE'` | Tipe diskon: `'NONE'`, `'VALUE'` (nominal Rupiah), atau `'RATE'` (persentase) |
+| `discvalue` | `decimal(15, 2)` | `NOT NULL`, default `0` | Nilai diskon sesuai `disctype` (nominal Rupiah jika `'VALUE'`, persentase jika `'RATE'`) |
+| `is_taxable` | `bool` (BOOLEAN) | `NOT NULL`, default `true` | Jika `true`, item dikenai pajak; jika `false`, item dibebaskan dari pajak |
+| `source_updated_at` | `timestamp` | `NULL` | Waktu update terakhir data di sistem utama / inventory (acuan delta sync ke `posadmin`) |
+| `updated_at` | `timestamp` | `NOT NULL`, default `CURRENT_TIMESTAMP` | Waktu update terakhir di `posadmin` (PostgreSQL) |
+| `sync_version` | `int8` (BIGINT) | `NOT NULL`, default `1` | Versi sinkronisasi inkremental untuk *delta sync* dari `posadmin`/`pos-api` ke `pos-desktop` |
+| `synced_at` | `timestamp` | `NULL` | Waktu terakhir data berhasil disinkronkan (ke `posadmin` maupun di sisi lokal `pos-desktop`) |
+
+### Catatan Teknis & Constraint
+1. **Keunikan `sku_code` per Brand:**
+   - Gunakan composite unique constraint `UNIQUE (brand_id, sku_code)` (bukan unique pada `sku_code` saja).
+2. **Kompatibilitas PostgreSQL & Firebird:**
+   - Saat diimplementasikan di `shared-db/migrations/` (PostgreSQL) dan `shared-db/firebird/` (Firebird), sesuaikan tipe `text` menjadi `VARCHAR(n)` dengan panjang yang jelas agar kompatibel di kedua database.
+3. **Alur Sinkronisasi (Delta Sync):**
+   - **Sistem Utama -> `posadmin` (PostgreSQL):** Gunakan `source_updated_at` untuk menarik perubahan data terbaru dari sistem inventory, lalu perbarui `updated_at`, naikkan `sync_version`, dan catat `synced_at`.
+   - **`posadmin` / `pos-api` -> `pos-desktop` (Firebird):** `pos-desktop` mengirim `sync_version` terakhir yang dimiliki untuk mengunduh hanya baris `sku` dengan `sync_version > last_sync_version`, lalu memperbarui `synced_at` lokal.
+
+---
+
+## 2. Aturan Validasi Diskon (`disctype` & `discvalue`)
+
+Pada tabel `sku`, jenis dan nilai diskon ditentukan menggunakan `disctype` dan `discvalue` agar tidak terjadi konflik antara diskon nominal dan persentase.
+
+1. **Database Level (`shared-db/`):**
+   - `disctype` hanya boleh bernilai `'NONE'`, `'VALUE'`, atau `'RATE'`.
+   - Tambahkan `CHECK` constraint untuk konsistensi nilai:
+     ```sql
+     CHECK (disctype IN ('NONE', 'VALUE', 'RATE'))
+     CHECK (discvalue >= 0)
+     CHECK (disctype <> 'RATE' OR discvalue <= 100)
+     ```
+2. **API Level (`pos-api` & `posadmin`):**
+   - Tolak request dengan HTTP `400 Bad Request` apabila `disctype` tidak valid, `discvalue < 0`, atau `disctype = 'RATE'` dengan `discvalue > 100`.
+3. **UI Level (`posadmin`):**
+   - Sediakan pemilih `disctype` (*Tidak Ada* / *Nominal (Rp)* / *Persentase (%)*). Jika `'NONE'` dipilih, input `discvalue` otomatis dinonaktifkan (*disabled*) dan di-reset ke `0`.
+
+---
+
+## 3. Aturan Pricing, Pajak & Pembulatan
+
+1. **Harga Default vs Harga Khusus Cabang (PostgreSQL vs Firebird):**
+   - **Di PostgreSQL (`posadmin` — Pusat):** `sellprice`, `disctype`, dan `discvalue` pada tabel `sku` berfungsi sebagai **harga default/pusat**, sedangkan harga khusus per cabang dan periode disimpan pada tabel terpisah (`sku_branch_price` dengan `site_id`, `sku_id`, `sellprice`, `disctype`, `discvalue`, `effective_from`, `effective_to`, `sync_version`).
+   - **Di Firebird (`pos-desktop` — Cabang):** Mesin kasir hanya menyimpan harga yang **sudah di-resolve** untuk cabang dan periode aktifnya langsung pada tabel `sku` lokal, sehingga tidak perlu menyimpan data cabang lain maupun riwayat periode.
+2. **Status Pajak (`is_taxable`):**
+   - `is_taxable` menentukan apakah item dikenai pajak (`true`) atau dibebaskan dari pajak (`false`), sedangkan tarif pajak mengikuti konfigurasi sistem/cabang.
+   - `sellprice` diasumsikan sudah termasuk pajak (*tax-inclusive*) untuk item dengan `is_taxable = true`, kecuali ditentukan lain oleh konfigurasi cabang.
+3. **Pemisahan Diskon Item (`sku`) vs Promo Engine (`promo.jar`):**
+   - `disctype` dan `discvalue` pada `sku` digunakan untuk diskon langsung/permanen (*markdown price*) dari sistem utama.
+   - Diskon berjadwal, bersyarat, atau kombinasi (seperti beli X gratis Y, bundling, periode tanggal/jam) ditangani oleh `promo.jar`.
+4. **Aturan Pembulatan (*Rounding*):**
+   - Perhitungan diskon persentase (`disctype = 'RATE'`) menggunakan pembulatan `HALF_UP` ke Rupiah terdekat agar hasil kalkulasi di `posadmin`, `pos-api`, dan `pos-desktop` selalu konsisten.
+
+---
+
+## 4. Tabel Transaksi Penjualan
+
+Transaksi dibuat secara *offline-first* di `pos-desktop` (Firebird) dan dikirim ke `pos-api` (PostgreSQL) secara *idempotent*.
+
+### A. `sales_tx` (Header Transaksi)
+
+| Nama Field | Tipe Data (Konseptual) | Wajib / Nullable | Keterangan |
+| :--- | :--- | :--- | :--- |
+| `tx_id` | `int8` (BIGINT) | `NOT NULL` | Primary key (TSID 64-bit) sekaligus **idempotency key** untuk mencegah duplikasi saat retry sync |
+| `tx_number` | `varchar(50)` | `NOT NULL` | Nomor struk unik per terminal/cabang |
+| `site_id` | `int4` (INTEGER) | `NOT NULL` | Kode cabang |
+| `channel_id` | `int2` (SMALLINT) | `NOT NULL` | Foreign key ke tabel `channel` (misalnya reguler/kasir, Tokopedia, dll.) |
+| `siteevent_id` | `int8` (BIGINT) | `NULL` | Foreign key ke tabel `siteevent` (event tertentu yang diadakan toko saat transaksi) |
+| `terminal_id` | `int2` (SMALLINT) | `NOT NULL` | Foreign key ke tabel `terminal` (`0`–`4095`, sekaligus `nodeId` TSID) |
+| `shift_id` | `int8` (BIGINT) | `NOT NULL` | Foreign key ke tabel `shift` (TSID 64-bit) |
+| `cashier_id` | `int8` (BIGINT) | `NOT NULL` | Foreign key ke tabel `user` (`user_id` kasir) |
+| `salesperson_id` | `int8` (BIGINT) | `NULL` | Foreign key ke tabel `salesperson` (sales/SPG yang melayani transaksi) |
+| `customer_id` | `int8` (BIGINT) | `NULL` | Foreign key ke tabel `customer` (`NULL` untuk transaksi *walk-in* / non-member) |
+| `txstatus_id` | `int2` (SMALLINT) | `NOT NULL` | Foreign key ke tabel `txstatus` (misalnya `COMPLETED`, `VOID`, `RETURN`) |
+| `ref_tx_id` | `int8` (BIGINT) | `NULL` | Referensi ke `sales_tx.tx_id` transaksi asli (wajib jika status = `VOID` atau `RETURN`) |
+| `tx_date` | `timestamp` | `NOT NULL` | Waktu transaksi dibuat di kasir |
+| `gross_amount` | `decimal(15, 2)` | `NOT NULL` | Total harga sebelum diskon |
+| `discount_amount` | `decimal(15, 2)` | `NOT NULL`, default `0` | Total seluruh diskon (item + transaksi/promo) |
+| `tax_amount` | `decimal(15, 2)` | `NOT NULL`, default `0` | Total pajak (untuk item dengan `is_taxable = true`) |
+| `net_amount` | `decimal(15, 2)` | `NOT NULL` | Total akhir yang harus dibayar |
+| `void_reason` | `text` / `varchar(255)` | `NULL` | Alasan pembatalan/retur (wajib jika status = `VOID` / `RETURN`) |
+| `approved_by` | `int8` (BIGINT) | `NULL` | Foreign key ke tabel `user` (`user_id` supervisor yang mengotorisasi void/retur/diskon manual) |
+| `pos_version` | `varchar(16)` | `NOT NULL` | Versi aplikasi `pos-desktop` yang digunakan saat transaksi dibuat (untuk tracking) |
+
+### B. `sales_tx_item` (Detail Item Transaksi)
+
+Menyimpan **snapshot** harga, diskon, dan status pajak saat transaksi terjadi agar perubahan master `sku` di masa depan tidak mengubah histori struk.
+
+| Nama Field | Tipe Data (Konseptual) | Wajib / Nullable | Keterangan |
+| :--- | :--- | :--- | :--- |
+| `tx_item_id` | `int8` (BIGINT) | `NOT NULL` | Primary key (TSID 64-bit) |
+| `tx_id` | `int8` (BIGINT) | `NOT NULL` | Foreign key ke `sales_tx.tx_id` |
+| `sku_id` | `int8` (BIGINT) | `NOT NULL` | Referensi ke `sku.sku_id` |
+| `sku_code` | `varchar(100)` | `NOT NULL` | Snapshot kode SKU saat transaksi |
+| `sku_name` | `varchar(255)` | `NOT NULL` | Snapshot nama item saat transaksi |
+| `qty` | `decimal(12, 3)` | `NOT NULL` | Kuantitas (mendukung desimal untuk timbangan) |
+| `orisellprice` | `decimal(15, 2)` | `NOT NULL` | Snapshot harga jual asli dari master `sku` saat transaksi |
+| `oridisctype` | `varchar(10)` | `NOT NULL`, default `'NONE'` | Snapshot tipe diskon asli dari master `sku` (`'NONE'`, `'VALUE'`, `'RATE'`) |
+| `oridiscvalue` | `decimal(15, 2)` | `NOT NULL`, default `0` | Snapshot nilai diskon asli dari master `sku` |
+| `sellprice` | `decimal(15, 2)` | `NOT NULL` | Harga jual satuan final yang dipakai saat transaksi (bisa sama dengan `orisellprice` atau hasil ubah harga manual) |
+| `disctype` | `varchar(10)` | `NOT NULL`, default `'NONE'` | Tipe diskon item final saat transaksi (`'NONE'`, `'VALUE'`, `'RATE'`) |
+| `discvalue` | `decimal(15, 2)` | `NOT NULL`, default `0` | Nilai diskon item final saat transaksi |
+| `promo_id` | `int8` (BIGINT) | `NULL` | Referensi ke promo yang digunakan (jika ada diskon dari `promo.jar`) |
+| `promo_discount` | `decimal(15, 2)` | `NOT NULL`, default `0` | Diskon tambahan dari `promo.jar` |
+| `is_taxable` | `bool` (BOOLEAN) | `NOT NULL` | Snapshot status pajak item saat transaksi |
+| `tax_amount` | `decimal(15, 2)` | `NOT NULL`, default `0` | Nilai pajak baris item |
+| `subtotal` | `decimal(15, 2)` | `NOT NULL` | Nilai akhir baris item setelah diskon |
+
+### C. `sales_tx_payment` (Detail Pembayaran / Split Payment)
+
+| Nama Field | Tipe Data (Konseptual) | Wajib / Nullable | Keterangan |
+| :--- | :--- | :--- | :--- |
+| `tx_payment_id` | `int8` (BIGINT) | `NOT NULL` | Primary key (TSID 64-bit) |
+| `tx_id` | `int8` (BIGINT) | `NOT NULL` | Foreign key ke `sales_tx.tx_id` |
+| `paymentmethod_id` | `int2` (SMALLINT) | `NOT NULL` | Foreign key ke tabel `paymentmethod` (misalnya Tunai, EDC/Kartu, QRIS, Voucher) |
+| `device_id` | `int4` (INTEGER) | `NULL` | Foreign key ke tabel `device` (perangkat EDC/pembayaran non-tunai yang digunakan) |
+| `amount` | `decimal(15, 2)` | `NOT NULL` | Nominal yang dibayar dengan metode ini |
+| `reference_no` | `varchar(100)` | `NULL` | Nomor referensi / approval code EDC / QRIS / kode voucher |
+| `paid_at` | `timestamp` | `NOT NULL` | Waktu pembayaran dicatat |
+
+### D. Tabel Referensi Transaksi (`channel` & `txstatus`)
+
+1. **`channel`**
+   - `channel_id` (`int2`, PK), `channel_code` (`varchar(20)`, unique, misal `'REGULER'`, `'TOPED'`), `channel_name` (`varchar(100)`).
+2. **`txstatus`**
+   - `txstatus_id` (`int2`, PK), `txstatus_code` (`varchar(20)`, unique, misal `'COMPLETED'`, `'VOID'`, `'RETURN'`), `txstatus_name` (`varchar(100)`).
+3. **`terminal`**
+   - `terminal_id` (`int2`, PK, `0`–`4095`), `terminal_code` (`varchar(20)`, unique), `site_id` (`int4`), `terminal_name` (`varchar(100)`), `is_active` (`bool`).
+4. **`shift`**
+   - `shift_id` (`int8`, PK, TSID 64-bit), `site_id` (`int4`), `terminal_id` (`int2`), `cashier_id` (`int8`), `opened_at` (`timestamp`), `closed_at` (`timestamp`, nullable), `opening_cash` (`decimal(15, 2)`), `closing_cash` (`decimal(15, 2)`, nullable), `shift_status` (`varchar(20)` — `'OPEN'` / `'CLOSED'`).
+5. **`paymentmethod`**
+   - `paymentmethod_id` (`int2`, PK), `paymentmethod_code` (`varchar(20)`, unique, misal `'CASH'`, `'EDC_CARD'`, `'QRIS'`, `'VOUCHER'`), `paymentmethod_name` (`varchar(100)`), `is_active` (`bool`).
+6. **`device`**
+   - `device_id` (`int4`, PK), `device_code` (`varchar(30)`, unique), `device_name` (`varchar(100)`), `site_id` (`int4`), `paymentmethod_id` (`int2`, FK ke `paymentmethod`), `is_active` (`bool`).
+7. **`customer`**
+   - `customer_id` (`int8`, PK), `customer_code` (`varchar(30)`, unique), `customer_name` (`varchar(100)`), `phone` (`varchar(30)`), `email` (`varchar(100)`), `is_active` (`bool`).
+8. **`site`**
+   - `site_id` (`int4`, PK), `site_code` (`varchar(20)`, unique), `site_name` (`varchar(100)`), `is_active` (`bool`).
+9. **`role`**
+   - `role_id` (`int2`, PK), `role_code` (`varchar(20)`, unique — e.g. `'ADMIN'`, `'SUPERVISOR'`, `'CASHIER'`), `role_name` (`varchar(50)`).
+10. **`user`**
+   - `user_id` (`int8`, PK), `username` (`varchar(50)`, unique), `full_name` (`varchar(100)`), `role_id` (`int2`, FK ke `role`), `password_hash` (`varchar(255)`, nullable, khusus `posadmin`), `pin_hash` (`varchar(255)`, nullable, untuk kasir/supervisor di `pos-desktop`), `sync_version` (`int8`, default `1`), `is_active` (`bool`).
+10. **`promo`**
+    - `promo_id` (`int8`, PK), `promo_code` (`varchar(30)`, unique), `promo_name` (`varchar(100)`), `promo_type` (`varchar(30)`), `start_at` (`timestamp`), `end_at` (`timestamp`), `sync_version` (`int8`), `is_active` (`bool`).
+11. **`audit_log`**
+    - `audit_id` (`int8`, PK, TSID 64-bit), `site_id` (`int4`), `terminal_id` (`int2`), `user_id` (`int8`, FK ke `user`), `action` (`varchar(50)`), `entity_name` (`varchar(50)`), `entity_id` (`varchar(50)`), `reason` (`varchar(255)`, nullable), `created_at` (`timestamp`).
+12. **`salesperson`**
+    - `salesperson_id` (`int8`, PK), `salesperson_code` (`varchar(30)`, unique), `salesperson_name` (`varchar(100)`), `site_id` (`int4`), `is_active` (`bool`).
+13. **`siteevent`**
+    - `siteevent_id` (`int8`, PK), `site_id` (`int4`, FK ke `site`), `event_code` (`varchar(30)`, unique), `event_name` (`varchar(100)`), `start_at` (`timestamp`), `end_at` (`timestamp`), `is_active` (`bool`).
+
+### Catatan Teknis & Immutability Transaksi
+1. **Append-Only & Immutable:**
+   - Tabel `sales_tx`, `sales_tx_item`, dan `sales_tx_payment` bersifat **immutable** (hanya `INSERT` dan `SELECT`, dilarang `UPDATE` maupun `DELETE`).
+   - Pasang trigger `BEFORE UPDATE OR DELETE` di PostgreSQL maupun Firebird untuk menolak setiap percobaan perubahan atau penghapusan data.
+2. **Void & Return sebagai Transaksi Baru:**
+   - Pembatalan (`VOID`) atau pengembalian (`RETURN`) tidak mengubah baris transaksi asli, melainkan membuat **baris baru** di `sales_tx` dengan nominal pembalik/negatif dan `ref_tx_id` mengarah ke `tx_id` transaksi asli.
+3. **Pemisahan Draft (`sales_tx_hold`) & Antrean Sync (`tx_sync_outbox`):**
+   - Transaksi `HOLD` (parkir struk) disimpan di tabel draft lokal terpisah (`sales_tx_hold` di Firebird) dan tidak masuk ke `sales_tx` sebelum final.
+   - Status antrean upload ke `pos-api` disimpan di tabel terpisah (`tx_sync_outbox` di Firebird) agar `sales_tx` tidak pernah di-`UPDATE` saat status sync berubah.
+4. **Idempotency & Format TSID (`int8`):**
+   - `tx_id`, `tx_item_id`, dan `tx_payment_id` menggunakan **TSID 64-bit (`int8`)** dengan alokasi `41 bit timestamp + 12 bit nodeId + 10 bit sequence`, yang mendukung maksimal **4.096 terminal** (`nodeId` `0`–`4095`) dan hingga `1.024` transaksi per milidetik per terminal.
+   - `pos-api` wajib mengecek `tx_id` sebelum menyimpan. Jika `tx_id` sudah ada di PostgreSQL, kembalikan respons sukses (*idempotent*) tanpa membuat baris duplikat.
+5. **Format Penomoran Struk (`tx_number`):**
+   - `tx_number` di-generate di `pos-desktop` dengan format `{SITE_CODE}-{TERMINAL_CODE}-{YYMMDD}-{SEQ}` (contoh: `JKT01-T05-261217-000001`).
+   - `SEQ` menggunakan 6 digit zero-padded (`000001` s/d `999999`) berdasarkan counter lokal terminal di Firebird dan di-reset ke `000001` setiap berganti hari.

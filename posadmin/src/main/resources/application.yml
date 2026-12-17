@@ -1,0 +1,6 @@
+spring:
+  application:
+    name: posadmin
+  flyway:
+    enabled: true
+    locations: filesystem:../shared-db/migrations

@@ -1,0 +1,18 @@
+plugins {
+    id 'application'
+    id 'org.openjfx.javafxplugin' version '0.1.0'
+}
+
+javafx {
+    version = '25'
+    modules = ['javafx.controls', 'javafx.fxml']
+}
+
+application {
+    mainClass = 'com.pos.desktop.MainApp'
+}
+
+dependencies {
+    implementation 'org.firebirdsql.jdbc:jaybird:6.0.0'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+}
