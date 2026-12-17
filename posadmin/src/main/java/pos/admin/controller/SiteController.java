@@ -3,6 +3,7 @@ package pos.admin.controller;
 import pos.admin.entity.SiteEntity;
 import pos.admin.repository.SiteRepository;
 import java.util.List;
+import java.util.Objects;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -29,12 +30,12 @@ public class SiteController {
 
     @PostMapping
     public SiteEntity save(@RequestBody SiteEntity site) {
-        return siteRepository.save(site);
+        return siteRepository.save(Objects.requireNonNull(site));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Integer id) {
-        siteRepository.deleteById(id);
+        siteRepository.deleteById(Objects.requireNonNull(id));
         return ResponseEntity.noContent().build();
     }
 }

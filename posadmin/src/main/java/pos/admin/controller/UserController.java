@@ -3,6 +3,7 @@ package pos.admin.controller;
 import pos.admin.entity.UserEntity;
 import pos.admin.repository.UserRepository;
 import java.util.List;
+import java.util.Objects;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -36,12 +37,12 @@ public class UserController {
             user.setPasswordHash(passwordEncoder.encode(user.getPasswordHash()));
         }
         user.setSyncVersion(user.getSyncVersion() == null ? 1L : user.getSyncVersion() + 1);
-        return userRepository.save(user);
+        return userRepository.save(Objects.requireNonNull(user));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
-        userRepository.deleteById(id);
+        userRepository.deleteById(Objects.requireNonNull(id));
         return ResponseEntity.noContent().build();
     }
 }

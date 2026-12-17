@@ -3,6 +3,7 @@ package pos.admin.controller;
 import pos.admin.entity.RoleEntity;
 import pos.admin.repository.RoleRepository;
 import java.util.List;
+import java.util.Objects;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -29,12 +30,12 @@ public class RoleController {
 
     @PostMapping
     public RoleEntity save(@RequestBody RoleEntity role) {
-        return roleRepository.save(role);
+        return roleRepository.save(Objects.requireNonNull(role));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Short id) {
-        roleRepository.deleteById(id);
+        roleRepository.deleteById(Objects.requireNonNull(id));
         return ResponseEntity.noContent().build();
     }
 }

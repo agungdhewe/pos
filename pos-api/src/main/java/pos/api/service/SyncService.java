@@ -17,6 +17,7 @@ import pos.api.repository.ShiftRepository;
 import pos.api.repository.SkuSyncRepository;
 import pos.api.repository.UserSyncRepository;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -50,7 +51,8 @@ public class SyncService {
         boolean hasMore = fetched.size() > safeLimit;
         List<SkuSyncItem> items = hasMore ? fetched.subList(0, safeLimit) : fetched;
         long maxVersion = items.stream()
-                .mapToLong(SkuSyncItem::syncVersion)
+                .filter(Objects::nonNull)
+                .mapToLong(item -> item.syncVersion())
                 .max()
                 .orElse(sinceVersion);
         return new SkuSyncResponse(items, maxVersion, hasMore);
@@ -63,7 +65,8 @@ public class SyncService {
         boolean hasMore = fetched.size() > safeLimit;
         List<UserSyncItem> items = hasMore ? fetched.subList(0, safeLimit) : fetched;
         long maxVersion = items.stream()
-                .mapToLong(UserSyncItem::syncVersion)
+                .filter(Objects::nonNull)
+                .mapToLong(item -> item.syncVersion())
                 .max()
                 .orElse(sinceVersion);
         return new UserSyncResponse(items, maxVersion, hasMore);
@@ -71,7 +74,8 @@ public class SyncService {
 
     @Transactional
     public boolean syncShift(ShiftSyncRequest req) {
-        Optional<ShiftEntity> existing = shiftRepository.findById(req.shiftId());
+        Long shiftId = Objects.requireNonNull(req.shiftId(), "shiftId must not be null");
+        Optional<ShiftEntity> existing = shiftRepository.findById(shiftId);
         if (existing.isPresent()) {
             ShiftEntity entity = existing.get();
             if ("CLOSED".equals(req.shiftStatus()) && !"CLOSED".equals(entity.getShiftStatus())) {
@@ -99,7 +103,8 @@ public class SyncService {
 
     @Transactional
     public boolean syncTransaction(TransactionSyncRequest req) {
-        if (salesTxRepository.existsById(req.txId())) {
+        Long txId = Objects.requireNonNull(req.txId(), "txId must not be null");
+        if (salesTxRepository.existsById(txId)) {
             return false;
         }
 

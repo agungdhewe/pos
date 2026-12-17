@@ -28,6 +28,7 @@ Gunakan dokumen ini bersama [docs/setup.md](docs/setup.md) dan [docs/database-sc
    - Operasi sensitif (void, retur, ubah harga manual, tutup shift) wajib mencatat **audit trail** (siapa, kapan, alasan, terminal).
    - Perubahan kontrak API atau skema antar-JAR (`pos-desktop` self-update & `pos-api`) harus menjaga *backward compatibility* agar update parsial tidak memutus integrasi.
    - Fitur kritikal (kalkulasi promo di `promo.jar`, endpoint idempotent di `pos-api`, dan DAO lokal) wajib disertai unit/integration test yang dapat dijalankan via `./gradlew test`.
+   - Jaga *null type safety* pada kode Java (hindari warning IDE/null-analysis dengan menggunakan `Objects.requireNonNull(...)`, `Optional.ofNullable(...)`, atau anotasi `@NonNull`/`@Nullable` saat memanggil API Spring Data JPA seperti `save`, `findById`, `deleteById`, dan `existsById`).
 
 ---
 

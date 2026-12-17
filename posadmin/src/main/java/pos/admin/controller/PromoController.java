@@ -3,6 +3,7 @@ package pos.admin.controller;
 import pos.admin.entity.PromoEntity;
 import pos.admin.repository.PromoRepository;
 import java.util.List;
+import java.util.Objects;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -29,12 +30,12 @@ public class PromoController {
 
     @PostMapping
     public PromoEntity save(@RequestBody PromoEntity promo) {
-        return promoRepository.save(promo);
+        return promoRepository.save(Objects.requireNonNull(promo));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
-        promoRepository.deleteById(id);
+        promoRepository.deleteById(Objects.requireNonNull(id));
         return ResponseEntity.noContent().build();
     }
 }

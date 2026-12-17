@@ -1,5 +1,6 @@
 package pos.admin.config;
 
+import java.util.Optional;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.Customizer;
@@ -10,7 +11,6 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-import pos.admin.entity.RoleEntity;
 import pos.admin.entity.UserEntity;
 import pos.admin.repository.RoleRepository;
 import pos.admin.repository.UserRepository;
@@ -29,8 +29,10 @@ public class SecurityConfig {
             UserEntity user = userRepository.findByUsername(username)
                     .filter(u -> Boolean.TRUE.equals(u.getIsActive()))
                     .orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));
-            String roleCode = roleRepository.findById(user.getRoleId())
-                    .map(RoleEntity::getRoleCode)
+            String roleCode = Optional.ofNullable(user.getRoleId())
+                    .flatMap(roleRepository::findById)
+                    .map(role -> role.getRoleCode())
+                    .filter(code -> code != null && !code.isBlank())
                     .orElse("CASHIER");
             return User.withUsername(user.getUsername())
                     .password(user.getPasswordHash() != null ? user.getPasswordHash() : "")

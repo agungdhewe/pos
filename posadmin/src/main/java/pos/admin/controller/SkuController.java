@@ -4,6 +4,7 @@ import pos.admin.entity.SkuEntity;
 import pos.admin.repository.SkuRepository;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -36,12 +37,12 @@ public class SkuController {
         } else {
             sku.setSyncVersion(sku.getSyncVersion() + 1);
         }
-        return skuRepository.save(sku);
+        return skuRepository.save(Objects.requireNonNull(sku));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
-        skuRepository.deleteById(id);
+        skuRepository.deleteById(Objects.requireNonNull(id));
         return ResponseEntity.noContent().build();
     }
 }

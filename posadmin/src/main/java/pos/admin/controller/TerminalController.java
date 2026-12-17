@@ -3,6 +3,7 @@ package pos.admin.controller;
 import pos.admin.entity.TerminalEntity;
 import pos.admin.repository.TerminalRepository;
 import java.util.List;
+import java.util.Objects;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -29,12 +30,12 @@ public class TerminalController {
 
     @PostMapping
     public TerminalEntity save(@RequestBody TerminalEntity terminal) {
-        return terminalRepository.save(terminal);
+        return terminalRepository.save(Objects.requireNonNull(terminal));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Short id) {
-        terminalRepository.deleteById(id);
+        terminalRepository.deleteById(Objects.requireNonNull(id));
         return ResponseEntity.noContent().build();
     }
 }

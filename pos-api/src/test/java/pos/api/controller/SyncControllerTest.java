@@ -15,7 +15,6 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -63,12 +62,12 @@ class SyncControllerTest {
         when(syncService.syncShift(any())).thenReturn(true).thenReturn(false);
 
         mockMvc.perform(post("/api/v1/sync/shifts")
-                        .contentType(MediaType.APPLICATION_JSON)
+                        .contentType("application/json")
                         .content(payload))
                 .andExpect(status().isCreated());
 
         mockMvc.perform(post("/api/v1/sync/shifts")
-                        .contentType(MediaType.APPLICATION_JSON)
+                        .contentType("application/json")
                         .content(payload))
                 .andExpect(status().isOk());
     }
@@ -124,12 +123,12 @@ class SyncControllerTest {
         when(syncService.syncTransaction(any())).thenReturn(true).thenReturn(false);
 
         mockMvc.perform(post("/api/v1/sync/transactions")
-                        .contentType(MediaType.APPLICATION_JSON)
+                        .contentType("application/json")
                         .content(payload))
                 .andExpect(status().isCreated());
 
         mockMvc.perform(post("/api/v1/sync/transactions")
-                        .contentType(MediaType.APPLICATION_JSON)
+                        .contentType("application/json")
                         .content(payload))
                 .andExpect(status().isOk());
     }
