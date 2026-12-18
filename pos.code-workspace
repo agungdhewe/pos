@@ -6,7 +6,10 @@
 		}
 	],
 	"settings": {
-		"java.compile.nullAnalysis.mode": "automatic",
+		"java.compile.nullAnalysis.mode": "disabled",
+		"java.compile.nullAnalysis.nonnull": [],
+		"java.compile.nullAnalysis.nullable": [],
+
 		"java.configuration.updateBuildConfiguration": "interactive"
 	}
 }
