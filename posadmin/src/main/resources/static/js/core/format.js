@@ -1,0 +1,191 @@
+import { DAY_LABELS } from './config.js';
+import { state } from './state.js';
+
+export function escapeHtml(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+export function formatNumberComma(val) {
+    return Number(val ?? 0).toLocaleString('en-US', { maximumFractionDigits: 0 });
+}
+
+export function formatRelativeLogin(val) {
+    if (!val) return { exact: 'Belum pernah login', badge: '<span class="badge text-bg-secondary">Belum pernah</span>' };
+    const exact = val.replace('T', ' ').slice(0, 19);
+    const diffMin = Math.max(0, Math.floor((Date.now() - new Date(val).getTime()) / 60000));
+    let rel;
+    if (diffMin < 1) rel = 'Baru saja';
+    else if (diffMin < 60) rel = `${diffMin} menit lalu`;
+    else if (diffMin < 1440) rel = `${Math.floor(diffMin / 60)} jam lalu`;
+    else rel = `${Math.floor(diffMin / 1440)} hari lalu`;
+    const color = diffMin < 60 ? 'success' : (diffMin < 1440 ? 'info' : 'secondary');
+    return { exact, badge: `<span class="badge text-bg-${color}">${rel}</span>` };
+}
+
+export function formatValidDays(validDays) {
+    if (!validDays) return 'Setiap Hari';
+    const set = new Set(validDays.split(',').map(s => s.trim()).filter(Boolean));
+    if (set.size === 0 || set.size === 7) return 'Setiap Hari';
+    return DAY_LABELS.filter(d => set.has(d.val)).map(d => d.label).join(', ');
+}
+
+export function buildUnitSelectOptions(selectedUnitId, includePlaceholder = false) {
+    const base = includePlaceholder ? '<option value="">-- Pilih Unit --</option>' : '';
+    return base + state.allUnitsCache.map(u =>
+        `<option value="${u.unitId}" ${String(u.unitId) === String(selectedUnitId ?? '') ? 'selected' : ''}>${u.unitCode} — ${u.unitName}${u.isActive ? '' : ' (Nonaktif)'}</option>`
+    ).join('');
+}
+
+export function formatCell(col, val, row) {
+    if (col === 'isActive') {
+        return val
+            ? '<span class="badge text-bg-success">Aktif</span>'
+            : '<span class="badge text-bg-secondary">Nonaktif</span>';
+    }
+    if (col === 'online') {
+        return val
+            ? '<span class="badge text-bg-success"><i class="bi bi-circle-fill me-1" style="font-size:0.5rem;"></i>Online</span>'
+            : '<span class="badge text-bg-secondary"><i class="bi bi-circle-fill me-1" style="font-size:0.5rem;"></i>Offline</span>';
+    }
+    if (col === 'lastSyncAt') {
+        if (!row?.isActive || !val) return '-';
+        const diffMin = Math.max(0, Math.floor((Date.now() - new Date(val).getTime()) / 60000));
+        let text;
+        if (diffMin < 1) text = 'Baru saja';
+        else if (diffMin < 60) text = `${diffMin} menit yang lalu`;
+        else if (diffMin < 1440) text = `${Math.floor(diffMin / 60)} jam yang lalu`;
+        else text = `${Math.floor(diffMin / 1440)} hari yang lalu`;
+
+        const color = diffMin < 15 ? 'success' : (diffMin <= 60 ? 'warning' : 'danger');
+        return `<span class="badge text-bg-${color}">${text}</span>`;
+    }
+    if (col === 'sellprice') {
+        return formatNumberComma(val);
+    }
+    if (col === 'todaySalesAmount' || col === 'netAmount' || col === 'totalSalesAmount') {
+        return `<span class="fw-semibold">Rp ${Number(val ?? 0).toLocaleString('id-ID')}</span>`;
+    }
+    if (col === 'txDate') {
+        return val ? `<span class="small">${val.replace('T', ' ').slice(0, 19)}</span>` : '-';
+    }
+    if (col === 'txstatusCode') {
+        const color = val === 'PAID' ? 'success' : (val === 'VOID' ? 'danger' : 'warning');
+        return `<span class="badge text-bg-${color}">${val}</span>`;
+    }
+    if (col === 'todaySalesQty' || col === 'todayTxCount' || col === 'totalTxCount') {
+        return Number(val ?? 0).toLocaleString('id-ID');
+    }
+    if (col === 'email') {
+        return val ? `<span class="small">${val}</span>` : '<span class="text-body-secondary small">-</span>';
+    }
+    if (col === 'siteLabel' && row) {
+        return `<span class="fw-medium" title="${row.siteName || ''}">${row.siteCode || row.siteId}</span> <span class="text-body-secondary small">${row.siteName ? '— ' + row.siteName : ''}</span>`;
+    }
+    if (col === 'promoType') {
+        const colorMap = { ITEM_DISC: 'primary', TX_DISC: 'info', BUY_X_GET_Y: 'warning', BUNDLE: 'dark' };
+        return `<span class="badge text-bg-${colorMap[val] || 'secondary'}">${val ?? '-'}</span>`;
+    }
+    if (col === 'promoBenefit' && row) {
+        if (row.discountType === 'RATE') {
+            const cap = row.maxDiscountAmount != null ? ` <span class="text-body-secondary small">(maks Rp ${formatNumberComma(row.maxDiscountAmount)})</span>` : '';
+            return `<span class="fw-semibold">${Number(row.discountValue ?? 0)}%</span>${cap}`;
+        }
+        if (row.discountType === 'VALUE') {
+            return `<span class="fw-semibold">Rp ${formatNumberComma(row.discountValue)}</span>`;
+        }
+        if (row.discountType === 'FREE_ITEM') {
+            return `<span class="fw-semibold">Gratis ${Number(row.discountValue ?? 1)} item</span>`;
+        }
+        return '<span class="text-body-secondary">-</span>';
+    }
+    if (col === 'promoPeriod' && row) {
+        const s = row.startAt ? row.startAt.replace('T', ' ').slice(0, 16) : '-';
+        const e = row.endAt ? row.endAt.replace('T', ' ').slice(0, 16) : '-';
+        return `<div class="small text-nowrap">${s}<br><span class="text-body-secondary">s/d ${e}</span></div>`;
+    }
+    if (col === 'promoScope' && row) {
+        const itemBadge = `<span class="badge text-bg-light border text-dark me-1"><i class="bi bi-box-seam me-1"></i>${row.itemCount ?? 0} Item</span>`;
+        const siteLabel = (row.siteCount ?? 0) > 0 ? `${row.siteCount} Cabang` : 'Semua Cabang';
+        const siteBadge = `<span class="badge text-bg-light border text-dark me-1"><i class="bi bi-shop me-1"></i>${siteLabel}</span>`;
+        const tierBadge = (row.tierCount ?? 0) > 0 ? `<span class="badge text-bg-light border text-dark"><i class="bi bi-layers me-1"></i>${row.tierCount} Tier</span>` : '';
+        return `<div class="text-nowrap">${itemBadge}${siteBadge}${tierBadge}</div>`;
+    }
+    if (col === 'priority' && row && row.promoCode !== undefined) {
+        const combo = row.isCombinable ? ' <span class="badge text-bg-info ms-1" title="Dapat digabung promo lain">Combo</span>' : '';
+        return `${val ?? 100}${combo}`;
+    }
+    if (col === 'unitLabel' && row) {
+        if (!row.unitCode && !row.unitId) return '<span class="text-body-secondary">-</span>';
+        return `<span class="badge text-bg-light border text-dark" title="${row.unitName || ''}">${row.unitCode || ('Unit ' + row.unitId)}</span>`;
+    }
+    if (col === 'brandLabel' && row) {
+        if (!row.brandCode && !row.brandId) return '<span class="text-body-secondary">-</span>';
+        return `<span class="fw-medium" title="${row.brandName || ''}">${row.brandCode || ('Brand ' + row.brandId)}</span>`;
+    }
+    if (col === 'skuStatus' && row) {
+        return row.skuIsdisabled
+            ? '<span class="badge text-bg-secondary">Nonaktif</span>'
+            : '<span class="badge text-bg-success">Aktif</span>';
+    }
+    if (col === 'roleLabel' && row) {
+        const color = row.roleCode === 'ADMIN' ? 'danger' : (row.roleCode === 'SUPERVISOR' ? 'primary' : 'secondary');
+        return `<span class="badge text-bg-${color}">${row.roleCode || row.roleId}</span>`;
+    }
+    if (col === 'managedUnits' && row) {
+        const list = row.units || [];
+        if (!list.length) return '<span class="text-body-secondary small">Belum diatur</span>';
+        const maxShow = 3;
+        const shown = list.slice(0, maxShow)
+            .map(u => `<span class="badge text-bg-light border text-dark me-1" title="${u.unitName}">${u.unitCode}</span>`)
+            .join('');
+        const extra = list.length > maxShow
+            ? `<span class="badge text-bg-secondary" title="${list.slice(maxShow).map(u => u.unitCode + ' - ' + u.unitName).join(', ')}">+${list.length - maxShow} lainnya</span>`
+            : '';
+        return `<div class="text-nowrap">${shown}${extra}</div>`;
+    }
+    if (col === 'managedSites' && row) {
+        const list = row.sites || [];
+        if (!list.length) return '<span class="text-body-secondary small">Belum diatur</span>';
+        const maxShow = 3;
+        const shown = list.slice(0, maxShow)
+            .map(s => `<span class="badge text-bg-info-subtle text-info-emphasis border me-1" title="${s.siteName}">${s.siteCode}</span>`)
+            .join('');
+        const extra = list.length > maxShow
+            ? `<span class="badge text-bg-secondary" title="${list.slice(maxShow).map(s => s.siteCode + ' - ' + s.siteName).join(', ')}">+${list.length - maxShow} lainnya</span>`
+            : '';
+        return `<div class="text-nowrap">${shown}${extra}</div>`;
+    }
+    if (col === 'siteBrandsSummary' && row) {
+        const effective = row.effectiveBrands || [];
+        if (row.allUnitBrands) {
+            return `<span class="badge text-bg-success-subtle text-success-emphasis border" title="${effective.map(b => b.brandCode).join(', ') || 'Semua Brand Unit'}"><i class="bi bi-check2-all me-1"></i>Semua Brand Unit (${effective.length})</span>`;
+        }
+        const explicit = row.explicitBrands || [];
+        const maxShow = 3;
+        const shown = explicit.slice(0, maxShow)
+            .map(b => `<span class="badge text-bg-primary-subtle text-primary-emphasis border me-1" title="${b.brandName} (${b.unitCode})">${b.brandCode}</span>`)
+            .join('');
+        const extra = explicit.length > maxShow
+            ? `<span class="badge text-bg-secondary" title="${explicit.slice(maxShow).map(b => b.brandCode).join(', ')}">+${explicit.length - maxShow} lainnya</span>`
+            : '';
+        return `<div class="text-nowrap">${shown}${extra}</div>`;
+    }
+    if (col === 'lastLoginAt') {
+        if (!val) return '<span class="text-body-secondary small">Belum pernah login</span>';
+        const info = formatRelativeLogin(val);
+        return `<div class="small text-nowrap">${info.exact}<div>${info.badge}</div></div>`;
+    }
+    if (col === 'promoUnitBrand' && row) {
+        const uBadge = `<span class="badge text-bg-light border text-dark" title="${row.unitName || ''}"><i class="bi bi-diagram-3 me-1"></i>${row.unitCode || row.unitId}</span>`;
+        const bBadge = row.brandId
+            ? `<div class="small mt-1"><span class="badge text-bg-primary-subtle text-primary-emphasis border">Brand: ${row.brandCode || row.brandId}</span></div>`
+            : `<div class="small mt-1"><span class="badge text-bg-success-subtle text-success-emphasis border">Semua Barang Unit</span></div>`;
+        return `<div>${uBadge}${bBadge}</div>`;
+    }
+    return val ?? '-';
+}

@@ -1,0 +1,132 @@
+import { state } from './state.js';
+
+export function refreshSkuBrandFilterDropdown() {
+    const select = document.getElementById('brandFilter');
+    if (!select) return;
+    const unitVal = document.getElementById('skuUnitFilter')?.value || '';
+    const current = select.value;
+    const filtered = state.allBrandsCache.filter(b => !unitVal || String(b.unitId) === String(unitVal));
+    select.innerHTML = '<option value="">Semua Brand</option>' +
+        filtered.map(b => `<option value="${b.brandId}">${b.brandCode} - ${b.brandName}</option>`).join('');
+    select.value = filtered.some(b => String(b.brandId) === String(current)) ? current : '';
+}
+
+export function refreshSiteBrandFilterDropdown() {
+    const select = document.getElementById('siteBrandFilter');
+    if (!select) return;
+    const unitVal = document.getElementById('siteUnitFilter')?.value || '';
+    const current = select.value;
+    const filtered = state.allBrandsCache.filter(b => !unitVal || String(b.unitId) === String(unitVal));
+    select.innerHTML = '<option value="">Semua Brand</option>' +
+        filtered.map(b => `<option value="${b.brandId}">${b.brandCode} - ${b.brandName}</option>`).join('');
+    select.value = filtered.some(b => String(b.brandId) === String(current)) ? current : '';
+}
+
+export function refreshSpSiteFilterDropdown() {
+    const select = document.getElementById('spSiteFilter');
+    if (!select) return;
+    const unitVal = document.getElementById('spUnitFilter')?.value || '';
+    const current = select.value;
+    const filtered = state.allSitesCache.filter(s => !unitVal || (s.unitIds || []).includes(Number(unitVal)));
+    select.innerHTML = '<option value="">Semua Cabang (Site)</option>' +
+        filtered.map(s => `<option value="${s.siteId}">${s.siteCode} - ${s.siteName}</option>`).join('');
+    select.value = filtered.some(s => String(s.siteId) === String(current)) ? current : '';
+}
+
+export async function loadUnits() {
+    try {
+        const res = await fetch('/api/admin/units');
+        if (!res.ok) return;
+        state.allUnitsCache = await res.json();
+        const opts = '<option value="">Semua Unit</option>' +
+            state.allUnitsCache.map(u => `<option value="${u.unitId}">${u.unitCode} - ${u.unitName}</option>`).join('');
+        ['skuUnitFilter', 'promoUnitFilter', 'spUnitFilter', 'siteUnitFilter', 'brandFilterUnit'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) {
+                const cur = el.value;
+                el.innerHTML = opts;
+                el.value = cur;
+            }
+        });
+    } catch (_) {}
+}
+
+export async function loadRoles() {
+    try {
+        const res = await fetch('/api/admin/roles');
+        if (!res.ok) return;
+        state.allRolesCache = await res.json();
+        const roleFilterEl = document.getElementById('userFilterRole');
+        if (roleFilterEl) {
+            const cur = roleFilterEl.value;
+            roleFilterEl.innerHTML = '<option value="">Semua Role</option>' +
+                state.allRolesCache.map(r => `<option value="${r.roleId}">${r.roleCode} - ${r.roleName}</option>`).join('');
+            roleFilterEl.value = cur;
+        }
+    } catch (_) {}
+}
+
+export async function loadBrands() {
+    try {
+        const res = await fetch('/api/admin/brands');
+        if (!res.ok) return;
+        state.allBrandsCache = await res.json();
+        refreshSkuBrandFilterDropdown();
+        refreshSiteBrandFilterDropdown();
+    } catch (_) {}
+}
+
+export async function loadSites() {
+    try {
+        const res = await fetch('/api/admin/sites');
+        if (!res.ok) return;
+        const sites = await res.json();
+        state.allSitesCache = sites;
+        const optionsHtml = '<option value="">Semua Site</option>' +
+            sites.map(s => `<option value="${s.siteId}">${s.siteCode} - ${s.siteName}</option>`).join('');
+        const select = document.getElementById('siteFilter');
+        if (select) {
+            const current = select.value;
+            select.innerHTML = optionsHtml;
+            select.value = current;
+        }
+        const salesSelect = document.getElementById('salesSiteFilter');
+        if (salesSelect) {
+            const sc = salesSelect.value;
+            salesSelect.innerHTML = optionsHtml;
+            salesSelect.value = sc;
+        }
+        const userSiteSelect = document.getElementById('userFilterSite');
+        if (userSiteSelect) {
+            const usc = userSiteSelect.value;
+            userSiteSelect.innerHTML = '<option value="">Semua Cabang (Site)</option>' +
+                sites.map(s => `<option value="${s.siteId}">${s.siteCode} - ${s.siteName}</option>`).join('');
+            userSiteSelect.value = usc;
+        }
+        refreshSpSiteFilterDropdown();
+    } catch (_) {}
+}
+
+export async function loadSalesTerminals(siteId = '') {
+    try {
+        const url = siteId ? `/api/admin/terminals?siteId=${encodeURIComponent(siteId)}` : '/api/admin/terminals';
+        const res = await fetch(url);
+        if (!res.ok) return;
+        const terminals = await res.json();
+        const select = document.getElementById('salesTerminalFilter');
+        if (select) {
+            select.innerHTML = '<option value="">Semua Terminal</option>' +
+                terminals.map(t => `<option value="${t.terminalId}">${t.terminalCode} - ${t.terminalName}</option>`).join('');
+        }
+    } catch (_) {}
+}
+
+export async function loadMe() {
+    try {
+        const res = await fetch('/api/admin/me');
+        if (res.ok) {
+            const me = await res.json();
+            state.isAdmin = Array.isArray(me.roles) && me.roles.includes('ROLE_ADMIN');
+        }
+    } catch (_) {}
+}
