@@ -75,3 +75,10 @@ Sinkronisasi ke mesin kasir menggunakan **version-based delta sync** dengan acua
    - Worker di `pos-api.jar` melakukan retry otomatis dengan *exponential backoff* saat koneksi kembali tersedia.
 3. **Idempotency:**
    - Karena kedua tahap menggunakan `sku_id` sebagai kunci upsert, pengiriman ulang batch yang sama tidak akan menimbulkan duplikasi data.
+
+---
+
+## Sinkronisasi `sku_barcode` (Multi-Barcode per SKU)
+
+- Setiap `sku` dapat memiliki lebih dari satu barcode pada tabel `sku_barcode` (`barcode_id`, `sku_id`, `barcode`, `is_primary`, `sync_version`, `is_active`).
+- Sinkronisasi `sku_barcode` ke `pos-desktop` mengikuti mekanisme **delta sync berbasis `sync_version`** (mengambil baris dengan `sync_version > last_barcode_sync_version`) agar mesin kasir dapat melakukan scan semua barcode aktif untuk SKU terkait secara offline.

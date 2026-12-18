@@ -1,10 +1,29 @@
 -- init_local.sql — Initial Firebird 5 local schema (pos-desktop)
 
 -- 1. Reference Tables
+CREATE TABLE unit (
+    unit_id      INTEGER NOT NULL PRIMARY KEY,
+    unit_code    VARCHAR(30) NOT NULL UNIQUE,
+    unit_name    VARCHAR(90) NOT NULL,
+    description  VARCHAR(255),
+    is_active    BOOLEAN DEFAULT TRUE NOT NULL,
+    updated_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    sync_version BIGINT DEFAULT 1 NOT NULL
+);
+
+CREATE TABLE brand (
+    brand_id   INTEGER NOT NULL PRIMARY KEY,
+    brand_code VARCHAR(30) NOT NULL UNIQUE,
+    brand_name VARCHAR(100) NOT NULL,
+    unit_id    INTEGER NOT NULL REFERENCES unit(unit_id),
+    is_active  BOOLEAN DEFAULT TRUE NOT NULL
+);
+
 CREATE TABLE site (
     site_id     INTEGER NOT NULL PRIMARY KEY,
     site_code   VARCHAR(20) NOT NULL UNIQUE,
     site_name   VARCHAR(100) NOT NULL,
+    unit_id     INTEGER NOT NULL REFERENCES unit(unit_id),
     is_active   BOOLEAN DEFAULT TRUE NOT NULL
 );
 
@@ -15,13 +34,20 @@ CREATE TABLE role (
 );
 
 CREATE TABLE "user" (
-    user_id      BIGINT NOT NULL PRIMARY KEY,
-    username     VARCHAR(50) NOT NULL UNIQUE,
-    full_name    VARCHAR(100) NOT NULL,
-    role_id      SMALLINT NOT NULL REFERENCES role(role_id),
-    pin_hash     VARCHAR(255),
-    sync_version BIGINT DEFAULT 1 NOT NULL,
-    is_active    BOOLEAN DEFAULT TRUE NOT NULL
+    user_id       BIGINT NOT NULL PRIMARY KEY,
+    username      VARCHAR(50) NOT NULL UNIQUE,
+    full_name     VARCHAR(100) NOT NULL,
+    role_id       SMALLINT NOT NULL REFERENCES role(role_id),
+    pin_hash      VARCHAR(255),
+    last_login_at TIMESTAMP,
+    sync_version  BIGINT DEFAULT 1 NOT NULL,
+    is_active     BOOLEAN DEFAULT TRUE NOT NULL
+);
+
+CREATE TABLE user_unit (
+    user_id BIGINT NOT NULL REFERENCES "user"(user_id),
+    unit_id INTEGER NOT NULL REFERENCES unit(unit_id),
+    PRIMARY KEY (user_id, unit_id)
 );
 
 CREATE TABLE channel (
@@ -88,14 +114,51 @@ CREATE TABLE siteevent (
 );
 
 CREATE TABLE promo (
-    promo_id     BIGINT NOT NULL PRIMARY KEY,
-    promo_code   VARCHAR(30) NOT NULL UNIQUE,
-    promo_name   VARCHAR(100) NOT NULL,
-    promo_type   VARCHAR(30) NOT NULL,
-    start_at     TIMESTAMP NOT NULL,
-    end_at       TIMESTAMP NOT NULL,
-    sync_version BIGINT DEFAULT 1 NOT NULL,
-    is_active    BOOLEAN DEFAULT TRUE NOT NULL
+    promo_id            BIGINT NOT NULL PRIMARY KEY,
+    promo_code          VARCHAR(30) NOT NULL UNIQUE,
+    promo_name          VARCHAR(100) NOT NULL,
+    promo_type          VARCHAR(30) NOT NULL,
+    unit_id             INTEGER NOT NULL REFERENCES unit(unit_id),
+    brand_id            INTEGER REFERENCES brand(brand_id),
+    start_at            TIMESTAMP NOT NULL,
+    end_at              TIMESTAMP NOT NULL,
+    priority            INTEGER DEFAULT 100 NOT NULL,
+    is_combinable       BOOLEAN DEFAULT FALSE NOT NULL,
+    min_tx_amount       DECIMAL(15, 2) DEFAULT 0 NOT NULL,
+    discount_type       VARCHAR(15) DEFAULT 'NONE' NOT NULL,
+    discount_value      DECIMAL(15, 2) DEFAULT 0 NOT NULL,
+    max_discount_amount DECIMAL(15, 2),
+    valid_days          VARCHAR(20),
+    valid_time_from     TIME,
+    valid_time_to       TIME,
+    sync_version        BIGINT DEFAULT 1 NOT NULL,
+    is_active           BOOLEAN DEFAULT TRUE NOT NULL
+);
+
+CREATE TABLE promo_site (
+    promo_id BIGINT NOT NULL REFERENCES promo(promo_id),
+    site_id  INTEGER NOT NULL REFERENCES site(site_id),
+    PRIMARY KEY (promo_id, site_id)
+);
+
+CREATE TABLE promo_item (
+    promo_item_id BIGINT NOT NULL PRIMARY KEY,
+    promo_id      BIGINT NOT NULL REFERENCES promo(promo_id),
+    target_type   VARCHAR(20) NOT NULL,
+    target_code   VARCHAR(100) NOT NULL,
+    min_qty       DECIMAL(12, 3) DEFAULT 1 NOT NULL,
+    item_role     VARCHAR(15) DEFAULT 'TRIGGER' NOT NULL,
+    CONSTRAINT chk_promo_item_target CHECK (target_type IN ('UNIT', 'BRAND', 'CATEGORY', 'SKU')),
+    CONSTRAINT chk_promo_item_role CHECK (item_role IN ('TRIGGER', 'REWARD'))
+);
+
+CREATE TABLE promo_tier (
+    promo_tier_id  BIGINT NOT NULL PRIMARY KEY,
+    promo_id       BIGINT NOT NULL REFERENCES promo(promo_id),
+    min_qty        DECIMAL(12, 3) DEFAULT 1 NOT NULL,
+    customer_tier  VARCHAR(30) DEFAULT 'ALL' NOT NULL,
+    discount_type  VARCHAR(15) DEFAULT 'RATE' NOT NULL,
+    discount_value DECIMAL(15, 2) DEFAULT 0 NOT NULL
 );
 
 -- 2. Local Resolved SKU Table
@@ -127,6 +190,19 @@ CREATE TABLE sku (
 );
 
 CREATE INDEX idx_sku_sync_version ON sku(sync_version);
+
+CREATE TABLE sku_barcode (
+    barcode_id   BIGINT NOT NULL PRIMARY KEY,
+    sku_id       BIGINT NOT NULL REFERENCES sku(sku_id),
+    brand_id     INTEGER,
+    barcode      VARCHAR(100) NOT NULL,
+    is_primary   BOOLEAN DEFAULT FALSE NOT NULL,
+    sync_version BIGINT DEFAULT 1 NOT NULL,
+    is_active    BOOLEAN DEFAULT TRUE NOT NULL,
+    CONSTRAINT uq_sku_barcode_brand UNIQUE (brand_id, barcode)
+);
+
+CREATE INDEX idx_sku_barcode_sku_id ON sku_barcode(sku_id);
 CREATE INDEX idx_sku_code ON sku(sku_code);
 
 -- 3. Shift & Immutable Transactions

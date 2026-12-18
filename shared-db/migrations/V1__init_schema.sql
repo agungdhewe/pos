@@ -45,6 +45,13 @@ CREATE TABLE terminal (
     is_active     BOOLEAN NOT NULL DEFAULT TRUE
 );
 
+CREATE TABLE terminal_status (
+    terminal_id  SMALLINT PRIMARY KEY REFERENCES terminal(terminal_id),
+    last_seen_at TIMESTAMP,
+    last_sync_at TIMESTAMP,
+    pos_version  VARCHAR(16)
+);
+
 CREATE TABLE paymentmethod (
     paymentmethod_id   SMALLINT PRIMARY KEY,
     paymentmethod_code VARCHAR(20) NOT NULL UNIQUE,
@@ -129,6 +136,20 @@ CREATE TABLE sku (
 );
 
 CREATE INDEX idx_sku_sync_version ON sku(sync_version);
+
+CREATE TABLE sku_barcode (
+    barcode_id   BIGINT PRIMARY KEY,
+    sku_id       BIGINT NOT NULL REFERENCES sku(sku_id),
+    brand_id     INTEGER,
+    barcode      VARCHAR(100) NOT NULL,
+    is_primary   BOOLEAN NOT NULL DEFAULT FALSE,
+    sync_version BIGINT NOT NULL DEFAULT 1,
+    is_active    BOOLEAN NOT NULL DEFAULT TRUE,
+    CONSTRAINT uq_sku_barcode_brand UNIQUE (brand_id, barcode)
+);
+
+CREATE INDEX idx_sku_barcode_sku_id ON sku_barcode(sku_id);
+CREATE INDEX idx_sku_barcode_sync_version ON sku_barcode(sync_version);
 
 CREATE TABLE sku_branch_price (
     site_id        INTEGER NOT NULL REFERENCES site(site_id),

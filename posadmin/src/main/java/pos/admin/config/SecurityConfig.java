@@ -1,9 +1,13 @@
 package pos.admin.config;
 
 import java.util.Optional;
+import org.springframework.context.ApplicationListener;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.authentication.event.AuthenticationSuccessEvent;
 import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -16,6 +20,7 @@ import pos.admin.repository.RoleRepository;
 import pos.admin.repository.UserRepository;
 
 @Configuration
+@EnableMethodSecurity
 public class SecurityConfig {
 
     @Bean
@@ -46,11 +51,30 @@ public class SecurityConfig {
         return http
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/login.html", "/styles.css").permitAll()
                         .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "SUPERVISOR")
                         .anyRequest().authenticated()
                 )
-                .formLogin(Customizer.withDefaults())
+                .formLogin(form -> form
+                        .loginPage("/login.html")
+                        .loginProcessingUrl("/login")
+                        .defaultSuccessUrl("/", true)
+                        .permitAll()
+                )
                 .httpBasic(Customizer.withDefaults())
                 .build();
+    }
+
+    @Bean
+    public ApplicationListener<AuthenticationSuccessEvent> loginSuccessListener(JdbcTemplate jdbcTemplate) {
+        return event -> {
+            String username = event.getAuthentication().getName();
+            if (username != null && !username.isBlank()) {
+                jdbcTemplate.update(
+                        "UPDATE \"user\" SET last_login_at = CURRENT_TIMESTAMP WHERE username = ?",
+                        username
+                );
+            }
+        };
     }
 }

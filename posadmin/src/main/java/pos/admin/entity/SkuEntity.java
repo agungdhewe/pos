@@ -36,6 +36,21 @@ public class SkuEntity {
     @Column(name = "brand_id")
     private Integer brandId;
 
+    @Column(name = "origro", length = 100)
+    private String origro;
+
+    @Column(name = "orictg", length = 100)
+    private String orictg;
+
+    @Column(name = "gro_id")
+    private Integer groId;
+
+    @Column(name = "ctg_id")
+    private Integer ctgId;
+
+    @Column(name = "sea_id")
+    private Short seaId;
+
     @Column(name = "sellprice", nullable = false, precision = 15, scale = 2)
     private BigDecimal sellprice = BigDecimal.ZERO;
 
@@ -70,6 +85,16 @@ public class SkuEntity {
     public void setSkuoptCode(String skuoptCode) { this.skuoptCode = skuoptCode; }
     public Integer getBrandId() { return brandId; }
     public void setBrandId(Integer brandId) { this.brandId = brandId; }
+    public String getOrigro() { return origro; }
+    public void setOrigro(String origro) { this.origro = origro; }
+    public String getOrictg() { return orictg; }
+    public void setOrictg(String orictg) { this.orictg = orictg; }
+    public Integer getGroId() { return groId; }
+    public void setGroId(Integer groId) { this.groId = groId; }
+    public Integer getCtgId() { return ctgId; }
+    public void setCtgId(Integer ctgId) { this.ctgId = ctgId; }
+    public Short getSeaId() { return seaId; }
+    public void setSeaId(Short seaId) { this.seaId = seaId; }
     public BigDecimal getSellprice() { return sellprice; }
     public void setSellprice(BigDecimal sellprice) { this.sellprice = sellprice; }
     public String getDisctype() { return disctype; }

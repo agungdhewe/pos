@@ -1,25 +1,207 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-bs-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>POS Admin — Back-Office</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" rel="stylesheet">
     <link rel="stylesheet" href="/styles.css">
 </head>
-<body>
-    <header>
-        <h1>POS Admin Back-Office</h1>
-        <nav>
-            <button data-tab="skus" class="active">Master SKU</button>
-            <button data-tab="sites">Cabang (Site)</button>
-            <button data-tab="terminals">Terminal</button>
-            <button data-tab="users">Pengguna</button>
-            <button data-tab="promos">Promo</button>
-        </nav>
-    </header>
-    <main>
-        <section id="content"></section>
-    </main>
+<body class="bg-body-tertiary">
+    <nav class="navbar navbar-dark bg-dark shadow-sm sticky-top">
+        <div class="container-fluid px-3 px-lg-4">
+            <div class="d-flex align-items-center gap-2">
+                <button class="btn btn-outline-light btn-sm d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebarMenu" aria-controls="sidebarMenu" aria-label="Toggle menu">
+                    &#9776;
+                </button>
+                <a class="navbar-brand fw-semibold mb-0" href="#">POS Admin</a>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <button class="btn btn-outline-light btn-sm" id="themeToggle" type="button">Dark</button>
+                <span class="badge text-bg-secondary d-none d-sm-inline">v0.1.0</span>
+                <a href="/logout" class="btn btn-outline-light btn-sm">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <div class="row">
+            <aside class="col-lg-3 col-xl-2 p-0 border-end bg-body">
+                <div class="offcanvas-lg offcanvas-start h-100" tabindex="-1" id="sidebarMenu" aria-labelledby="sidebarMenuLabel">
+                    <div class="offcanvas-header border-bottom">
+                        <h5 class="offcanvas-title fw-semibold" id="sidebarMenuLabel">Menu</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#sidebarMenu" aria-label="Close"></button>
+                    </div>
+                    <div class="offcanvas-body p-3">
+                        <ul class="nav nav-pills flex-column w-100 gap-1" id="adminTabs">
+                            <li class="nav-item"><button class="nav-link w-100 text-start active" data-tab="dashboard"><i class="bi bi-speedometer2 me-2"></i>Dashboard</button></li>
+                            <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="sales"><i class="bi bi-receipt me-2"></i>Sales</button></li>
+                            <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="units"><i class="bi bi-diagram-3 me-2"></i>Unit</button></li>
+                            <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="brands"><i class="bi bi-award me-2"></i>Brand</button></li>
+                            <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="skus"><i class="bi bi-box-seam me-2"></i>Master SKU</button></li>
+                            <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="sites"><i class="bi bi-shop me-2"></i>Cabang (Site)</button></li>
+                            <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="terminals"><i class="bi bi-pc-display me-2"></i>Terminal</button></li>
+                            <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="users"><i class="bi bi-people me-2"></i>Pengguna</button></li>
+                            <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="roles"><i class="bi bi-shield-lock me-2"></i>Role</button></li>
+                            <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="promos"><i class="bi bi-tags me-2"></i>Promo</button></li>
+                            <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="branchPrices"><i class="bi bi-cash-coin me-2"></i>Harga Cabang</button></li>
+                            <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="reports"><i class="bi bi-bar-chart-line me-2"></i>Laporan</button></li>
+                            <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="auditLogs"><i class="bi bi-journal-text me-2"></i>Audit Log</button></li>
+                        </ul>
+                    </div>
+                </div>
+            </aside>
+
+            <main class="col-lg-9 col-xl-10 p-3 p-lg-4">
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-body d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
+                        <h5 class="mb-0 fw-semibold" id="tabTitle">Master SKU</h5>
+                        <div class="d-flex flex-wrap align-items-center gap-2" id="skuFilterBar">
+                            <input type="text" class="form-control form-control-sm" id="skuSearch" placeholder="Cari kode, nama, product code, barcode..." style="width: 230px;">
+                            <select class="form-select form-select-sm" id="skuUnitFilter" style="width: 170px;">
+                                <option value="">Semua Unit</option>
+                            </select>
+                            <select class="form-select form-select-sm" id="brandFilter" style="width: 160px;">
+                                <option value="">Semua Brand</option>
+                            </select>
+                            <button class="btn btn-primary btn-sm" id="skuSearchBtn" type="button">Cari</button>
+                            <button class="btn btn-outline-secondary btn-sm" id="skuResetBtn" type="button">Reset</button>
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center gap-2 d-none" id="terminalFilterBar">
+                            <select class="form-select form-select-sm" id="siteFilter" style="width: 200px;">
+                                <option value="">Semua Site</option>
+                            </select>
+                            <select class="form-select form-select-sm" id="terminalActiveFilter" style="width: 140px;">
+                                <option value="">Semua Status</option>
+                                <option value="true">Aktif</option>
+                                <option value="false">Nonaktif</option>
+                            </select>
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center gap-2 d-none" id="salesFilterBar">
+                            <input type="text" class="form-control form-control-sm" id="salesTxNumber" placeholder="Cari tx_number..." style="width: 170px;">
+                            <select class="form-select form-select-sm" id="salesSiteFilter" style="width: 160px;">
+                                <option value="">Semua Site</option>
+                            </select>
+                            <select class="form-select form-select-sm" id="salesTerminalFilter" style="width: 160px;">
+                                <option value="">Semua Terminal</option>
+                            </select>
+                            <div class="input-group input-group-sm" style="width: 230px;">
+                                <span class="input-group-text"><i class="bi bi-calendar-range"></i></span>
+                                <input type="text" class="form-control" id="salesDateRange" placeholder="Pilih rentang tanggal..." readonly>
+                            </div>
+                            <div class="btn-group btn-group-sm" role="group">
+                                <button class="btn btn-outline-secondary sales-date-preset" data-preset="today" type="button">Hari Ini</button>
+                                <button class="btn btn-outline-secondary sales-date-preset" data-preset="7d" type="button">7 Hari</button>
+                                <button class="btn btn-outline-secondary sales-date-preset" data-preset="month" type="button">Bulan Ini</button>
+                            </div>
+                            <select class="form-select form-select-sm" id="salesStatusFilter" style="width: 130px;">
+                                <option value="">Semua Status</option>
+                                <option value="1">PAID</option>
+                                <option value="2">VOID</option>
+                                <option value="3">RETURN</option>
+                            </select>
+                            <button class="btn btn-primary btn-sm" id="salesSearchBtn" type="button">Cari</button>
+                            <button class="btn btn-outline-secondary btn-sm" id="salesResetBtn" type="button">Reset</button>
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center gap-2 d-none" id="promoFilterBar">
+                            <input type="text" class="form-control form-control-sm" id="promoSearch" placeholder="Cari kode atau nama promo..." style="width: 200px;">
+                            <select class="form-select form-select-sm" id="promoUnitFilter" style="width: 170px;">
+                                <option value="">Semua Unit</option>
+                            </select>
+                            <select class="form-select form-select-sm" id="promoTypeFilter" style="width: 150px;">
+                                <option value="">Semua Tipe</option>
+                                <option value="ITEM_DISC">ITEM_DISC</option>
+                                <option value="TX_DISC">TX_DISC</option>
+                                <option value="BUY_X_GET_Y">BUY_X_GET_Y</option>
+                                <option value="BUNDLE">BUNDLE</option>
+                            </select>
+                            <select class="form-select form-select-sm" id="promoActiveFilter" style="width: 140px;">
+                                <option value="">Semua Status</option>
+                                <option value="true">Aktif</option>
+                                <option value="false">Nonaktif</option>
+                            </select>
+                            <button class="btn btn-primary btn-sm" id="promoSearchBtn" type="button">Cari</button>
+                            <button class="btn btn-outline-secondary btn-sm" id="promoResetBtn" type="button">Reset</button>
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center gap-2 d-none" id="userFilterBar">
+                            <input type="text" class="form-control form-control-sm" id="userFilterUsername" placeholder="Filter username..." style="width: 155px;">
+                            <input type="text" class="form-control form-control-sm" id="userFilterFullName" placeholder="Filter nama lengkap..." style="width: 180px;">
+                            <select class="form-select form-select-sm" id="userFilterRole" style="width: 155px;">
+                                <option value="">Semua Role</option>
+                            </select>
+                            <select class="form-select form-select-sm" id="userFilterActive" style="width: 140px;">
+                                <option value="">Semua Status</option>
+                                <option value="true">Aktif</option>
+                                <option value="false">Nonaktif</option>
+                            </select>
+                            <button class="btn btn-primary btn-sm" id="userSearchBtn" type="button">Cari</button>
+                            <button class="btn btn-outline-secondary btn-sm" id="userResetBtn" type="button">Reset</button>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-success btn-sm d-none" id="addBtn" type="button">+ Tambah</button>
+                            <button class="btn btn-outline-primary btn-sm" id="refreshBtn">Refresh</button>
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive" id="content"></div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <div class="modal fade" id="skuDetailModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-semibold" id="skuDetailTitle">Detail</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4" id="skuDetailBody"></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="crudModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" id="crudModalDialog">
+            <div class="modal-content">
+                <form id="crudForm">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="crudModalTitle">Form</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body" id="crudModalBody"></div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary btn-sm">Simpan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="promoRulesModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-semibold" id="promoRulesTitle">Atur Promo</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4" id="promoRulesBody"></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Tutup</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <script src="/app.js"></script>
 </body>
 </html>

@@ -1,20 +1,24 @@
 package pos.admin.controller;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import pos.admin.entity.SkuEntity;
-import pos.admin.repository.SkuRepository;
 import java.math.BigDecimal;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import pos.admin.repository.SkuBarcodeRepository;
+import pos.admin.repository.SkuRepository;
 
 @WebMvcTest(SkuController.class)
 class SkuControllerTest {
@@ -25,20 +29,33 @@ class SkuControllerTest {
     @MockitoBean
     private SkuRepository skuRepository;
 
+    @MockitoBean
+    private SkuBarcodeRepository skuBarcodeRepository;
+
+    @MockitoBean
+    private JdbcTemplate jdbcTemplate;
+
     @Test
     @WithMockUser(roles = "ADMIN")
-    void findAllReturnsSkus() throws Exception {
-        SkuEntity sku = new SkuEntity();
-        sku.setSkuId(1001L);
-        sku.setSkuCode("SKU-001");
-        sku.setSkuName("Kopi Susu");
-        sku.setSellprice(new BigDecimal("18000.00"));
+    @SuppressWarnings("unchecked")
+    void findAllReturnsSkusWithBrandAndUnit() throws Exception {
+        SkuController.SkuRowDto row = new SkuController.SkuRowDto(
+                1001L, false, "SKU-001", "GEOX Nebula Man Black 42",
+                "NEBULA", "BLACK", "42",
+                101, "GEOX", "GEOX",
+                1, "UNIT-FSH", "Metro Fashion & Footwear",
+                "FOOTWEAR", "SEPATU", 10, 101, (short) 1,
+                new BigDecimal("2499000.00"), "NONE", BigDecimal.ZERO, true, 1L
+        );
 
-        when(skuRepository.findAll()).thenReturn(List.of(sku));
+        when(jdbcTemplate.query(anyString(), any(RowMapper.class), any(Object[].class)))
+                .thenReturn(List.of(row));
 
         mockMvc.perform(get("/api/admin/skus"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].skuId").value(1001))
-                .andExpect(jsonPath("$[0].skuCode").value("SKU-001"));
+                .andExpect(jsonPath("$[0].skuCode").value("SKU-001"))
+                .andExpect(jsonPath("$[0].brandCode").value("GEOX"))
+                .andExpect(jsonPath("$[0].unitCode").value("UNIT-FSH"));
     }
 }
