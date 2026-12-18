@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+import pos.admin.dto.PageResponse;
 
 @RestController
 @RequestMapping("/api/admin/branch-prices")
@@ -53,8 +54,48 @@ public class BranchPriceController {
             @RequestParam(required = false) Integer siteId,
             @RequestParam(required = false) Long skuId
     ) {
-        StringBuilder sql = new StringBuilder(LIST_SQL);
         List<Object> params = new ArrayList<>();
+        String filterSql = buildFilterSql(siteId, skuId, params);
+        return queryBranchPrices(
+                LIST_SQL + filterSql + " ORDER BY bp.site_id ASC, bp.sku_id ASC, bp.effective_from DESC",
+                params.toArray()
+        );
+    }
+
+    @GetMapping(params = "page")
+    public PageResponse<BranchPriceDto> findPaged(
+            @RequestParam(required = false) Integer siteId,
+            @RequestParam(required = false) Long skuId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "15") int size
+    ) {
+        int safeSize = PageResponse.clampSize(size);
+        List<Object> filterParams = new ArrayList<>();
+        String filterSql = buildFilterSql(siteId, skuId, filterParams);
+
+        Long countRes = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM sku_branch_price bp JOIN site st ON st.site_id = bp.site_id JOIN sku sk ON sk.sku_id = bp.sku_id WHERE 1=1" + filterSql,
+                Long.class,
+                filterParams.toArray()
+        );
+        long totalElements = countRes != null ? countRes : 0L;
+        int totalPages = PageResponse.calcTotalPages(totalElements, safeSize);
+        int safePage = PageResponse.clampPage(page, totalPages);
+        long offset = (long) safePage * safeSize;
+
+        List<Object> dataParams = new ArrayList<>(filterParams);
+        dataParams.add(safeSize);
+        dataParams.add(offset);
+
+        List<BranchPriceDto> rows = queryBranchPrices(
+                LIST_SQL + filterSql + " ORDER BY bp.site_id ASC, bp.sku_id ASC, bp.effective_from DESC LIMIT ? OFFSET ?",
+                dataParams.toArray()
+        );
+        return new PageResponse<>(rows, safePage, safeSize, totalElements, totalPages);
+    }
+
+    private String buildFilterSql(Integer siteId, Long skuId, List<Object> params) {
+        StringBuilder sql = new StringBuilder();
         if (siteId != null) {
             sql.append(" AND bp.site_id = ?");
             params.add(siteId);
@@ -63,9 +104,11 @@ public class BranchPriceController {
             sql.append(" AND bp.sku_id = ?");
             params.add(skuId);
         }
-        sql.append(" ORDER BY bp.site_id ASC, bp.sku_id ASC, bp.effective_from DESC");
+        return sql.toString();
+    }
 
-        return jdbcTemplate.query(sql.toString(), (rs, rowNum) -> new BranchPriceDto(
+    private List<BranchPriceDto> queryBranchPrices(String sql, Object[] args) {
+        return jdbcTemplate.query(sql, (rs, rowNum) -> new BranchPriceDto(
                 rs.getInt("site_id"),
                 rs.getString("site_code"),
                 rs.getLong("sku_id"),
@@ -77,7 +120,7 @@ public class BranchPriceController {
                 rs.getTimestamp("effective_from").toLocalDateTime(),
                 rs.getTimestamp("effective_to") != null ? rs.getTimestamp("effective_to").toLocalDateTime() : null,
                 rs.getLong("sync_version")
-        ), params.toArray());
+        ), args);
     }
 
     @PostMapping

@@ -38,7 +38,7 @@ class SkuControllerTest {
     @Test
     @WithMockUser(roles = "ADMIN")
     @SuppressWarnings("unchecked")
-    void findAllReturnsSkusWithBrandAndUnit() throws Exception {
+    void findAllReturnsPaginatedSkusWithBrandAndUnit() throws Exception {
         SkuController.SkuRowDto row = new SkuController.SkuRowDto(
                 1001L, false, "SKU-001", "GEOX Nebula Man Black 42",
                 "NEBULA", "BLACK", "42",
@@ -48,14 +48,20 @@ class SkuControllerTest {
                 new BigDecimal("2499000.00"), "NONE", BigDecimal.ZERO, true, 1L
         );
 
+        when(jdbcTemplate.queryForObject(anyString(), any(Class.class), any(Object[].class)))
+                .thenReturn(2128L);
         when(jdbcTemplate.query(anyString(), any(RowMapper.class), any(Object[].class)))
                 .thenReturn(List.of(row));
 
-        mockMvc.perform(get("/api/admin/skus"))
+        mockMvc.perform(get("/api/admin/skus").param("page", "0").param("size", "25"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].skuId").value(1001))
-                .andExpect(jsonPath("$[0].skuCode").value("SKU-001"))
-                .andExpect(jsonPath("$[0].brandCode").value("GEOX"))
-                .andExpect(jsonPath("$[0].unitCode").value("UNIT-FSH"));
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(25))
+                .andExpect(jsonPath("$.totalElements").value(2128))
+                .andExpect(jsonPath("$.totalPages").value(86))
+                .andExpect(jsonPath("$.content[0].skuId").value(1001))
+                .andExpect(jsonPath("$.content[0].skuCode").value("SKU-001"))
+                .andExpect(jsonPath("$.content[0].brandCode").value("GEOX"))
+                .andExpect(jsonPath("$.content[0].unitCode").value("UNIT-FSH"));
     }
 }

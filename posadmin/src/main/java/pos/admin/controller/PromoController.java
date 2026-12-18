@@ -5,7 +5,9 @@ import java.sql.Time;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -24,6 +26,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+import pos.admin.dto.PageResponse;
 import pos.admin.entity.PromoEntity;
 import pos.admin.repository.PromoRepository;
 
@@ -84,8 +87,58 @@ public class PromoController {
             @RequestParam(required = false) String promoType,
             @RequestParam(required = false) Boolean isActive
     ) {
-        StringBuilder sql = new StringBuilder(BASE_PROMO_LIST_SQL);
         List<Object> params = new ArrayList<>();
+        String filterSql = buildFilterSql(q, unitId, brandId, promoType, isActive, params);
+        return queryPromos(
+                BASE_PROMO_LIST_SQL + filterSql + " ORDER BY p.priority ASC, p.promo_id ASC",
+                params.toArray()
+        );
+    }
+
+    @GetMapping(params = "page")
+    public PageResponse<PromoRowDto> findPaged(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) Integer unitId,
+            @RequestParam(required = false) Integer brandId,
+            @RequestParam(required = false) String promoType,
+            @RequestParam(required = false) Boolean isActive,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "15") int size
+    ) {
+        int safeSize = PageResponse.clampSize(size);
+        List<Object> filterParams = new ArrayList<>();
+        String filterSql = buildFilterSql(q, unitId, brandId, promoType, isActive, filterParams);
+
+        Long countRes = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM promo p JOIN unit u ON u.unit_id = p.unit_id WHERE 1=1" + filterSql,
+                Long.class,
+                filterParams.toArray()
+        );
+        long totalElements = countRes != null ? countRes : 0L;
+        int totalPages = PageResponse.calcTotalPages(totalElements, safeSize);
+        int safePage = PageResponse.clampPage(page, totalPages);
+        long offset = (long) safePage * safeSize;
+
+        List<Object> dataParams = new ArrayList<>(filterParams);
+        dataParams.add(safeSize);
+        dataParams.add(offset);
+
+        List<PromoRowDto> rows = queryPromos(
+                BASE_PROMO_LIST_SQL + filterSql + " ORDER BY p.priority ASC, p.promo_id ASC LIMIT ? OFFSET ?",
+                dataParams.toArray()
+        );
+        return new PageResponse<>(rows, safePage, safeSize, totalElements, totalPages);
+    }
+
+    private String buildFilterSql(
+            String q,
+            Integer unitId,
+            Integer brandId,
+            String promoType,
+            Boolean isActive,
+            List<Object> params
+    ) {
+        StringBuilder sql = new StringBuilder();
         if (q != null && !q.isBlank()) {
             sql.append(" AND (LOWER(p.promo_code) LIKE LOWER(?) OR LOWER(p.promo_name) LIKE LOWER(?))");
             String pattern = "%" + q.trim() + "%";
@@ -108,9 +161,11 @@ public class PromoController {
             sql.append(" AND p.is_active = ?");
             params.add(isActive);
         }
-        sql.append(" ORDER BY p.priority ASC, p.promo_id ASC");
+        return sql.toString();
+    }
 
-        return jdbcTemplate.query(sql.toString(), (rs, rowNum) -> {
+    private List<PromoRowDto> queryPromos(String sql, Object[] args) {
+        return jdbcTemplate.query(sql, (rs, rowNum) -> {
             Time timeFrom = rs.getTime("valid_time_from");
             Time timeTo = rs.getTime("valid_time_to");
             return new PromoRowDto(
@@ -141,7 +196,7 @@ public class PromoController {
                     rs.getLong("site_count"),
                     rs.getLong("tier_count")
             );
-        }, params.toArray());
+        }, args);
     }
 
     @GetMapping("/target-options")
@@ -193,17 +248,30 @@ public class PromoController {
                 ORDER BY orictg ASC
                 """, (rs, rowNum) -> rs.getString("orictg"));
 
+        Map<Integer, List<Integer>> unitsBySite = new HashMap<>();
+        jdbcTemplate.query("SELECT site_id, unit_id FROM site_unit ORDER BY unit_id ASC", rs -> {
+            unitsBySite.computeIfAbsent(rs.getInt("site_id"), k -> new ArrayList<>()).add(rs.getInt("unit_id"));
+        });
+        Map<Integer, List<Integer>> brandsBySite = new HashMap<>();
+        jdbcTemplate.query("SELECT site_id, brand_id FROM site_brand ORDER BY brand_id ASC", rs -> {
+            brandsBySite.computeIfAbsent(rs.getInt("site_id"), k -> new ArrayList<>()).add(rs.getInt("brand_id"));
+        });
+
         List<SiteOptionDto> sites = jdbcTemplate.query("""
-                SELECT site_id, site_code, site_name, unit_id
+                SELECT site_id, site_code, site_name
                 FROM site
                 WHERE is_active = TRUE
                 ORDER BY site_id ASC
-                """, (rs, rowNum) -> new SiteOptionDto(
-                rs.getInt("site_id"),
-                rs.getString("site_code"),
-                rs.getString("site_name"),
-                rs.getInt("unit_id")
-        ));
+                """, (rs, rowNum) -> {
+            int sid = rs.getInt("site_id");
+            return new SiteOptionDto(
+                    sid,
+                    rs.getString("site_code"),
+                    rs.getString("site_name"),
+                    unitsBySite.getOrDefault(sid, List.of()),
+                    brandsBySite.getOrDefault(sid, List.of())
+            );
+        });
 
         return new PromoTargetOptionsDto(units, skus, brands, categories, sites);
     }
@@ -457,13 +525,24 @@ public class PromoController {
                 : List.of();
         for (Integer siteId : siteIds) {
             List<Integer> siteUnits = jdbcTemplate.query(
-                    "SELECT unit_id FROM site WHERE site_id = ?",
+                    "SELECT unit_id FROM site_unit WHERE site_id = ?",
                     (rs, r) -> rs.getInt("unit_id"),
                     siteId
             );
-            if (!siteUnits.isEmpty() && !Objects.equals(siteUnits.get(0), promo.getUnitId())) {
+            if (!siteUnits.isEmpty() && !siteUnits.contains(promo.getUnitId())) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                        "Cabang yang dipilih tidak berada di dalam Unit promo ini.");
+                        "Cabang yang dipilih tidak memiliki Unit promo ini.");
+            }
+            if (promo.getBrandId() != null) {
+                List<Integer> siteBrands = jdbcTemplate.query(
+                        "SELECT brand_id FROM site_brand WHERE site_id = ?",
+                        (rs, r) -> rs.getInt("brand_id"),
+                        siteId
+                );
+                if (!siteBrands.isEmpty() && !siteBrands.contains(promo.getBrandId())) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                            "Cabang yang dipilih tidak menjual Brand promo ini.");
+                }
             }
         }
         jdbcTemplate.update("DELETE FROM promo_site WHERE promo_id = ?", id);
@@ -613,7 +692,13 @@ public class PromoController {
 
     public record BrandOptionDto(Integer brandId, String brandCode, String brandName, Integer unitId) {}
 
-    public record SiteOptionDto(Integer siteId, String siteCode, String siteName, Integer unitId) {}
+    public record SiteOptionDto(
+            Integer siteId,
+            String siteCode,
+            String siteName,
+            List<Integer> unitIds,
+            List<Integer> explicitBrandIds
+    ) {}
 
     public record PromoTargetOptionsDto(
             List<UnitOptionDto> units,

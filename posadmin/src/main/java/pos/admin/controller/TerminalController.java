@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import pos.admin.dto.PageResponse;
 import pos.admin.entity.TerminalEntity;
 import pos.admin.repository.TerminalRepository;
 
@@ -65,8 +66,50 @@ public class TerminalController {
             @RequestParam(required = false) Integer siteId,
             @RequestParam(required = false) Boolean isActive
     ) {
-        StringBuilder sql = new StringBuilder(BASE_TERMINALS_SQL).append(" WHERE 1=1");
         java.util.List<Object> params = new java.util.ArrayList<>();
+        String whereClause = buildFilterClause(siteId, isActive, params);
+        return jdbcTemplate.query(
+                BASE_TERMINALS_SQL + whereClause + " ORDER BY t.terminal_id ASC",
+                this::mapRow,
+                params.toArray()
+        );
+    }
+
+    @GetMapping(params = "page")
+    public PageResponse<TerminalRowDto> findPaged(
+            @RequestParam(required = false) Integer siteId,
+            @RequestParam(required = false) Boolean isActive,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "15") int size
+    ) {
+        int safeSize = PageResponse.clampSize(size);
+        java.util.List<Object> filterParams = new java.util.ArrayList<>();
+        String whereClause = buildFilterClause(siteId, isActive, filterParams);
+
+        Long countRes = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM terminal t" + whereClause,
+                Long.class,
+                filterParams.toArray()
+        );
+        long totalElements = countRes != null ? countRes : 0L;
+        int totalPages = PageResponse.calcTotalPages(totalElements, safeSize);
+        int safePage = PageResponse.clampPage(page, totalPages);
+        long offset = (long) safePage * safeSize;
+
+        java.util.List<Object> dataParams = new java.util.ArrayList<>(filterParams);
+        dataParams.add(safeSize);
+        dataParams.add(offset);
+
+        List<TerminalRowDto> rows = jdbcTemplate.query(
+                BASE_TERMINALS_SQL + whereClause + " ORDER BY t.terminal_id ASC LIMIT ? OFFSET ?",
+                this::mapRow,
+                dataParams.toArray()
+        );
+        return new PageResponse<>(rows, safePage, safeSize, totalElements, totalPages);
+    }
+
+    private String buildFilterClause(Integer siteId, Boolean isActive, java.util.List<Object> params) {
+        StringBuilder sql = new StringBuilder(" WHERE 1=1");
         if (siteId != null) {
             sql.append(" AND t.site_id = ?");
             params.add(siteId);
@@ -75,8 +118,7 @@ public class TerminalController {
             sql.append(" AND t.is_active = ?");
             params.add(isActive);
         }
-        sql.append(" ORDER BY t.terminal_id ASC");
-        return jdbcTemplate.query(sql.toString(), this::mapRow, params.toArray());
+        return sql.toString();
     }
 
     private TerminalRowDto mapRow(java.sql.ResultSet rs, int rowNum) throws java.sql.SQLException {

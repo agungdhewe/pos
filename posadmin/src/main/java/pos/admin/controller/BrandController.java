@@ -2,6 +2,7 @@ package pos.admin.controller;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -28,31 +29,124 @@ public class BrandController {
         this.jdbcTemplate = jdbcTemplate;
     }
 
+    private static final String SELECT_BRAND_COLS = """
+            SELECT
+                b.brand_id,
+                b.brand_code,
+                b.brand_name,
+                b.unit_id,
+                u.unit_code,
+                u.unit_name,
+                b.is_active,
+                COALESCE(sk.sku_count, 0) AS total_skus,
+                (
+                    SELECT COUNT(*)
+                    FROM site s
+                    WHERE (
+                        (EXISTS (SELECT 1 FROM site_brand sb0 WHERE sb0.site_id = s.site_id)
+                         AND EXISTS (SELECT 1 FROM site_brand sb WHERE sb.site_id = s.site_id AND sb.brand_id = b.brand_id)
+                         AND EXISTS (SELECT 1 FROM site_unit su WHERE su.site_id = s.site_id AND su.unit_id = b.unit_id))
+                        OR
+                        (NOT EXISTS (SELECT 1 FROM site_brand sb0 WHERE sb0.site_id = s.site_id)
+                         AND EXISTS (SELECT 1 FROM site_unit su WHERE su.site_id = s.site_id AND su.unit_id = b.unit_id))
+                    )
+                ) AS total_sites
+            """;
+
     @GetMapping
-    public List<BrandDto> findAll(@RequestParam(required = false) Integer unitId) {
-        StringBuilder sql = new StringBuilder("""
-                SELECT
-                    b.brand_id,
-                    b.brand_code,
-                    b.brand_name,
-                    b.unit_id,
-                    u.unit_code,
-                    u.unit_name,
-                    b.is_active,
-                    COUNT(s.sku_id) AS total_skus
-                FROM brand b
-                JOIN unit u ON u.unit_id = b.unit_id
-                LEFT JOIN sku s ON s.brand_id = b.brand_id
-                WHERE 1=1
-                """);
+    public List<BrandDto> findAll(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) String code,
+            @RequestParam(required = false) String name,
+            @RequestParam(required = false) Integer unitId,
+            @RequestParam(required = false) Boolean isActive
+    ) {
         List<Object> params = new ArrayList<>();
+        String whereClause = buildFilterClause(q, code, name, unitId, isActive, params);
+        String sql = SELECT_BRAND_COLS
+                + " FROM brand b JOIN unit u ON u.unit_id = b.unit_id"
+                + " LEFT JOIN (SELECT brand_id, COUNT(*) AS sku_count FROM sku GROUP BY brand_id) sk ON sk.brand_id = b.brand_id"
+                + whereClause
+                + " ORDER BY b.brand_id ASC";
+        return queryBrandRows(sql, params.toArray());
+    }
+
+    @GetMapping(params = "page")
+    public BrandPageDto findPaged(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) String code,
+            @RequestParam(required = false) String name,
+            @RequestParam(required = false) Integer unitId,
+            @RequestParam(required = false) Boolean isActive,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "15") int size
+    ) {
+        int safeSize = Math.clamp(size, 1, 200);
+        int requestedPage = Math.max(page, 0);
+
+        List<Object> filterParams = new ArrayList<>();
+        String whereClause = buildFilterClause(q, code, name, unitId, isActive, filterParams);
+
+        Long countResult = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM brand b JOIN unit u ON u.unit_id = b.unit_id" + whereClause,
+                Long.class,
+                filterParams.toArray()
+        );
+        long totalElements = countResult != null ? countResult : 0L;
+        int totalPages = totalElements == 0 ? 0 : (int) Math.ceil((double) totalElements / safeSize);
+        int safePage = (totalPages > 0 && requestedPage >= totalPages) ? (totalPages - 1) : requestedPage;
+        long offset = (long) safePage * safeSize;
+
+        List<Object> dataParams = new ArrayList<>(filterParams);
+        dataParams.add(safeSize);
+        dataParams.add(offset);
+
+        String dataSql = SELECT_BRAND_COLS
+                + " FROM brand b JOIN unit u ON u.unit_id = b.unit_id"
+                + " LEFT JOIN (SELECT brand_id, COUNT(*) AS sku_count FROM sku GROUP BY brand_id) sk ON sk.brand_id = b.brand_id"
+                + whereClause
+                + " ORDER BY b.brand_id ASC LIMIT ? OFFSET ?";
+
+        List<BrandDto> rows = queryBrandRows(dataSql, dataParams.toArray());
+        return new BrandPageDto(rows, safePage, safeSize, totalElements, totalPages);
+    }
+
+    private String buildFilterClause(
+            String q,
+            String code,
+            String name,
+            Integer unitId,
+            Boolean isActive,
+            List<Object> params
+    ) {
+        StringBuilder where = new StringBuilder(" WHERE 1=1");
+        if (q != null && !q.isBlank()) {
+            String kw = "%" + q.trim() + "%";
+            where.append(" AND (LOWER(b.brand_code) LIKE LOWER(?) OR LOWER(b.brand_name) LIKE LOWER(?))");
+            params.add(kw);
+            params.add(kw);
+        }
+        if (code != null && !code.isBlank()) {
+            where.append(" AND LOWER(b.brand_code) LIKE LOWER(?)");
+            params.add("%" + code.trim() + "%");
+        }
+        if (name != null && !name.isBlank()) {
+            where.append(" AND LOWER(b.brand_name) LIKE LOWER(?)");
+            params.add("%" + name.trim() + "%");
+        }
         if (unitId != null) {
-            sql.append(" AND b.unit_id = ?");
+            where.append(" AND b.unit_id = ?");
             params.add(unitId);
         }
-        sql.append(" GROUP BY b.brand_id, b.brand_code, b.brand_name, b.unit_id, u.unit_code, u.unit_name, b.is_active ORDER BY b.brand_id ASC");
+        if (isActive != null) {
+            where.append(" AND b.is_active = ?");
+            params.add(isActive);
+        }
+        return where.toString();
+    }
 
-        return jdbcTemplate.query(sql.toString(), (rs, rowNum) -> new BrandDto(
+    private List<BrandDto> queryBrandRows(String sql, Object[] args) {
+        return jdbcTemplate.query(sql, (rs, rowNum) -> new BrandDto(
                 rs.getInt("brand_id"),
                 rs.getString("brand_code"),
                 rs.getString("brand_name"),
@@ -60,8 +154,91 @@ public class BrandController {
                 rs.getString("unit_code"),
                 rs.getString("unit_name"),
                 rs.getBoolean("is_active"),
-                rs.getLong("total_skus")
-        ), params.toArray());
+                rs.getLong("total_skus"),
+                rs.getLong("total_sites")
+        ), args);
+    }
+
+    @GetMapping("/{id}")
+    public BrandDetailDto findById(@PathVariable Integer id) {
+        List<BrandHeaderRow> headers = jdbcTemplate.query("""
+                SELECT
+                    b.brand_id,
+                    b.brand_code,
+                    b.brand_name,
+                    b.unit_id,
+                    u.unit_code,
+                    u.unit_name,
+                    u.is_active AS unit_is_active,
+                    b.is_active,
+                    (SELECT COUNT(*) FROM sku s WHERE s.brand_id = b.brand_id) AS total_skus,
+                    (SELECT COUNT(*) FROM sku s WHERE s.brand_id = b.brand_id AND NOT s.sku_isdisabled) AS active_skus,
+                    (SELECT COUNT(*) FROM promo p WHERE p.brand_id = b.brand_id OR (p.unit_id = b.unit_id AND p.brand_id IS NULL)) AS total_promos
+                FROM brand b
+                JOIN unit u ON u.unit_id = b.unit_id
+                WHERE b.brand_id = ?
+                """, (rs, rowNum) -> new BrandHeaderRow(
+                rs.getInt("brand_id"),
+                rs.getString("brand_code"),
+                rs.getString("brand_name"),
+                rs.getInt("unit_id"),
+                rs.getString("unit_code"),
+                rs.getString("unit_name"),
+                rs.getBoolean("unit_is_active"),
+                rs.getBoolean("is_active"),
+                rs.getLong("total_skus"),
+                rs.getLong("active_skus"),
+                rs.getLong("total_promos")
+        ), id);
+
+        if (headers.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand tidak ditemukan");
+        }
+        BrandHeaderRow h = headers.getFirst();
+
+        List<BrandSiteDto> sites = jdbcTemplate.query("""
+                SELECT
+                    s.site_id,
+                    s.site_code,
+                    s.site_name,
+                    s.is_active,
+                    COALESCE(tc.term_count, 0) AS terminal_count,
+                    NOT EXISTS (SELECT 1 FROM site_brand sb0 WHERE sb0.site_id = s.site_id) AS all_unit_brands
+                FROM site s
+                LEFT JOIN (SELECT site_id, COUNT(*) AS term_count FROM terminal GROUP BY site_id) tc ON tc.site_id = s.site_id
+                WHERE (
+                    (EXISTS (SELECT 1 FROM site_brand sb0 WHERE sb0.site_id = s.site_id)
+                     AND EXISTS (SELECT 1 FROM site_brand sb WHERE sb.site_id = s.site_id AND sb.brand_id = ?)
+                     AND EXISTS (SELECT 1 FROM site_unit su WHERE su.site_id = s.site_id AND su.unit_id = ?))
+                    OR
+                    (NOT EXISTS (SELECT 1 FROM site_brand sb0 WHERE sb0.site_id = s.site_id)
+                     AND EXISTS (SELECT 1 FROM site_unit su WHERE su.site_id = s.site_id AND su.unit_id = ?))
+                )
+                ORDER BY s.site_id ASC
+                """, (rs, rowNum) -> new BrandSiteDto(
+                rs.getInt("site_id"),
+                rs.getString("site_code"),
+                rs.getString("site_name"),
+                rs.getBoolean("is_active"),
+                rs.getLong("terminal_count"),
+                rs.getBoolean("all_unit_brands")
+        ), h.brandId(), h.unitId(), h.unitId());
+
+        return new BrandDetailDto(
+                h.brandId(),
+                h.brandCode(),
+                h.brandName(),
+                h.unitId(),
+                h.unitCode(),
+                h.unitName(),
+                h.unitIsActive(),
+                h.isActive(),
+                h.totalSkus(),
+                h.activeSkus(),
+                sites.size(),
+                h.totalPromos(),
+                sites
+        );
     }
 
     @PostMapping
@@ -71,13 +248,56 @@ public class BrandController {
                 || req.brandName() == null || req.brandName().isBlank()) {
             return ResponseEntity.badRequest().body("Kode dan nama brand wajib diisi.");
         }
+        String code = req.brandCode().trim();
+        String name = req.brandName().trim();
+        if (code.length() > 30) {
+            return ResponseEntity.badRequest().body("Kode brand maksimal 30 karakter.");
+        }
+        if (name.length() > 100) {
+            return ResponseEntity.badRequest().body("Nama brand maksimal 100 karakter.");
+        }
         if (req.unitId() == null) {
             return ResponseEntity.badRequest().body("Setiap brand wajib mereferensi ke 1 Unit.");
         }
+
         Integer id = req.brandId();
-        if (id == null) {
+        if (id != null) {
+            List<Integer> existingUnits = jdbcTemplate.query(
+                    "SELECT unit_id FROM brand WHERE brand_id = ?",
+                    (rs, r) -> rs.getInt("unit_id"),
+                    id
+            );
+            if (existingUnits.isEmpty()) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand ID tidak ditemukan");
+            }
+            Integer oldUnitId = existingUnits.getFirst();
+            if (!Objects.equals(oldUnitId, req.unitId())) {
+                Long promoRef = jdbcTemplate.queryForObject(
+                        "SELECT COUNT(*) FROM promo WHERE brand_id = ? AND unit_id <> ?",
+                        Long.class, id, req.unitId()
+                );
+                if (promoRef != null && promoRef > 0) {
+                    return ResponseEntity.status(HttpStatus.CONFLICT)
+                            .body("Unit brand tidak dapat diubah karena Brand masih direferensikan oleh Promo pada Unit sebelumnya.");
+                }
+                Long invalidSiteRef = jdbcTemplate.queryForObject("""
+                        SELECT COUNT(*)
+                        FROM site_brand sb
+                        WHERE sb.brand_id = ?
+                          AND NOT EXISTS (
+                              SELECT 1 FROM site_unit su
+                              WHERE su.site_id = sb.site_id AND su.unit_id = ?
+                          )
+                        """, Long.class, id, req.unitId());
+                if (invalidSiteRef != null && invalidSiteRef > 0) {
+                    return ResponseEntity.status(HttpStatus.CONFLICT)
+                            .body("Unit brand tidak dapat diubah karena Brand masih dipilih spesifik pada Cabang yang tidak memiliki Unit baru tersebut.");
+                }
+            }
+        } else {
             id = jdbcTemplate.queryForObject("SELECT COALESCE(MAX(brand_id), 100) + 1 FROM brand", Integer.class);
         }
+
         boolean active = req.isActive() == null || req.isActive();
         try {
             jdbcTemplate.update("""
@@ -89,9 +309,9 @@ public class BrandController {
                         unit_id    = EXCLUDED.unit_id,
                         is_active  = EXCLUDED.is_active
                     """,
-                    id, req.brandCode().trim(), req.brandName().trim(), req.unitId(), active
+                    id, code, name, req.unitId(), active
             );
-            return ResponseEntity.ok(new BrandDto(id, req.brandCode().trim(), req.brandName().trim(), req.unitId(), null, null, active, 0L));
+            return ResponseEntity.ok(new BrandDto(id, code, name, req.unitId(), null, null, active, 0L, 0L));
         } catch (DataIntegrityViolationException ex) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body("Kode brand sudah digunakan atau Unit tidak valid.");
         }
@@ -111,7 +331,7 @@ public class BrandController {
         if (updated == 0) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand not found");
         }
-        return new BrandDto(id, req.brandCode(), req.brandName(), req.unitId(), null, null, active, 0L);
+        return new BrandDto(id, req.brandCode(), req.brandName(), req.unitId(), null, null, active, 0L, 0L);
     }
 
     @DeleteMapping("/{id}")
@@ -125,14 +345,28 @@ public class BrandController {
         try {
             int deleted = jdbcTemplate.update("DELETE FROM brand WHERE brand_id = ?", id);
             if (deleted == 0) {
-                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand not found");
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand tidak ditemukan");
             }
             return ResponseEntity.noContent().build();
         } catch (DataIntegrityViolationException ex) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body("Brand tidak dapat dihapus karena masih direferensikan oleh Promo.");
+                    .body("Brand tidak dapat dihapus karena masih direferensikan oleh Cabang (site_brand) atau Promo.");
         }
     }
+
+    record BrandHeaderRow(
+            Integer brandId,
+            String brandCode,
+            String brandName,
+            Integer unitId,
+            String unitCode,
+            String unitName,
+            boolean unitIsActive,
+            boolean isActive,
+            long totalSkus,
+            long activeSkus,
+            long totalPromos
+    ) {}
 
     public record BrandDto(
             Integer brandId,
@@ -142,7 +376,41 @@ public class BrandController {
             String unitCode,
             String unitName,
             boolean isActive,
-            long totalSkus
+            long totalSkus,
+            long totalSites
+    ) {}
+
+    public record BrandSiteDto(
+            Integer siteId,
+            String siteCode,
+            String siteName,
+            boolean isActive,
+            long terminalCount,
+            boolean allUnitBrands
+    ) {}
+
+    public record BrandDetailDto(
+            Integer brandId,
+            String brandCode,
+            String brandName,
+            Integer unitId,
+            String unitCode,
+            String unitName,
+            boolean unitIsActive,
+            boolean isActive,
+            long totalSkus,
+            long activeSkus,
+            long totalSites,
+            long totalPromos,
+            List<BrandSiteDto> sites
+    ) {}
+
+    public record BrandPageDto(
+            List<BrandDto> content,
+            int page,
+            int size,
+            long totalElements,
+            int totalPages
     ) {}
 
     public record BrandRequest(Integer brandId, String brandCode, String brandName, Integer unitId, Boolean isActive) {}

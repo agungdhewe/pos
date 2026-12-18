@@ -1,35 +1,262 @@
 -- seed_dev.sql — Sample development data for Enterprise POS System (PostgreSQL 18)
+-- Dataset skala menengah-besar: 6 Unit Bisnis, 60 Brand, 15 Cabang (Site), 22 Terminal, 10 User, 16 Salesperson, 28 SKU, 10 Promo
 
--- 0. Units (Unit Bisnis) & Brands
+BEGIN;
+
+-- ============================================================================
+-- 0. Units (6 Unit Bisnis: 5 Aktif, 1 Nonaktif)
+-- ============================================================================
 INSERT INTO unit (unit_id, unit_code, unit_name, description, is_active, sync_version) VALUES
-(1, 'UNIT-FSH', 'Metro Fashion & Footwear', 'Unit bisnis sepatu, sandal, tas, dan fashion utama', TRUE, 1),
-(2, 'UNIT-LFS', 'Metro Lifestyle & Travel', 'Unit bisnis koper, perlengkapan travel, dan aksesoris gaya hidup', TRUE, 2),
-(3, 'UNIT-OUT', 'Metro Outlet Clearance', 'Unit bisnis khusus bazaar dan clearance outlet', FALSE, 3)
-ON CONFLICT (unit_id) DO NOTHING;
+(1, 'UNIT-FSH', 'Metro Fashion & Footwear', 'Unit bisnis sepatu, sandal, tas, dan pakaian fashion dewasa utama', TRUE, 1),
+(2, 'UNIT-LFS', 'Metro Lifestyle & Travel', 'Unit bisnis koper, tas travel, jam tangan, kacamata, dan aksesoris gaya hidup', TRUE, 2),
+(3, 'UNIT-OUT', 'Metro Outlet Clearance', 'Unit bisnis khusus bazaar musiman dan clearance outlet', FALSE, 3),
+(4, 'UNIT-BTY', 'Metro Beauty & Fragrance', 'Unit bisnis kosmetik, perawatan kulit (skincare), dan parfum premium', TRUE, 4),
+(5, 'UNIT-KDS', 'Metro Kids & Toys', 'Unit bisnis pakaian anak, perlengkapan bayi, dan mainan edukasi', TRUE, 5),
+(6, 'UNIT-HME', 'Metro Home & Living', 'Unit bisnis perlengkapan rumah tangga, matras/bedding, dan peralatan dapur', TRUE, 6)
+ON CONFLICT (unit_id) DO UPDATE
+SET unit_code    = EXCLUDED.unit_code,
+    unit_name    = EXCLUDED.unit_name,
+    description  = EXCLUDED.description,
+    is_active    = EXCLUDED.is_active,
+    updated_at   = CURRENT_TIMESTAMP;
 
+-- ============================================================================
+-- 1. Brands (60 Brand — 1 Brand mereferensi ke 1 Unit)
+-- ============================================================================
 INSERT INTO brand (brand_id, brand_code, brand_name, unit_id, is_active) VALUES
+-- Unit 1: UNIT-FSH (18 Brand: 101..118)
 (101, 'GEOX', 'GEOX', 1, TRUE),
 (102, 'CLARKS', 'Clarks Originals', 1, TRUE),
-(201, 'SAMSONITE', 'Samsonite Travel', 2, TRUE)
-ON CONFLICT (brand_id) DO NOTHING;
+(103, 'ECCO', 'ECCO Shoes', 1, TRUE),
+(104, 'HUSHPUPPIES', 'Hush Puppies', 1, TRUE),
+(105, 'PEDRO', 'Pedro', 1, TRUE),
+(106, 'ALDO', 'ALDO', 1, TRUE),
+(107, 'CHARLESKEITH', 'Charles & Keith', 1, TRUE),
+(108, 'EVERBEST', 'Everbest', 1, TRUE),
+(109, 'BOCOROCCO', 'Bocorocco Italian Comfort', 1, TRUE),
+(110, 'LACOSTE', 'Lacoste', 1, TRUE),
+(111, 'TOMMYHILFIGER', 'Tommy Hilfiger', 1, TRUE),
+(112, 'CALVINKLEIN', 'Calvin Klein', 1, TRUE),
+(113, 'LEVIS', 'Levi''s', 1, TRUE),
+(114, 'MARKS_SPENCER', 'Marks & Spencer', 1, TRUE),
+(115, 'GUESS', 'GUESS', 1, TRUE),
+(116, 'FURLA', 'Furla', 1, TRUE),
+(117, 'COACH', 'Coach New York', 1, TRUE),
+(118, 'NINEWEST', 'Nine West', 1, FALSE),
 
--- 1. Sites (Cabang) — 1 Unit memiliki banyak Site
-INSERT INTO site (site_id, site_code, site_name, unit_id, is_active) VALUES
-(1, 'JKT01', 'Metro Pondok Indah', 1, TRUE),
-(2, 'JKT02', 'Metro Gandaria City', 1, TRUE),
-(3, 'BDG01', 'Metro Trans Studio Bandung', 1, TRUE),
-(4, 'SBY01', 'Metro Tunjungan Plaza Surabaya', 2, TRUE)
-ON CONFLICT (site_id) DO NOTHING;
+-- Unit 2: UNIT-LFS (12 Brand: 201..212)
+(201, 'SAMSONITE', 'Samsonite Travel', 2, TRUE),
+(202, 'AMERICANTOUR', 'American Tourister', 2, TRUE),
+(203, 'DELSEY', 'Delsey Paris', 2, TRUE),
+(204, 'TUMI', 'TUMI', 2, TRUE),
+(205, 'LOJEL', 'LOJEL', 2, TRUE),
+(206, 'THULE', 'Thule Sweden', 2, TRUE),
+(207, 'VICTORINOX', 'Victorinox Swiss', 2, TRUE),
+(208, 'FOSSIL', 'Fossil', 2, TRUE),
+(209, 'SEIKO', 'Seiko Watches', 2, TRUE),
+(210, 'CASIO', 'Casio & G-Shock', 2, TRUE),
+(211, 'RAYBAN', 'Ray-Ban Eyewear', 2, TRUE),
+(212, 'SWATCH', 'Swatch Swiss', 2, FALSE),
 
--- 2. Terminals
+-- Unit 3: UNIT-OUT (3 Brand: 301..303)
+(301, 'METRO_BASIC', 'Metro Everyday Basics', 3, TRUE),
+(302, 'URBAN_CLEAR', 'Urban Clearance Collection', 3, TRUE),
+(303, 'BAZAAR_LINE', 'Metro Seasonal Bazaar', 3, FALSE),
+
+-- Unit 4: UNIT-BTY (10 Brand: 401..410)
+(401, 'LANCOME', 'Lancome Paris', 4, TRUE),
+(402, 'ESTEELAUDER', 'Estee Lauder', 4, TRUE),
+(403, 'CLINIQUE', 'Clinique', 4, TRUE),
+(404, 'SHISEIDO', 'Shiseido Tokyo', 4, TRUE),
+(405, 'SKII', 'SK-II', 4, TRUE),
+(406, 'KIEHLS', 'Kiehl''s Since 1851', 4, TRUE),
+(407, 'YSL_BEAUTY', 'YSL Beauty', 4, TRUE),
+(408, 'DIOR_BEAUTY', 'Dior Beauty & Parfums', 4, TRUE),
+(409, 'LOCCITANE', 'L''Occitane en Provence', 4, TRUE),
+(410, 'BODYSHOP', 'The Body Shop', 4, FALSE),
+
+-- Unit 5: UNIT-KDS (9 Brand: 501..509)
+(501, 'LEGO', 'LEGO', 5, TRUE),
+(502, 'MOTHERCARE', 'Mothercare', 5, TRUE),
+(503, 'CARTERS', 'Carter''s Baby', 5, TRUE),
+(504, 'OSHKOSH', 'OshKosh B''gosh', 5, TRUE),
+(505, 'HOTWHEELS', 'Hot Wheels', 5, TRUE),
+(506, 'BARBIE', 'Barbie Mattel', 5, TRUE),
+(507, 'FISHERPRICE', 'Fisher-Price', 5, TRUE),
+(508, 'PIGEON', 'Pigeon Baby', 5, TRUE),
+(509, 'SMIGGLE', 'Smiggle', 5, TRUE),
+
+-- Unit 6: UNIT-HME (8 Brand: 601..608)
+(601, 'KINGKOIL', 'King Koil Bedding', 6, TRUE),
+(602, 'SERTA', 'Serta Mattress', 6, TRUE),
+(603, 'AKEMI', 'Akemi Home', 6, TRUE),
+(604, 'ZWILLING', 'Zwilling J.A. Henckels', 6, TRUE),
+(605, 'TEFAL', 'Tefal Cookware', 6, TRUE),
+(606, 'LOCKNLOCK', 'LocknLock', 6, TRUE),
+(607, 'CORELLE', 'Corelle Brands', 6, TRUE),
+(608, 'NESPRESSO', 'Nespresso', 6, TRUE)
+ON CONFLICT (brand_id) DO UPDATE
+SET brand_code = EXCLUDED.brand_code,
+    brand_name = EXCLUDED.brand_name,
+    unit_id    = EXCLUDED.unit_id,
+    is_active  = EXCLUDED.is_active;
+
+-- ============================================================================
+-- 2. Sites (15 Cabang: 14 Aktif, 1 Nonaktif)
+--    1 Site punya >= 1 Unit (site_unit) dan opsional daftar Brand (site_brand; kosong = semua brand di unit terpilih)
+-- ============================================================================
+INSERT INTO site (site_id, site_code, site_name, is_active, sync_version) VALUES
+(1,  'JKT01', 'Metro Pondok Indah Mall', TRUE, 1),
+(2,  'JKT02', 'Metro Gandaria City', TRUE, 2),
+(3,  'BDG01', 'Metro Trans Studio Bandung', TRUE, 3),
+(4,  'SBY01', 'Metro Tunjungan Plaza Surabaya', TRUE, 4),
+(5,  'JKT03', 'Metro Plaza Senayan', TRUE, 5),
+(6,  'JKT04', 'Metro Puri Indah Mall', TRUE, 6),
+(7,  'JKT05', 'Metro Mall Taman Anggrek', TRUE, 7),
+(8,  'DPK01', 'Metro Margocity Depok', TRUE, 8),
+(9,  'TGR01', 'Metro Bintaro Jaya Xchange', TRUE, 9),
+(10, 'BGR01', 'Metro Botani Square Bogor', TRUE, 10),
+(11, 'SMG01', 'Metro Ciputra Mall Semarang', TRUE, 11),
+(12, 'SOL01', 'Metro The Park Solo', TRUE, 12),
+(13, 'MKS01', 'Metro Trans Studio Makassar', TRUE, 13),
+(14, 'MDN01', 'Metro Centre Point Medan', TRUE, 14),
+(15, 'BTM01', 'Metro Mega Mall Batam', FALSE, 15)
+ON CONFLICT (site_id) DO UPDATE
+SET site_code  = EXCLUDED.site_code,
+    site_name  = EXCLUDED.site_name,
+    is_active  = EXCLUDED.is_active,
+    updated_at = CURRENT_TIMESTAMP;
+
+-- Relasi site_unit untuk 15 Cabang
+INSERT INTO site_unit (site_id, unit_id) VALUES
+-- 1. JKT01 (Flagship 5 Unit, site_brand kosong -> semua 57 brand dari Unit 1,2,4,5,6)
+(1, 1), (1, 2), (1, 4), (1, 5), (1, 6),
+-- 2. JKT02 (3 Unit: Fashion, Travel, Beauty; site_brand spesifik 12 brand)
+(2, 1), (2, 2), (2, 4),
+-- 3. BDG01 (2 Unit: Fashion, Kids; site_brand spesifik 8 brand)
+(3, 1), (3, 5),
+-- 4. SBY01 (3 Unit: Travel, Beauty, Home; site_brand kosong -> semua 30 brand Unit 2,4,6)
+(4, 2), (4, 4), (4, 6),
+-- 5. JKT03 Plaza Senayan (Flagship 4 Unit: Fashion, Travel, Beauty, Home; site_brand kosong -> semua 48 brand)
+(5, 1), (5, 2), (5, 4), (5, 6),
+-- 6. JKT04 Puri Indah (3 Unit: Fashion, Kids, Home; site_brand kosong -> semua 35 brand)
+(6, 1), (6, 5), (6, 6),
+-- 7. JKT05 Taman Anggrek (2 Unit: Fashion, Travel; site_brand spesifik 10 brand)
+(7, 1), (7, 2),
+-- 8. DPK01 Margocity Depok (2 Unit: Fashion, Kids; site_brand kosong -> semua 27 brand)
+(8, 1), (8, 5),
+-- 9. TGR01 Bintaro Xchange (3 Unit: Fashion, Travel, Kids; site_brand spesifik 11 brand)
+(9, 1), (9, 2), (9, 5),
+-- 10. BGR01 Botani Square Bogor (2 Unit: Fashion, Home; site_brand spesifik 7 brand)
+(10, 1), (10, 6),
+-- 11. SMG01 Ciputra Semarang (2 Unit: Fashion, Beauty; site_brand spesifik 8 brand)
+(11, 1), (11, 4),
+-- 12. SOL01 The Park Solo (2 Unit: Fashion, Kids; site_brand spesifik 6 brand)
+(12, 1), (12, 5),
+-- 13. MKS01 Trans Studio Makassar (3 Unit: Fashion, Travel, Beauty; site_brand kosong -> semua 40 brand)
+(13, 1), (13, 2), (13, 4),
+-- 14. MDN01 Centre Point Medan (4 Unit: Fashion, Travel, Beauty, Home; site_brand spesifik 14 brand)
+(14, 1), (14, 2), (14, 4), (14, 6),
+-- 15. BTM01 Mega Mall Batam - Nonaktif (2 Unit: Fashion, Outlet; site_brand kosong -> semua 21 brand)
+(15, 1), (15, 3)
+ON CONFLICT (site_id, unit_id) DO NOTHING;
+
+-- Relasi site_brand (Hanya diisi untuk cabang mode Brand Spesifik: Site 2, 3, 7, 9, 10, 11, 12, 14)
+-- Site 1, 4, 5, 6, 8, 13, 15 sengaja dikosongkan agar mewakili aturan "otomatis semua brand pada unit terpilih"
+INSERT INTO site_brand (site_id, brand_id) VALUES
+-- Site 2 (JKT02): 12 Brand pilihan dari Unit 1, 2, 4
+(2, 101), (2, 103), (2, 105), (2, 107), (2, 110), (2, 117),
+(2, 201), (2, 204), (2, 208),
+(2, 401), (2, 402), (2, 408),
+-- Site 3 (BDG01): 8 Brand pilihan dari Unit 1, 5
+(3, 101), (3, 102), (3, 104), (3, 106), (3, 113),
+(3, 501), (3, 502), (3, 505),
+-- Site 7 (JKT05): 10 Brand pilihan dari Unit 1, 2
+(7, 101), (7, 102), (7, 104), (7, 108), (7, 111), (7, 114),
+(7, 201), (7, 202), (7, 209), (7, 210),
+-- Site 9 (TGR01): 11 Brand pilihan dari Unit 1, 2, 5
+(9, 102), (9, 104), (9, 107), (9, 110), (9, 113),
+(9, 202), (9, 205), (9, 210),
+(9, 501), (9, 503), (9, 509),
+-- Site 10 (BGR01): 7 Brand pilihan dari Unit 1, 6
+(10, 104), (10, 108), (10, 113), (10, 115),
+(10, 603), (10, 605), (10, 606),
+-- Site 11 (SMG01): 8 Brand pilihan dari Unit 1, 4
+(11, 101), (11, 105), (11, 109), (11, 112), (11, 116),
+(11, 401), (11, 404), (11, 409),
+-- Site 12 (SOL01): 6 Brand pilihan dari Unit 1, 5
+(12, 104), (12, 107), (12, 113),
+(12, 501), (12, 505), (12, 508),
+-- Site 14 (MDN01): 14 Brand pilihan dari Unit 1, 2, 4, 6
+(14, 101), (14, 103), (14, 105), (14, 110), (14, 111), (14, 117),
+(14, 201), (14, 204), (14, 211),
+(14, 401), (14, 405), (14, 407),
+(14, 601), (14, 608)
+ON CONFLICT (site_id, brand_id) DO NOTHING;
+
+-- ============================================================================
+-- 3. Terminals & Terminal Status (22 Terminal tersebar di 15 Cabang)
+-- ============================================================================
 INSERT INTO terminal (terminal_id, terminal_code, site_id, terminal_name, is_active) VALUES
-(1, 'T01', 1, 'Kasir Utama 1 - JKT01', TRUE),
-(2, 'T02', 1, 'Kasir Utama 2 - JKT01', TRUE),
-(3, 'T03', 2, 'Kasir Utama 1 - JKT02', TRUE),
-(4, 'T04', 3, 'Kasir Utama 1 - BDG01', TRUE)
-ON CONFLICT (terminal_id) DO NOTHING;
+(1,  'T01', 1,  'Kasir Utama 1 - Pondok Indah', TRUE),
+(2,  'T02', 1,  'Kasir Utama 2 - Pondok Indah', TRUE),
+(3,  'T03', 2,  'Kasir Utama 1 - Gandaria City', TRUE),
+(4,  'T04', 3,  'Kasir Utama 1 - Trans Studio Bandung', TRUE),
+(5,  'T05', 2,  'Kasir Beauty 2 - Gandaria City', TRUE),
+(6,  'T06', 4,  'Kasir Utama 1 - Tunjungan Plaza', TRUE),
+(7,  'T07', 4,  'Kasir Home 2 - Tunjungan Plaza', TRUE),
+(8,  'T08', 5,  'Kasir Utama 1 - Plaza Senayan', TRUE),
+(9,  'T09', 5,  'Kasir Luxury 2 - Plaza Senayan', TRUE),
+(10, 'T10', 6,  'Kasir Utama 1 - Puri Indah', TRUE),
+(11, 'T11', 6,  'Kasir Kids 2 - Puri Indah', TRUE),
+(12, 'T12', 7,  'Kasir Utama 1 - Taman Anggrek', TRUE),
+(13, 'T13', 8,  'Kasir Utama 1 - Margocity Depok', TRUE),
+(14, 'T14', 9,  'Kasir Utama 1 - Bintaro Xchange', TRUE),
+(15, 'T15', 10, 'Kasir Utama 1 - Botani Bogor', TRUE),
+(16, 'T16', 11, 'Kasir Utama 1 - Ciputra Semarang', TRUE),
+(17, 'T17', 12, 'Kasir Utama 1 - The Park Solo', TRUE),
+(18, 'T18', 13, 'Kasir Utama 1 - Trans Studio Makassar', TRUE),
+(19, 'T19', 13, 'Kasir Beauty 2 - Trans Studio Makassar', TRUE),
+(20, 'T20', 14, 'Kasir Utama 1 - Centre Point Medan', TRUE),
+(21, 'T21', 14, 'Kasir Travel 2 - Centre Point Medan', TRUE),
+(22, 'T22', 15, 'Kasir Utama 1 - Mega Mall Batam', FALSE)
+ON CONFLICT (terminal_id) DO UPDATE
+SET terminal_code = EXCLUDED.terminal_code,
+    site_id       = EXCLUDED.site_id,
+    terminal_name = EXCLUDED.terminal_name,
+    is_active     = EXCLUDED.is_active;
 
--- 3. Payment Methods
+INSERT INTO terminal_status (terminal_id, last_seen_at, last_sync_at, pos_version) VALUES
+(1,  CURRENT_TIMESTAMP - INTERVAL '1 minute',   CURRENT_TIMESTAMP - INTERVAL '2 minutes',  '1.0.0'),
+(2,  CURRENT_TIMESTAMP - INTERVAL '30 seconds', CURRENT_TIMESTAMP - INTERVAL '1 minute',   '1.0.0'),
+(3,  CURRENT_TIMESTAMP - INTERVAL '2 minutes',  CURRENT_TIMESTAMP - INTERVAL '3 minutes',  '1.0.0'),
+(4,  CURRENT_TIMESTAMP - INTERVAL '3 hours',    CURRENT_TIMESTAMP - INTERVAL '3 hours',    '0.9.9'),
+(5,  CURRENT_TIMESTAMP - INTERVAL '4 minutes',  CURRENT_TIMESTAMP - INTERVAL '5 minutes',  '1.0.0'),
+(6,  CURRENT_TIMESTAMP - INTERVAL '1 minute',   CURRENT_TIMESTAMP - INTERVAL '2 minutes',  '1.0.0'),
+(7,  CURRENT_TIMESTAMP - INTERVAL '25 minutes', CURRENT_TIMESTAMP - INTERVAL '28 minutes', '1.0.0'),
+(8,  CURRENT_TIMESTAMP - INTERVAL '45 seconds', CURRENT_TIMESTAMP - INTERVAL '1 minute',   '1.0.0'),
+(9,  CURRENT_TIMESTAMP - INTERVAL '2 minutes',  CURRENT_TIMESTAMP - INTERVAL '4 minutes',  '1.0.0'),
+(10, CURRENT_TIMESTAMP - INTERVAL '3 minutes',  CURRENT_TIMESTAMP - INTERVAL '6 minutes',  '1.0.0'),
+(11, CURRENT_TIMESTAMP - INTERVAL '40 minutes', CURRENT_TIMESTAMP - INTERVAL '45 minutes', '1.0.0'),
+(12, CURRENT_TIMESTAMP - INTERVAL '2 minutes',  CURRENT_TIMESTAMP - INTERVAL '3 minutes',  '1.0.0'),
+(13, CURRENT_TIMESTAMP - INTERVAL '1 minute',   CURRENT_TIMESTAMP - INTERVAL '2 minutes',  '1.0.0'),
+(14, CURRENT_TIMESTAMP - INTERVAL '3 minutes',  CURRENT_TIMESTAMP - INTERVAL '5 minutes',  '1.0.0'),
+(15, CURRENT_TIMESTAMP - INTERVAL '90 minutes', CURRENT_TIMESTAMP - INTERVAL '95 minutes', '0.9.9'),
+(16, CURRENT_TIMESTAMP - INTERVAL '2 minutes',  CURRENT_TIMESTAMP - INTERVAL '4 minutes',  '1.0.0'),
+(17, CURRENT_TIMESTAMP - INTERVAL '4 minutes',  CURRENT_TIMESTAMP - INTERVAL '8 minutes',  '1.0.0'),
+(18, CURRENT_TIMESTAMP - INTERVAL '1 minute',   CURRENT_TIMESTAMP - INTERVAL '2 minutes',  '1.0.0'),
+(19, CURRENT_TIMESTAMP - INTERVAL '5 hours',    CURRENT_TIMESTAMP - INTERVAL '5 hours',    '0.9.8'),
+(20, CURRENT_TIMESTAMP - INTERVAL '2 minutes',  CURRENT_TIMESTAMP - INTERVAL '3 minutes',  '1.0.0'),
+(21, CURRENT_TIMESTAMP - INTERVAL '1 minute',   CURRENT_TIMESTAMP - INTERVAL '2 minutes',  '1.0.0'),
+(22, CURRENT_TIMESTAMP - INTERVAL '30 days',    CURRENT_TIMESTAMP - INTERVAL '30 days',    '0.9.5')
+ON CONFLICT (terminal_id) DO UPDATE
+SET last_seen_at = EXCLUDED.last_seen_at,
+    last_sync_at = EXCLUDED.last_sync_at,
+    pos_version  = EXCLUDED.pos_version;
+
+-- ============================================================================
+-- 4. Payment Methods, Devices, Channels, Statuses & Roles
+-- ============================================================================
 INSERT INTO paymentmethod (paymentmethod_id, paymentmethod_code, paymentmethod_name, is_active) VALUES
 (1, 'CASH', 'Tunai', TRUE),
 (2, 'EDC_BCA', 'Kartu Debit/Kredit BCA', TRUE),
@@ -38,15 +265,25 @@ INSERT INTO paymentmethod (paymentmethod_id, paymentmethod_code, paymentmethod_n
 (5, 'VOUCHER', 'Voucher Belanja', TRUE)
 ON CONFLICT (paymentmethod_id) DO NOTHING;
 
--- 4. Devices (EDC & QRIS)
 INSERT INTO device (device_id, device_code, device_name, site_id, paymentmethod_id, is_active) VALUES
-(1, 'EDC-JKT01-01', 'EDC BCA Kasir 1 JKT01', 1, 2, TRUE),
-(2, 'EDC-JKT01-02', 'EDC Mandiri Kasir 2 JKT01', 1, 3, TRUE),
-(3, 'QRIS-JKT02-01', 'QRIS Static JKT02', 2, 4, TRUE),
-(4, 'EDC-BDG01-01', 'EDC BCA Kasir 1 BDG01', 3, 2, TRUE)
+(1,  'EDC-JKT01-01',  'EDC BCA Kasir 1 JKT01',      1,  2, TRUE),
+(2,  'EDC-JKT01-02',  'EDC Mandiri Kasir 2 JKT01',  1,  3, TRUE),
+(3,  'QRIS-JKT02-01', 'QRIS Dynamic JKT02',         2,  4, TRUE),
+(4,  'EDC-BDG01-01',  'EDC BCA Kasir 1 BDG01',      3,  2, TRUE),
+(5,  'EDC-SBY01-01',  'EDC BCA Kasir 1 SBY01',      4,  2, TRUE),
+(6,  'QRIS-SBY01-01', 'QRIS Dynamic SBY01',         4,  4, TRUE),
+(7,  'EDC-JKT03-01',  'EDC BCA Kasir 1 JKT03',      5,  2, TRUE),
+(8,  'EDC-JKT04-01',  'EDC Mandiri Kasir 1 JKT04',  6,  3, TRUE),
+(9,  'EDC-JKT05-01',  'EDC BCA Kasir 1 JKT05',      7,  2, TRUE),
+(10, 'QRIS-DPK01-01', 'QRIS Dynamic DPK01',         8,  4, TRUE),
+(11, 'EDC-TGR01-01',  'EDC BCA Kasir 1 TGR01',      9,  2, TRUE),
+(12, 'EDC-BGR01-01',  'EDC Mandiri Kasir 1 BGR01',  10, 3, TRUE),
+(13, 'EDC-SMG01-01',  'EDC BCA Kasir 1 SMG01',      11, 2, TRUE),
+(14, 'QRIS-SOL01-01', 'QRIS Dynamic SOL01',         12, 4, TRUE),
+(15, 'EDC-MKS01-01',  'EDC BCA Kasir 1 MKS01',      13, 2, TRUE),
+(16, 'EDC-MDN01-01',  'EDC Mandiri Kasir 1 MDN01',  14, 3, TRUE)
 ON CONFLICT (device_id) DO NOTHING;
 
--- 5. Channels & Transaction Statuses
 INSERT INTO channel (channel_id, channel_code, channel_name) VALUES
 (1, 'POS', 'Point of Sale'),
 (2, 'ONLINE', 'E-Commerce')
@@ -58,35 +295,70 @@ INSERT INTO txstatus (txstatus_id, txstatus_code, txstatus_name) VALUES
 (3, 'RETURN', 'Retur')
 ON CONFLICT (txstatus_id) DO NOTHING;
 
--- 6. Roles & Users
 INSERT INTO role (role_id, role_code, role_name) VALUES
 (1, 'ADMIN', 'Administrator'),
 (2, 'SUPERVISOR', 'Supervisor'),
 (3, 'CASHIER', 'Kasir')
 ON CONFLICT (role_id) DO NOTHING;
 
-INSERT INTO "user" (user_id, username, full_name, role_id, password_hash, pin_hash, is_active) VALUES
-(1, 'admin', 'Administrator', 1, '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', NULL, TRUE),
-(2, 'spv01', 'Supervisor Toko', 2, NULL, '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', TRUE),
-(3, 'kasir01', 'Kasir JKT01', 3, NULL, '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', TRUE),
-(4, 'spv02', 'Supervisor Lifestyle', 2, '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', TRUE)
+-- ============================================================================
+-- 5. Users (10 Pengguna), Multi-Unit (user_unit) & Multi-Site (user_site)
+-- ============================================================================
+INSERT INTO "user" (user_id, username, full_name, email, role_id, password_hash, pin_hash, is_active) VALUES
+(1,  'admin',    'Administrator Pusat',         'admin@metroindonesia.com',    1, '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', NULL, TRUE),
+(2,  'spv01',    'Supervisor Area Jakarta',     'spv01@metroindonesia.com',    2, '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', TRUE),
+(3,  'kasir01',  'Kasir Pondok Indah',          'kasir01@metroindonesia.com',  3, NULL, '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', TRUE),
+(4,  'spv02',    'Supervisor Lifestyle & East', 'spv02@metroindonesia.com',    2, '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', TRUE),
+(5,  'spv03',    'Supervisor Jabar & Jateng',   'spv03@metroindonesia.com',    2, '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', TRUE),
+(6,  'spv04',    'Supervisor Sumatera',         'spv04@metroindonesia.com',    2, '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', TRUE),
+(7,  'kasir02',  'Kasir Plaza Senayan',         'kasir02@metroindonesia.com',  3, NULL, '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', TRUE),
+(8,  'kasir03',  'Kasir Tunjungan Surabaya',    'kasir03@metroindonesia.com',  3, NULL, '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', TRUE),
+(9,  'kasir04',  'Kasir Makassar',              'kasir04@metroindonesia.com',  3, NULL, '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', TRUE),
+(10, 'kasir_btm','Kasir Batam (Nonaktif)',      'kasir.btm@metroindonesia.com',3, NULL, '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', FALSE)
 ON CONFLICT (user_id) DO NOTHING;
 
 INSERT INTO user_unit (user_id, unit_id) VALUES
-(1, 1),
-(1, 2),
-(2, 1),
-(2, 2),
-(3, 1),
-(4, 2)
+(1, 1), (1, 2), (1, 4), (1, 5), (1, 6),
+(2, 1), (2, 2), (2, 4), (2, 5),
+(3, 1), (3, 2),
+(4, 2), (4, 4), (4, 6),
+(5, 1), (5, 4), (5, 5), (5, 6),
+(6, 1), (6, 2), (6, 4), (6, 6),
+(7, 1), (7, 4),
+(8, 2), (8, 4), (8, 6),
+(9, 1), (9, 2), (9, 4),
+(10, 1), (10, 3)
 ON CONFLICT (user_id, unit_id) DO NOTHING;
 
--- 7. Master SKU — Brand GEOX (101), CLARKS (102), SAMSONITE (201)
+INSERT INTO user_site (user_id, site_id) VALUES
+-- Admin Pusat mengelola seluruh 14 cabang aktif
+(1, 1), (1, 2), (1, 3), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (1, 9), (1, 10), (1, 11), (1, 12), (1, 13), (1, 14),
+-- SPV Area Jakarta & Bodetabek
+(2, 1), (2, 2), (2, 5), (2, 6), (2, 7), (2, 8), (2, 9),
+-- Kasir Pondok Indah
+(3, 1),
+-- SPV Lifestyle & East Indonesia (Surabaya & Makassar)
+(4, 1), (4, 4), (4, 5), (4, 13),
+-- SPV Jabar & Jateng (Bandung, Bogor, Semarang, Solo)
+(5, 3), (5, 10), (5, 11), (5, 12),
+-- SPV Sumatera (Medan & Batam)
+(6, 14), (6, 15),
+-- Kasir cabang lainnya
+(7, 5),
+(8, 4),
+(9, 13),
+(10, 15)
+ON CONFLICT (user_id, site_id) DO NOTHING;
+
+-- ============================================================================
+-- 6. Master SKU (28 SKU Lintas Unit & Brand) & Multi-Barcode (32 Barcode)
+-- ============================================================================
 INSERT INTO sku (
     sku_id, sku_isdisabled, sku_code, sku_name, product_code, variance_code, skuopt_code,
     brand_id, origro, orictg, gro_id, ctg_id, sea_id,
     sellprice, disctype, discvalue, is_taxable, sync_version
 ) VALUES
+-- Unit 1 (Fashion & Footwear)
 (1001, FALSE, 'GEOX-SP-001', 'GEOX Nebula Man Black 42', 'NEBULA', 'BLACK', '42', 101, 'FOOTWEAR', 'SEPATU', 10, 101, 1, 2499000.00, 'NONE', 0.00, TRUE, 1),
 (1002, FALSE, 'GEOX-SP-002', 'GEOX Spherica Woman White 38', 'SPHERICA', 'WHITE', '38', 101, 'FOOTWEAR', 'SEPATU', 10, 101, 1, 2299000.00, 'RATE', 10.00, TRUE, 2),
 (1003, FALSE, 'GEOX-SD-001', 'GEOX Strada Man Brown 41', 'STRADA', 'BROWN', '41', 101, 'FOOTWEAR', 'SANDAL', 10, 102, 1, 1399000.00, 'NONE', 0.00, TRUE, 3),
@@ -95,132 +367,317 @@ INSERT INTO sku (
 (1006, FALSE, 'GEOX-TS-002', 'GEOX Classic Tote Bag Navy', 'CLASSIC-TB', 'NAVY', 'OS', 101, 'BAGS', 'TAS', 20, 201, 1, 1699000.00, 'RATE', 15.00, TRUE, 6),
 (1007, FALSE, 'CLK-SP-001', 'Clarks Wallabee Maple Suede 42', 'WALLABEE', 'MAPLE', '42', 102, 'FOOTWEAR', 'SEPATU', 10, 101, 1, 2899000.00, 'NONE', 0.00, TRUE, 7),
 (1008, FALSE, 'CLK-SD-001', 'Clarks Nature Sandal Dark Tan 41', 'NATURE-SD', 'DARK-TAN', '41', 102, 'FOOTWEAR', 'SANDAL', 10, 102, 1, 1599000.00, 'RATE', 5.00, TRUE, 8),
+(1009, FALSE, 'ECCO-SP-001', 'ECCO Soft 7 Men Leather White 42', 'SOFT7', 'WHITE', '42', 103, 'FOOTWEAR', 'SEPATU', 10, 101, 1, 3199000.00, 'NONE', 0.00, TRUE, 11),
+(1010, FALSE, 'HP-SP-001', 'Hush Puppies Bounce Loafer Tan 41', 'BOUNCE', 'TAN', '41', 104, 'FOOTWEAR', 'SEPATU', 10, 101, 1, 1799000.00, 'RATE', 10.00, TRUE, 12),
+(1011, FALSE, 'PDR-TS-001', 'Pedro Structured Leather Briefcase Black', 'STRUCT-BC', 'BLACK', 'OS', 105, 'BAGS', 'TAS', 20, 201, 1, 1999000.00, 'NONE', 0.00, TRUE, 13),
+(1012, FALSE, 'LAC-AP-001', 'Lacoste Classic Pique Polo Navy L', 'L1212', 'NAVY', 'L', 110, 'APPAREL', 'PAKAIAN', 15, 151, 1, 1699000.00, 'NONE', 0.00, TRUE, 14),
+(1013, FALSE, 'LEV-AP-001', 'Levi''s 501 Original Fit Indigo 32', '501-ORIG', 'INDIGO', '32', 113, 'APPAREL', 'PAKAIAN', 15, 152, 1, 1499000.00, 'NONE', 0.00, TRUE, 15),
+(1014, FALSE, 'COH-TS-001', 'Coach Tabby Shoulder Bag 26 Chalk', 'TABBY-26', 'CHALK', 'OS', 117, 'BAGS', 'TAS', 20, 201, 1, 8999000.00, 'NONE', 0.00, TRUE, 16),
+
+-- Unit 2 (Lifestyle & Travel)
 (2001, FALSE, 'SAM-LG-001', 'Samsonite Cosmolite Spinner 55cm Black', 'COSMOLITE', 'BLACK', '55CM', 201, 'LUGGAGE', 'KOPER', 30, 301, 1, 7499000.00, 'NONE', 0.00, TRUE, 9),
-(2002, FALSE, 'SAM-BP-001', 'Samsonite Biz2Go Daypack Grey', 'BIZ2GO', 'GREY', 'OS', 201, 'BAGS', 'TAS', 20, 201, 1, 2599000.00, 'VALUE', 150000.00, TRUE, 10)
+(2002, FALSE, 'SAM-BP-001', 'Samsonite Biz2Go Daypack Grey', 'BIZ2GO', 'GREY', 'OS', 201, 'BAGS', 'TAS', 20, 201, 1, 2599000.00, 'VALUE', 150000.00, TRUE, 10),
+(2003, FALSE, 'AMT-LG-001', 'American Tourister Curio Spinner 68cm Yellow', 'CURIO', 'YELLOW', '68CM', 202, 'LUGGAGE', 'KOPER', 30, 301, 1, 2999000.00, 'RATE', 15.00, TRUE, 17),
+(2004, FALSE, 'TUM-BP-001', 'TUMI Alpha Bravo Navigation Backpack', 'ALPHA-NAV', 'OBSIDIAN', 'OS', 204, 'BAGS', 'TAS', 20, 201, 1, 11499000.00, 'NONE', 0.00, TRUE, 18),
+(2005, FALSE, 'SKO-WT-001', 'Seiko Prospex Speedtimer Chronograph', 'PROSPEX', 'PANDA', 'OS', 209, 'WATCHES', 'JAM_TANGAN', 35, 351, 1, 9850000.00, 'NONE', 0.00, TRUE, 19),
+
+-- Unit 4 (Beauty & Fragrance)
+(4001, FALSE, 'LNC-SK-001', 'Lancome Advanced Genifique Serum 50ml', 'GENIFIQUE', 'CLEAR', '50ML', 401, 'BEAUTY', 'SKINCARE', 40, 401, 1, 2150000.00, 'NONE', 0.00, TRUE, 20),
+(4002, FALSE, 'EST-SK-001', 'Estee Lauder Advanced Night Repair 50ml', 'ANR-50', 'AMBER', '50ML', 402, 'BEAUTY', 'SKINCARE', 40, 401, 1, 2250000.00, 'NONE', 0.00, TRUE, 21),
+(4003, FALSE, 'SKI-SK-001', 'SK-II Facial Treatment Essence 230ml', 'FTE-230', 'CLEAR', '230ML', 405, 'BEAUTY', 'SKINCARE', 40, 401, 1, 3450000.00, 'NONE', 0.00, TRUE, 22),
+(4004, FALSE, 'DIO-FR-001', 'Dior Sauvage Eau de Parfum 100ml', 'SAUVAGE', 'EDP', '100ML', 408, 'BEAUTY', 'PARFUM', 40, 402, 1, 2850000.00, 'NONE', 0.00, TRUE, 23),
+
+-- Unit 5 (Kids & Toys)
+(5001, FALSE, 'LGO-TY-001', 'LEGO Technic Porsche 911 RSR', 'TECH-911', 'WHITE', 'SET', 501, 'TOYS', 'MAINAN', 50, 501, 1, 2799000.00, 'NONE', 0.00, TRUE, 24),
+(5002, FALSE, 'MTC-KD-001', 'Mothercare Newborn Starter Set 8pcs', 'NB-START', 'CREAM', '0-3M', 502, 'KIDS', 'BAYI', 50, 502, 1, 899000.00, 'RATE', 10.00, TRUE, 25),
+
+-- Unit 6 (Home & Living)
+(6001, FALSE, 'KKL-HM-001', 'King Koil NanoFiber Pillow King Size', 'NANO-PLW', 'WHITE', 'KING', 601, 'HOME', 'BEDDING', 60, 601, 1, 950000.00, 'NONE', 0.00, TRUE, 26),
+(6002, FALSE, 'ZWL-HM-001', 'Zwilling Four Star Knife Block Set 7pcs', 'FOURSTAR-7', 'SILVER', 'SET', 604, 'HOME', 'DAPUR', 60, 602, 1, 5499000.00, 'VALUE', 500000.00, TRUE, 27),
+(6003, FALSE, 'NSP-HM-001', 'Nespresso Essenza Mini Coffee Machine Black', 'ESSENZA', 'BLACK', 'UNIT', 608, 'HOME', 'DAPUR', 60, 602, 1, 2799000.00, 'NONE', 0.00, TRUE, 28)
 ON CONFLICT (sku_id) DO NOTHING;
 
--- 8. Multi-Barcode untuk SKU
 INSERT INTO sku_barcode (barcode_id, sku_id, brand_id, barcode, is_primary, sync_version, is_active) VALUES
-(1, 1001, 101, '8050036100011', TRUE, 1, TRUE),
-(2, 1001, 101, 'GEOX-SP-001-42', FALSE, 2, TRUE),
-(3, 1002, 101, '8050036100028', TRUE, 3, TRUE),
-(4, 1003, 101, '8050036100035', TRUE, 4, TRUE),
-(5, 1004, 101, '8050036100042', TRUE, 5, TRUE),
-(6, 1005, 101, '8050036100059', TRUE, 6, TRUE),
-(7, 1005, 101, 'GEOX-TS-001-OS', FALSE, 7, TRUE),
-(8, 1006, 101, '8050036100066', TRUE, 8, TRUE),
-(9, 1007, 102, '5059304000011', TRUE, 9, TRUE),
-(10, 1008, 102, '5059304000028', TRUE, 10, TRUE),
-(11, 2001, 201, '5400520100016', TRUE, 11, TRUE),
-(12, 2002, 201, '5400520100023', TRUE, 12, TRUE)
+(1,  1001, 101, '8050036100011', TRUE,  1,  TRUE),
+(2,  1001, 101, 'GEOX-SP-001-42', FALSE, 2,  TRUE),
+(3,  1002, 101, '8050036100028', TRUE,  3,  TRUE),
+(4,  1003, 101, '8050036100035', TRUE,  4,  TRUE),
+(5,  1004, 101, '8050036100042', TRUE,  5,  TRUE),
+(6,  1005, 101, '8050036100059', TRUE,  6,  TRUE),
+(7,  1005, 101, 'GEOX-TS-001-OS', FALSE, 7,  TRUE),
+(8,  1006, 101, '8050036100066', TRUE,  8,  TRUE),
+(9,  1007, 102, '5059304000011', TRUE,  9,  TRUE),
+(10, 1008, 102, '5059304000028', TRUE,  10, TRUE),
+(11, 2001, 201, '5400520100016', TRUE,  11, TRUE),
+(12, 2002, 201, '5400520100023', TRUE,  12, TRUE),
+(13, 1009, 103, '7374351000019', TRUE,  13, TRUE),
+(14, 1010, 104, '8845421000012', TRUE,  14, TRUE),
+(15, 1011, 105, '8886421000015', TRUE,  15, TRUE),
+(16, 1012, 110, '3608071000018', TRUE,  16, TRUE),
+(17, 1013, 113, '5400987000014', TRUE,  17, TRUE),
+(18, 1014, 117, '1950311000017', TRUE,  18, TRUE),
+(19, 2003, 202, '5400520200013', TRUE,  19, TRUE),
+(20, 2004, 204, '7423151000016', TRUE,  20, TRUE),
+(21, 2005, 209, '4954628000019', TRUE,  21, TRUE),
+(22, 4001, 401, '3614272000018', TRUE,  22, TRUE),
+(23, 4002, 402, '8871674000015', TRUE,  23, TRUE),
+(24, 4003, 405, '4979006000016', TRUE,  24, TRUE),
+(25, 4004, 408, '3348901000017', TRUE,  25, TRUE),
+(26, 5001, 501, '5702016000016', TRUE,  26, TRUE),
+(27, 5002, 502, '5023519000013', TRUE,  27, TRUE),
+(28, 6001, 601, '8997012000015', TRUE,  28, TRUE),
+(29, 6002, 604, '4009839000010', TRUE,  29, TRUE),
+(30, 6003, 608, '7630047000014', TRUE,  30, TRUE),
+(31, 4004, 408, 'DIOR-SAUV-100', FALSE, 31, TRUE),
+(32, 5001, 501, 'LEGO-42096',    FALSE, 32, TRUE)
 ON CONFLICT (barcode_id) DO NOTHING;
 
--- 9. Harga Khusus Cabang (sku_branch_price)
+-- ============================================================================
+-- 6b. Bulk Sample SKU & Barcode (30–40 SKU per Brand untuk seluruh 60 Brand)
+--     Menggunakan sku_id = brand_id * 100 + seq (10101..60840) agar bebas bentrok
+-- ============================================================================
+INSERT INTO sku (
+    sku_id, sku_isdisabled, sku_code, sku_name, product_code, variance_code, skuopt_code,
+    brand_id, origro, orictg, gro_id, ctg_id, sea_id,
+    sellprice, disctype, discvalue, is_taxable, sync_version
+)
+SELECT
+    (b.brand_id * 100) + gs AS sku_id,
+    (gs % 25 = 0) AS sku_isdisabled,
+    b.brand_code || '-PRD-' || LPAD(gs::text, 3, '0') AS sku_code,
+    b.brand_name || ' ' ||
+        CASE b.unit_id
+            WHEN 1 THEN (ARRAY['Sneakers', 'Loafer', 'Sandal', 'Tote Bag', 'Polo Shirt', 'Jacket'])[(gs % 6) + 1]
+            WHEN 2 THEN (ARRAY['Spinner Luggage', 'Cabin Bag', 'Travel Backpack', 'Chrono Watch', 'Sunglasses', 'Organizer'])[(gs % 6) + 1]
+            WHEN 3 THEN (ARRAY['Clearance Tee', 'Basic Chino', 'Outlet Sandal', 'Canvas Tote', 'Seasonal Cap', 'Polo Basic'])[(gs % 6) + 1]
+            WHEN 4 THEN (ARRAY['Hydra Serum', 'Night Cream', 'Eau de Parfum', 'Facial Cleanser', 'Lip Velvet', 'Sunscreen'])[(gs % 6) + 1]
+            WHEN 5 THEN (ARRAY['Building Set', 'Kids Tee', 'Baby Romper', 'Diecast Car', 'School Backpack', 'Plush Toy'])[(gs % 6) + 1]
+            ELSE        (ARRAY['Memory Pillow', 'Fitted Sheet', 'Chef Knife Set', 'Nonstick Pan', 'Storage Box', 'Coffee Capsule'])[(gs % 6) + 1]
+        END || ' ' ||
+        (ARRAY['Black', 'White', 'Navy', 'Beige', 'Brown', 'Grey', 'Silver'])[(gs % 7) + 1] || ' #' || gs AS sku_name,
+    b.brand_code || '-P' || LPAD(((gs - 1) / 3 + 1)::text, 2, '0') AS product_code,
+    (ARRAY['BLACK', 'WHITE', 'NAVY', 'BEIGE', 'BROWN', 'GREY', 'SILVER'])[(gs % 7) + 1] AS variance_code,
+    (ARRAY['S', 'M', 'L', 'XL', 'OS', '40', '41', '42'])[(gs % 8) + 1] AS skuopt_code,
+    b.brand_id,
+    CASE b.unit_id
+        WHEN 1 THEN 'FASHION'
+        WHEN 2 THEN 'LIFESTYLE'
+        WHEN 3 THEN 'OUTLET'
+        WHEN 4 THEN 'BEAUTY'
+        WHEN 5 THEN 'KIDS'
+        ELSE 'HOME'
+    END AS origro,
+    CASE b.unit_id
+        WHEN 1 THEN (ARRAY['SEPATU', 'SANDAL', 'TAS', 'PAKAIAN'])[(gs % 4) + 1]
+        WHEN 2 THEN (ARRAY['KOPER', 'TAS', 'JAM_TANGAN', 'AKSESORIS'])[(gs % 4) + 1]
+        WHEN 3 THEN (ARRAY['PAKAIAN', 'SANDAL', 'TAS'])[(gs % 3) + 1]
+        WHEN 4 THEN (ARRAY['SKINCARE', 'PARFUM', 'KOSMETIK'])[(gs % 3) + 1]
+        WHEN 5 THEN (ARRAY['MAINAN', 'BAYI', 'PAKAIAN_ANAK'])[(gs % 3) + 1]
+        ELSE        (ARRAY['BEDDING', 'DAPUR', 'DEKORASI'])[(gs % 3) + 1]
+    END AS orictg,
+    b.unit_id * 10 AS gro_id,
+    b.unit_id * 100 + (gs % 3) + 1 AS ctg_id,
+    1 AS sea_id,
+    (499000 + ((b.brand_id % 10) * 150000) + (gs * 50000))::DECIMAL(15, 2) AS sellprice,
+    CASE
+        WHEN gs % 7 = 0 THEN 'RATE'
+        WHEN gs % 11 = 0 THEN 'VALUE'
+        ELSE 'NONE'
+    END AS disctype,
+    CASE
+        WHEN gs % 7 = 0 THEN 10.00
+        WHEN gs % 11 = 0 THEN 50000.00
+        ELSE 0.00
+    END AS discvalue,
+    TRUE AS is_taxable,
+    100 + ((b.brand_id * 100) + gs) AS sync_version
+FROM brand b
+CROSS JOIN LATERAL generate_series(1, 30 + (b.brand_id % 11)) AS gs
+ON CONFLICT (sku_id) DO NOTHING;
+
+INSERT INTO sku_barcode (barcode_id, sku_id, brand_id, barcode, is_primary, sync_version, is_active)
+SELECT
+    s.sku_id AS barcode_id,
+    s.sku_id,
+    s.brand_id,
+    '899' || LPAD(s.brand_id::text, 3, '0') || LPAD((s.sku_id % 100)::text, 7, '0') AS barcode,
+    TRUE AS is_primary,
+    s.sync_version,
+    NOT s.sku_isdisabled AS is_active
+FROM sku s
+WHERE s.sku_id >= 10100
+ON CONFLICT (barcode_id) DO NOTHING;
+
+-- ============================================================================
+-- 7. Harga Khusus Cabang (sku_branch_price)
+-- ============================================================================
 INSERT INTO sku_branch_price (
     site_id, sku_id, sellprice, disctype, discvalue, effective_from, effective_to, sync_version
 ) VALUES
-(1, 1001, 2299000.00, 'NONE', 0.00, '2026-01-01 00:00:00', '2026-12-31 23:59:59', 10),
-(3, 1005, 1799000.00, 'VALUE', 50000.00, '2026-01-01 00:00:00', '2026-12-31 23:59:59', 11)
+(1,  1001, 2299000.00, 'NONE',  0.00,      '2026-01-01 00:00:00', '2026-12-31 23:59:59', 10),
+(3,  1005, 1799000.00, 'VALUE', 50000.00,  '2026-01-01 00:00:00', '2026-12-31 23:59:59', 11),
+(5,  1014, 8799000.00, 'NONE',  0.00,      '2026-10-01 00:00:00', '2026-12-31 23:59:59', 12),
+(4,  4003, 3299000.00, 'NONE',  0.00,      '2026-11-01 00:00:00', '2026-12-31 23:59:59', 13),
+(13, 2003, 2899000.00, 'RATE',  10.00,     '2026-11-01 00:00:00', '2026-12-31 23:59:59', 14),
+(14, 6002, 5299000.00, 'VALUE', 300000.00, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 15)
 ON CONFLICT (site_id, sku_id, effective_from) DO NOTHING;
 
--- 10. Terminal Status (Online/Offline & Versi POS)
-INSERT INTO terminal_status (terminal_id, last_seen_at, last_sync_at, pos_version) VALUES
-(1, CURRENT_TIMESTAMP - INTERVAL '1 minute', CURRENT_TIMESTAMP - INTERVAL '2 minutes', '1.0.0'),
-(2, CURRENT_TIMESTAMP - INTERVAL '30 seconds', CURRENT_TIMESTAMP - INTERVAL '1 minute', '1.0.0'),
-(3, CURRENT_TIMESTAMP - INTERVAL '2 minutes', CURRENT_TIMESTAMP - INTERVAL '3 minutes', '1.0.0'),
-(4, CURRENT_TIMESTAMP - INTERVAL '3 hours', CURRENT_TIMESTAMP - INTERVAL '3 hours', '0.9.9')
-ON CONFLICT (terminal_id) DO NOTHING;
-
--- 11. Customer
+-- ============================================================================
+-- 8. Customers, Salespersons (16 SPG di 15 Cabang) & Site Events
+-- ============================================================================
 INSERT INTO customer (customer_id, customer_code, customer_name, phone, email, is_active) VALUES
-(1, 'WALKIN', 'Walk-in Customer', NULL, NULL, TRUE),
-(2, 'CUST-001', 'Budi Santoso', '081234567890', 'budi.santoso@example.com', TRUE),
-(3, 'CUST-002', 'Siti Rahmawati', '081298765432', 'siti.rahma@example.com', TRUE)
+(1, 'WALKIN',   'Walk-in Customer',   NULL,           NULL,                        TRUE),
+(2, 'CUST-001', 'Budi Santoso',       '081234567890', 'budi.santoso@example.com',  TRUE),
+(3, 'CUST-002', 'Siti Rahmawati',     '081298765432', 'siti.rahma@example.com',    TRUE),
+(4, 'CUST-003', 'Hendro Gunawan',     '081187654321', 'hendro.g@example.com',      TRUE),
+(5, 'CUST-004', 'Clarissa Halim',     '081322334455', 'clarissa.h@example.com',    TRUE),
+(6, 'CUST-005', 'Dr. Andi Pratama',   '081144556677', 'andi.pratama@example.com',  TRUE)
 ON CONFLICT (customer_id) DO NOTHING;
 
--- 12. Salesperson
 INSERT INTO salesperson (salesperson_id, salesperson_code, salesperson_name, site_id, is_active) VALUES
-(1, 'SPG-01', 'Andi Wijaya', 1, TRUE),
-(2, 'SPG-02', 'Dewi Lestari', 2, TRUE),
-(3, 'SPG-03', 'Rina Kartika', 3, TRUE)
+(1,  'SPG-01', 'Andi Wijaya',        1,  TRUE),
+(2,  'SPG-02', 'Dewi Lestari',       2,  TRUE),
+(3,  'SPG-03', 'Rina Kartika',       3,  TRUE),
+(4,  'SPG-04', 'Fajar Nugroho',      4,  TRUE),
+(5,  'SPG-05', 'Nadia Kusuma',       1,  TRUE),
+(6,  'SPG-06', 'Reza Mahendra',      5,  TRUE),
+(7,  'SPG-07', 'Maya Sari',          6,  TRUE),
+(8,  'SPG-08', 'Dian Permata',       7,  TRUE),
+(9,  'SPG-09', 'Rizky Ramadhan',     8,  TRUE),
+(10, 'SPG-10', 'Putri Maharani',     9,  TRUE),
+(11, 'SPG-11', 'Agus Setiawan',      10, TRUE),
+(12, 'SPG-12', 'Larasati Utami',     11, TRUE),
+(13, 'SPG-13', 'Bayu Saputra',       12, TRUE),
+(14, 'SPG-14', 'Nurul Hidayah',      13, TRUE),
+(15, 'SPG-15', 'Daniel Sitompul',    14, TRUE),
+(16, 'SPG-16', 'Hendra Saputra',     15, FALSE)
 ON CONFLICT (salesperson_id) DO NOTHING;
 
--- 13. Site Event (Event / Pameran Cabang)
 INSERT INTO siteevent (siteevent_id, site_id, event_code, event_name, start_at, end_at, is_active) VALUES
-(1, 1, 'EVT-JKT01-YE26', 'Year-End Sale Pondok Indah', '2026-12-01 00:00:00', '2026-12-31 23:59:59', TRUE),
-(2, 3, 'EVT-BDG01-BW26', 'GEOX Brand Week Bandung', '2026-12-10 00:00:00', '2026-12-25 23:59:59', TRUE)
+(1, 1,  'EVT-JKT01-YE26', 'Year-End Sale Pondok Indah',     '2026-12-01 00:00:00', '2026-12-31 23:59:59', TRUE),
+(2, 3,  'EVT-BDG01-BW26', 'GEOX Brand Week Bandung',        '2026-12-10 00:00:00', '2026-12-25 23:59:59', TRUE),
+(3, 5,  'EVT-JKT03-LUX26','Luxury Beauty Gala Senayan',     '2026-12-05 00:00:00', '2026-12-31 23:59:59', TRUE),
+(4, 13, 'EVT-MKS01-HOL26','Makassar Holiday Travel Fair',   '2026-12-12 00:00:00', '2026-12-31 23:59:59', TRUE)
 ON CONFLICT (siteevent_id) DO NOTHING;
 
--- 14. Promo (1 Brand spesifik vs Semua Barang di 1 Unit)
+-- ============================================================================
+-- 9. Promos (10 Promo Lintas Unit & Brand) + Rules (promo_item, promo_site, promo_tier)
+-- ============================================================================
 INSERT INTO promo (
     promo_id, promo_code, promo_name, promo_type, unit_id, brand_id,
     start_at, end_at, priority, is_combinable, min_tx_amount,
     discount_type, discount_value, max_discount_amount, valid_days, sync_version, is_active
 ) VALUES
-(1, 'DISC10-FOOTWEAR', 'Diskon 10% Sepatu Pilihan', 'ITEM_DISC', 1, 101, '2026-01-01 00:00:00', '2026-12-31 23:59:59', 10, TRUE, 0.00, 'RATE', 10.00, 500000.00, NULL, 1, TRUE),
-(2, 'YE-CASHBACK-100K', 'Potongan Belanja Rp 100.000', 'TX_DISC', 1, NULL, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 20, FALSE, 2000000.00, 'VALUE', 100000.00, NULL, NULL, 2, TRUE),
-(3, 'BUY2-SANDAL', 'Beli 2 Sandal Gratis Kaos Kaki', 'BUY_X_GET_Y', 1, 101, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 30, FALSE, 0.00, 'FREE_ITEM', 1.00, NULL, '1,2,3,4,5,6,7', 3, TRUE),
-(4, 'BUNDLE-TAS-SEPATU', 'Paket Bundling Sepatu + Tas', 'BUNDLE', 1, 101, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 40, FALSE, 0.00, 'VALUE', 300000.00, NULL, NULL, 4, FALSE),
-(5, 'ALL-FSH-5PCT', 'Diskon 5% Semua Barang Unit Fashion', 'ITEM_DISC', 1, NULL, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 50, TRUE, 0.00, 'RATE', 5.00, 250000.00, NULL, 5, TRUE),
-(6, 'SAM-TRAVEL-150K', 'Potongan Rp 150.000 Produk Samsonite', 'ITEM_DISC', 2, 201, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 15, FALSE, 1500000.00, 'VALUE', 150000.00, NULL, NULL, 6, TRUE)
+(1,  'DISC10-FOOTWEAR',   'Diskon 10% Sepatu GEOX Pilihan',         'ITEM_DISC',   1, 101,  '2026-01-01 00:00:00', '2026-12-31 23:59:59', 10, TRUE,  0.00,       'RATE',      10.00,     500000.00, NULL,            1,  TRUE),
+(2,  'YE-CASHBACK-100K',  'Potongan Belanja Fashion Rp 100.000',    'TX_DISC',     1, NULL, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 20, FALSE, 2000000.00, 'VALUE',     100000.00, NULL,      NULL,            2,  TRUE),
+(3,  'BUY2-SANDAL',       'Beli 2 Sandal GEOX Gratis 1',            'BUY_X_GET_Y', 1, 101,  '2026-12-01 00:00:00', '2026-12-31 23:59:59', 30, FALSE, 0.00,       'FREE_ITEM', 1.00,      NULL,      '1,2,3,4,5,6,7', 3,  TRUE),
+(4,  'BUNDLE-TAS-SEPATU', 'Paket Bundling Sepatu + Tas GEOX',       'BUNDLE',      1, 101,  '2026-12-01 00:00:00', '2026-12-31 23:59:59', 40, FALSE, 0.00,       'VALUE',     300000.00, NULL,      NULL,            4,  FALSE),
+(5,  'ALL-FSH-5PCT',      'Diskon 5% Semua Barang Unit Fashion',    'ITEM_DISC',   1, NULL, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 50, TRUE,  0.00,       'RATE',      5.00,      250000.00, NULL,            5,  TRUE),
+(6,  'SAM-TRAVEL-150K',   'Potongan Rp 150.000 Produk Samsonite',   'ITEM_DISC',   2, 201,  '2026-12-01 00:00:00', '2026-12-31 23:59:59', 15, FALSE, 1500000.00, 'VALUE',     150000.00, NULL,      NULL,            6,  TRUE),
+(7,  'BTY-GLOW-10PCT',    'Diskon 10% Semua Produk Beauty',         'ITEM_DISC',   4, NULL, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 25, TRUE,  1000000.00, 'RATE',      10.00,     400000.00, '5,6,7',         7,  TRUE),
+(8,  'LEGO-HOLIDAY-200K', 'Potongan Rp 200.000 Koleksi LEGO',       'ITEM_DISC',   5, 501,  '2026-12-01 00:00:00', '2026-12-31 23:59:59', 18, FALSE, 1500000.00, 'VALUE',     200000.00, NULL,      NULL,            8,  TRUE),
+(9,  'HOME-YEAREND-250K', 'Cashback Rp 250.000 Home & Living',      'TX_DISC',     6, NULL, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 22, FALSE, 3000000.00, 'VALUE',     250000.00, NULL,      NULL,            9,  TRUE),
+(10, 'LANCOME-VIP-15PCT', 'Diskon Spesial 15% Lancome Paris',       'ITEM_DISC',   4, 401,  '2026-12-01 00:00:00', '2026-12-31 23:59:59', 12, FALSE, 0.00,       'RATE',      15.00,     500000.00, NULL,            10, TRUE)
 ON CONFLICT (promo_id) DO NOTHING;
 
--- 15. Shift Kasir
+INSERT INTO promo_item (promo_item_id, promo_id, target_type, target_code, min_qty, item_role) VALUES
+(1,  1,  'CATEGORY', 'SEPATU',    1.000, 'TRIGGER'),
+(2,  3,  'CATEGORY', 'SANDAL',    2.000, 'TRIGGER'),
+(3,  3,  'SKU',      'GEOX-SD-001', 1.000, 'REWARD'),
+(4,  4,  'SKU',      'GEOX-SP-001', 1.000, 'TRIGGER'),
+(5,  4,  'SKU',      'GEOX-TS-001', 1.000, 'TRIGGER'),
+(6,  5,  'UNIT',     'UNIT-FSH',  1.000, 'TRIGGER'),
+(7,  6,  'BRAND',    'SAMSONITE', 1.000, 'TRIGGER'),
+(8,  7,  'UNIT',     'UNIT-BTY',  1.000, 'TRIGGER'),
+(9,  8,  'BRAND',    'LEGO',      1.000, 'TRIGGER'),
+(10, 9,  'UNIT',     'UNIT-HME',  1.000, 'TRIGGER'),
+(11, 10, 'BRAND',    'LANCOME',   1.000, 'TRIGGER')
+ON CONFLICT (promo_item_id) DO NOTHING;
+
+INSERT INTO promo_site (promo_id, site_id) VALUES
+(1, 1), (1, 2), (1, 5),
+(3, 1), (3, 3),
+(6, 1), (6, 4), (6, 5), (6, 13), (6, 14),
+(7, 1), (7, 2), (7, 4), (7, 5), (7, 11), (7, 13), (7, 14),
+(8, 1), (8, 3), (8, 6), (8, 8), (8, 9), (8, 12),
+(10, 1), (10, 5), (10, 14)
+ON CONFLICT (promo_id, site_id) DO NOTHING;
+
+INSERT INTO promo_tier (promo_tier_id, promo_id, min_qty, customer_tier, discount_type, discount_value) VALUES
+(1, 1,  1.000, 'ALL', 'RATE', 10.00),
+(2, 1,  2.000, 'VIP', 'RATE', 15.00),
+(3, 10, 2.000, 'VIP', 'RATE', 20.00)
+ON CONFLICT (promo_tier_id) DO NOTHING;
+
+-- ============================================================================
+-- 10. Shifts, Sales Transactions (Immutable), Payments & Audit Logs
+-- ============================================================================
 INSERT INTO shift (shift_id, site_id, terminal_id, cashier_id, opened_at, closed_at, opening_cash, closing_cash, shift_status) VALUES
-(1, 1, 1, 3, CURRENT_DATE - INTERVAL '1 day' + TIME '09:00:00', CURRENT_DATE - INTERVAL '1 day' + TIME '17:00:00', 500000.00, 2799000.00, 'CLOSED'),
-(2, 1, 1, 3, CURRENT_DATE + TIME '09:00:00', NULL, 500000.00, NULL, 'OPEN'),
-(3, 2, 3, 3, CURRENT_DATE + TIME '09:30:00', NULL, 500000.00, NULL, 'OPEN')
+(1, 1,  1,  3, CURRENT_DATE - INTERVAL '1 day' + TIME '09:00:00', CURRENT_DATE - INTERVAL '1 day' + TIME '17:00:00', 500000.00, 2799000.00, 'CLOSED'),
+(2, 1,  1,  3, CURRENT_DATE + TIME '09:00:00', NULL, 500000.00, NULL, 'OPEN'),
+(3, 2,  3,  3, CURRENT_DATE + TIME '09:30:00', NULL, 500000.00, NULL, 'OPEN'),
+(4, 5,  8,  7, CURRENT_DATE + TIME '09:15:00', NULL, 1000000.00, NULL, 'OPEN'),
+(5, 4,  6,  8, CURRENT_DATE + TIME '09:30:00', NULL, 750000.00, NULL, 'OPEN'),
+(6, 13, 18, 9, CURRENT_DATE + TIME '10:00:00', NULL, 500000.00, NULL, 'OPEN')
 ON CONFLICT (shift_id) DO NOTHING;
 
--- 16. Transaksi Penjualan (sales_tx) — PAID, VOID, RETURN
 INSERT INTO sales_tx (
     tx_id, tx_number, site_id, channel_id, siteevent_id, terminal_id, shift_id,
     cashier_id, salesperson_id, customer_id, txstatus_id, ref_tx_id, tx_date,
     gross_amount, discount_amount, tax_amount, net_amount, void_reason, approved_by, pos_version
 ) VALUES
--- Tx 1: PAID Tunai (kemarin, shift 1)
-(10001, 'JKT01-T01-20261217-0001', 1, 1, 1, 1, 1, 3, 1, 2, 1, NULL, CURRENT_DATE - INTERVAL '1 day' + TIME '11:15:00',
- 2299000.00, 0.00, 0.00, 2299000.00, NULL, NULL, '1.0.0'),
--- Tx 2: PAID EDC BCA + Promo (hari ini, shift 2)
-(10002, 'JKT01-T01-20261218-0001', 1, 1, 1, 1, 2, 3, 1, 3, 1, NULL, CURRENT_DATE + TIME '10:20:00',
- 2299000.00, 229900.00, 0.00, 2069100.00, NULL, NULL, '1.0.0'),
--- Tx 3: PAID Split Payment Tunai + QRIS (hari ini, shift 3, JKT02)
-(10003, 'JKT02-T03-20261218-0001', 2, 1, NULL, 3, 3, 3, 2, 1, 1, NULL, CURRENT_DATE + TIME '11:05:00',
- 3298000.00, 0.00, 0.00, 3298000.00, NULL, NULL, '1.0.0'),
--- Tx 4: VOID (hari ini, shift 2, dibatalkan oleh Supervisor)
-(10004, 'JKT01-T01-20261218-0002', 1, 1, NULL, 1, 2, 3, 1, 1, 2, NULL, CURRENT_DATE + TIME '11:30:00',
- 1399000.00, 0.00, 0.00, 1399000.00, 'Salah input ukuran sepatu', 2, '1.0.0'),
--- Tx 5: RETURN (hari ini, shift 2, retur dari Tx 10001, disetujui Supervisor)
-(10005, 'JKT01-T01-20261218-0003', 1, 1, NULL, 1, 2, 3, 1, 2, 3, 10001, CURRENT_DATE + TIME '12:10:00',
- -2299000.00, 0.00, 0.00, -2299000.00, 'Tukar ukuran 42 ke 43', 2, '1.0.0')
+(10001, 'JKT01-T01-20261217-0001', 1,  1, 1,    1,  1, 3, 1,  2, 1, NULL,  CURRENT_DATE - INTERVAL '1 day' + TIME '11:15:00', 2299000.00, 0.00,      0.00, 2299000.00, NULL, NULL, '1.0.0'),
+(10002, 'JKT01-T01-20261218-0001', 1,  1, 1,    1,  2, 3, 1,  3, 1, NULL,  CURRENT_DATE + TIME '10:20:00',                    2299000.00, 229900.00, 0.00, 2069100.00, NULL, NULL, '1.0.0'),
+(10003, 'JKT02-T03-20261218-0001', 2,  1, NULL, 3,  3, 3, 2,  1, 1, NULL,  CURRENT_DATE + TIME '11:05:00',                    3298000.00, 0.00,      0.00, 3298000.00, NULL, NULL, '1.0.0'),
+(10004, 'JKT01-T01-20261218-0002', 1,  1, NULL, 1,  2, 3, 1,  1, 2, NULL,  CURRENT_DATE + TIME '11:30:00',                    1399000.00, 0.00,      0.00, 1399000.00, 'Salah input ukuran sepatu', 2, '1.0.0'),
+(10005, 'JKT01-T01-20261218-0003', 1,  1, NULL, 1,  2, 3, 1,  2, 3, 10001, CURRENT_DATE + TIME '12:10:00',                   -2299000.00, 0.00,      0.00,-2299000.00, 'Tukar ukuran 42 ke 43', 2, '1.0.0'),
+(10006, 'JKT03-T08-20261218-0001', 5,  1, 3,    8,  4, 7, 6,  5, 1, NULL,  CURRENT_DATE + TIME '13:15:00',                   11149000.00, 322500.00, 0.00,10826500.00, NULL, NULL, '1.0.0'),
+(10007, 'SBY01-T06-20261218-0001', 4,  1, NULL, 6,  5, 8, 4,  4, 1, NULL,  CURRENT_DATE + TIME '14:05:00',                    6249000.00, 250000.00, 0.00, 5999000.00, NULL, NULL, '1.0.0'),
+(10008, 'MKS01-T18-20261218-0001', 13, 1, 4,    18, 6, 9, 14, 6, 1, NULL,  CURRENT_DATE + TIME '14:40:00',                    7499000.00, 150000.00, 0.00, 7349000.00, NULL, NULL, '1.0.0')
 ON CONFLICT (tx_id) DO NOTHING;
 
--- 17. Detail Item Transaksi (sales_tx_item)
 INSERT INTO sales_tx_item (
     tx_item_id, tx_id, sku_id, sku_code, sku_name, qty,
     orisellprice, oridisctype, oridiscvalue, sellprice, disctype, discvalue,
     promo_id, promo_discount, is_taxable, tax_amount, subtotal
 ) VALUES
-(100011, 10001, 1001, 'GEOX-SP-001', 'GEOX Nebula Man Black 42', 1.000, 2499000.00, 'NONE', 0.00, 2299000.00, 'NONE', 0.00, NULL, 0.00, TRUE, 0.00, 2299000.00),
-(100021, 10002, 1002, 'GEOX-SP-002', 'GEOX Spherica Woman White 38', 1.000, 2299000.00, 'RATE', 10.00, 2299000.00, 'RATE', 10.00, 1, 229900.00, TRUE, 0.00, 2069100.00),
-(100031, 10003, 1003, 'GEOX-SD-001', 'GEOX Strada Man Brown 41', 1.000, 1399000.00, 'NONE', 0.00, 1399000.00, 'NONE', 0.00, NULL, 0.00, TRUE, 0.00, 1399000.00),
-(100032, 10003, 1005, 'GEOX-TS-001', 'GEOX Urban Backpack Black', 1.000, 1899000.00, 'NONE', 0.00, 1899000.00, 'NONE', 0.00, NULL, 0.00, TRUE, 0.00, 1899000.00),
-(100041, 10004, 1003, 'GEOX-SD-001', 'GEOX Strada Man Brown 41', 1.000, 1399000.00, 'NONE', 0.00, 1399000.00, 'NONE', 0.00, NULL, 0.00, TRUE, 0.00, 1399000.00),
-(100051, 10005, 1001, 'GEOX-SP-001', 'GEOX Nebula Man Black 42', -1.000, 2499000.00, 'NONE', 0.00, 2299000.00, 'NONE', 0.00, NULL, 0.00, TRUE, 0.00, -2299000.00)
+(100011, 10001, 1001, 'GEOX-SP-001', 'GEOX Nebula Man Black 42',                1.000, 2499000.00, 'NONE', 0.00,  2299000.00, 'NONE', 0.00,  NULL, 0.00,      TRUE, 0.00,  2299000.00),
+(100021, 10002, 1002, 'GEOX-SP-002', 'GEOX Spherica Woman White 38',            1.000, 2299000.00, 'RATE', 10.00, 2299000.00, 'RATE', 10.00, 1,    229900.00, TRUE, 0.00,  2069100.00),
+(100031, 10003, 1003, 'GEOX-SD-001', 'GEOX Strada Man Brown 41',                1.000, 1399000.00, 'NONE', 0.00,  1399000.00, 'NONE', 0.00,  NULL, 0.00,      TRUE, 0.00,  1399000.00),
+(100032, 10003, 1005, 'GEOX-TS-001', 'GEOX Urban Backpack Black',               1.000, 1899000.00, 'NONE', 0.00,  1899000.00, 'NONE', 0.00,  NULL, 0.00,      TRUE, 0.00,  1899000.00),
+(100041, 10004, 1003, 'GEOX-SD-001', 'GEOX Strada Man Brown 41',                1.000, 1399000.00, 'NONE', 0.00,  1399000.00, 'NONE', 0.00,  NULL, 0.00,      TRUE, 0.00,  1399000.00),
+(100051, 10005, 1001, 'GEOX-SP-001', 'GEOX Nebula Man Black 42',               -1.000, 2499000.00, 'NONE', 0.00,  2299000.00, 'NONE', 0.00,  NULL, 0.00,      TRUE, 0.00, -2299000.00),
+(100061, 10006, 1014, 'COH-TS-001',  'Coach Tabby Shoulder Bag 26 Chalk',       1.000, 8999000.00, 'NONE', 0.00,  8999000.00, 'NONE', 0.00,  NULL, 0.00,      TRUE, 0.00,  8999000.00),
+(100062, 10006, 4001, 'LNC-SK-001',  'Lancome Advanced Genifique Serum 50ml',   1.000, 2150000.00, 'NONE', 0.00,  2150000.00, 'NONE', 0.00,  10,   322500.00, TRUE, 0.00,  1827500.00),
+(100071, 10007, 4003, 'SKI-SK-001',  'SK-II Facial Treatment Essence 230ml',    1.000, 3450000.00, 'NONE', 0.00,  3450000.00, 'NONE', 0.00,  NULL, 0.00,      TRUE, 0.00,  3450000.00),
+(100072, 10007, 6003, 'NSP-HM-001',  'Nespresso Essenza Mini Coffee Machine',   1.000, 2799000.00, 'NONE', 0.00,  2799000.00, 'NONE', 0.00,  9,    250000.00, TRUE, 0.00,  2549000.00),
+(100081, 10008, 2001, 'SAM-LG-001',  'Samsonite Cosmolite Spinner 55cm Black',  1.000, 7499000.00, 'NONE', 0.00,  7499000.00, 'NONE', 0.00,  6,    150000.00, TRUE, 0.00,  7349000.00)
 ON CONFLICT (tx_item_id) DO NOTHING;
 
--- 18. Pembayaran Transaksi (sales_tx_payment) — Tunai, EDC, QRIS, Split Payment
 INSERT INTO sales_tx_payment (tx_payment_id, tx_id, paymentmethod_id, device_id, amount, reference_no, paid_at) VALUES
-(100011, 10001, 1, NULL, 2299000.00, NULL, CURRENT_DATE - INTERVAL '1 day' + TIME '11:15:00'),
-(100021, 10002, 2, 1, 2069100.00, 'APPR-882910', CURRENT_DATE + TIME '10:20:00'),
-(100031, 10003, 1, NULL, 1298000.00, NULL, CURRENT_DATE + TIME '11:05:00'),
-(100032, 10003, 4, 3, 2000000.00, 'QRIS-991023', CURRENT_DATE + TIME '11:05:30'),
-(100051, 10005, 1, NULL, -2299000.00, 'RET-10001', CURRENT_DATE + TIME '12:10:00')
+(100011, 10001, 1, NULL, 2299000.00,  NULL,          CURRENT_DATE - INTERVAL '1 day' + TIME '11:15:00'),
+(100021, 10002, 2, 1,    2069100.00,  'APPR-882910', CURRENT_DATE + TIME '10:20:00'),
+(100031, 10003, 1, NULL, 1298000.00,  NULL,          CURRENT_DATE + TIME '11:05:00'),
+(100032, 10003, 4, 3,    2000000.00,  'QRIS-991023', CURRENT_DATE + TIME '11:05:30'),
+(100051, 10005, 1, NULL,-2299000.00,  'RET-10001',   CURRENT_DATE + TIME '12:10:00'),
+(100061, 10006, 2, 7,   10826500.00,  'APPR-774120', CURRENT_DATE + TIME '13:15:10'),
+(100071, 10007, 4, 6,    5999000.00,  'QRIS-552319', CURRENT_DATE + TIME '14:05:15'),
+(100081, 10008, 2, 15,   7349000.00,  'APPR-339011', CURRENT_DATE + TIME '14:40:12')
 ON CONFLICT (tx_payment_id) DO NOTHING;
 
--- 19. Audit Log (Operasi Sensitif)
 INSERT INTO audit_log (audit_id, site_id, terminal_id, user_id, action, entity_name, entity_id, reason, created_at) VALUES
-(1, 1, 1, 3, 'CLOSE_SHIFT', 'shift', '1', 'Tutup shift sore sesuai kas fisik', CURRENT_DATE - INTERVAL '1 day' + TIME '17:05:00'),
-(2, 1, 1, 2, 'VOID_TX', 'sales_tx', '10004', 'Salah input ukuran sepatu', CURRENT_DATE + TIME '11:30:00'),
-(3, 1, 1, 2, 'RETURN_TX', 'sales_tx', '10005', 'Tukar ukuran 42 ke 43', CURRENT_DATE + TIME '12:10:00')
+(1, 1, 1, 3, 'CLOSE_SHIFT', 'shift',    '1',     'Tutup shift sore sesuai kas fisik', CURRENT_DATE - INTERVAL '1 day' + TIME '17:05:00'),
+(2, 1, 1, 2, 'VOID_TX',     'sales_tx', '10004', 'Salah input ukuran sepatu',         CURRENT_DATE + TIME '11:30:00'),
+(3, 1, 1, 2, 'RETURN_TX',   'sales_tx', '10005', 'Tukar ukuran 42 ke 43',             CURRENT_DATE + TIME '12:10:00'),
+(4, 5, 8, 2, 'PRICE_CHECK', 'sku',      '1014',  'Verifikasi harga cabang JKT03',     CURRENT_DATE + TIME '13:10:00')
 ON CONFLICT (audit_id) DO NOTHING;
+
+-- ============================================================================
+-- 11. Sinkronisasi Sequence Auto-Increment
+-- ============================================================================
+SELECT setval('site_id_seq',          GREATEST(COALESCE((SELECT MAX(site_id) FROM site), 1), 1), true);
+SELECT setval('user_id_seq',          GREATEST(COALESCE((SELECT MAX(user_id) FROM "user"), 1), 1), true);
+SELECT setval('salesperson_id_seq',   GREATEST(COALESCE((SELECT MAX(salesperson_id) FROM salesperson), 1), 1), true);
+SELECT setval('sku_sync_version_seq', GREATEST(COALESCE((SELECT MAX(sync_version) FROM sku), 1), 1), true);
+
+COMMIT;

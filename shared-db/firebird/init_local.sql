@@ -20,11 +20,24 @@ CREATE TABLE brand (
 );
 
 CREATE TABLE site (
-    site_id     INTEGER NOT NULL PRIMARY KEY,
-    site_code   VARCHAR(20) NOT NULL UNIQUE,
-    site_name   VARCHAR(100) NOT NULL,
-    unit_id     INTEGER NOT NULL REFERENCES unit(unit_id),
-    is_active   BOOLEAN DEFAULT TRUE NOT NULL
+    site_id      INTEGER NOT NULL PRIMARY KEY,
+    site_code    VARCHAR(20) NOT NULL UNIQUE,
+    site_name    VARCHAR(100) NOT NULL,
+    updated_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    sync_version BIGINT DEFAULT 1 NOT NULL,
+    is_active    BOOLEAN DEFAULT TRUE NOT NULL
+);
+
+CREATE TABLE site_unit (
+    site_id INTEGER NOT NULL REFERENCES site(site_id),
+    unit_id INTEGER NOT NULL REFERENCES unit(unit_id),
+    PRIMARY KEY (site_id, unit_id)
+);
+
+CREATE TABLE site_brand (
+    site_id  INTEGER NOT NULL REFERENCES site(site_id),
+    brand_id INTEGER NOT NULL REFERENCES brand(brand_id),
+    PRIMARY KEY (site_id, brand_id)
 );
 
 CREATE TABLE role (
@@ -37,6 +50,7 @@ CREATE TABLE "user" (
     user_id       BIGINT NOT NULL PRIMARY KEY,
     username      VARCHAR(50) NOT NULL UNIQUE,
     full_name     VARCHAR(100) NOT NULL,
+    email         VARCHAR(100),
     role_id       SMALLINT NOT NULL REFERENCES role(role_id),
     pin_hash      VARCHAR(255),
     last_login_at TIMESTAMP,
@@ -48,6 +62,12 @@ CREATE TABLE user_unit (
     user_id BIGINT NOT NULL REFERENCES "user"(user_id),
     unit_id INTEGER NOT NULL REFERENCES unit(unit_id),
     PRIMARY KEY (user_id, unit_id)
+);
+
+CREATE TABLE user_site (
+    user_id BIGINT NOT NULL REFERENCES "user"(user_id),
+    site_id INTEGER NOT NULL REFERENCES site(site_id),
+    PRIMARY KEY (user_id, site_id)
 );
 
 CREATE TABLE channel (
@@ -100,6 +120,8 @@ CREATE TABLE salesperson (
     salesperson_code VARCHAR(30) NOT NULL UNIQUE,
     salesperson_name VARCHAR(100) NOT NULL,
     site_id          INTEGER NOT NULL,
+    updated_at       TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    sync_version     BIGINT DEFAULT 1 NOT NULL,
     is_active        BOOLEAN DEFAULT TRUE NOT NULL
 );
 

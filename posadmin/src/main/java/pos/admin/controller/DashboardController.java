@@ -72,10 +72,12 @@ public class DashboardController {
 
         Long unitCount = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM unit", Long.class);
         Long brandCount = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM brand", Long.class);
+        Long salespersonCount = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM salesperson", Long.class);
 
         return Map.ofEntries(
                 Map.entry("totalUnits", unitCount != null ? unitCount : 0L),
                 Map.entry("totalBrands", brandCount != null ? brandCount : 0L),
+                Map.entry("totalSalespersons", salespersonCount != null ? salespersonCount : 0L),
                 Map.entry("totalSkus", skuRepository.count()),
                 Map.entry("totalSites", siteRepository.count()),
                 Map.entry("totalTerminals", totalTerminals),

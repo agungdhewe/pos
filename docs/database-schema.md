@@ -166,18 +166,36 @@ Menyimpan **snapshot** harga, diskon, dan status pajak saat transaksi terjadi ag
 9. **`brand`**
    - `brand_id` (`int4`, PK), `brand_code` (`varchar(30)`, unique), `brand_name` (`varchar(100)`, `NOT NULL`), `unit_id` (`int4`, `NOT NULL`, FK ke `unit.unit_id`), `is_active` (`bool`, default `true`).
    - **Rule:** 1 `brand` wajib mereferensi ke 1 `unit`.
-10. **`site`**
-    - `site_id` (`int4`, PK), `site_code` (`varchar(20)`, unique), `site_name` (`varchar(100)`), `unit_id` (`int4`, `NOT NULL`, FK ke `unit.unit_id`), `is_active` (`bool`).
-    - **Rule:** 1 `unit` dapat memiliki lebih dari 1 `site` (cabang).
+10. **`site`, `site_unit`, & `site_brand`**
+    - `site`: `site_id` (`int4`, PK, auto-increment via `site_id_seq` & tidak dapat diubah), `site_code` (`varchar(20)`, unique), `site_name` (`varchar(100)`), `updated_at` (`timestamp`), `sync_version` (`int8`, default `1`), `is_active` (`bool`).
+    - `site_unit`: `site_id` (`int4`, FK ke `site.site_id`), `unit_id` (`int4`, FK ke `unit.unit_id`), dengan `PRIMARY KEY (site_id, unit_id)`.
+    - `site_brand`: `site_id` (`int4`, FK ke `site.site_id`), `brand_id` (`int4`, FK ke `brand.brand_id`), dengan `PRIMARY KEY (site_id, brand_id)`.
+    - **Rule Cakupan Unit & Brand pada Cabang (`site`):**
+      1. **Multi-Unit (`site_unit`):** 1 `site` wajib memiliki minimal 1 `unit` dan dapat memiliki **lebih dari 1 `unit`** (relasi *many-to-many*: 1 cabang/department store dapat menaungi beberapa unit bisnis sekaligus, dan 1 unit dapat hadir di banyak cabang).
+      2. **Multi-Brand & Fallback Otomatis (`site_brand`):** 1 `site` dapat memilih banyak `brand` spesifik di `site_brand` dengan syarat setiap `brand.unit_id` **wajib termasuk** dalam `site_unit` cabang tersebut.
+      3. **Aturan Brand Dikosongkan (*Include All Brands in Selected Units*):** Apabila `site_brand` untuk suatu `site_id` **dikosongkan** (tidak ada baris di `site_brand`), maka cabang tersebut secara otomatis **mencakup seluruh `brand`** yang berada di dalam seluruh `unit` terpilih pada `site_unit` cabang tersebut:
+         ```sql
+         -- Query resolusi Effective Brands pada suatu Site:
+         SELECT b.*
+         FROM brand b
+         WHERE (
+             EXISTS (SELECT 1 FROM site_brand sb WHERE sb.site_id = :siteId)
+             AND EXISTS (SELECT 1 FROM site_brand sb WHERE sb.site_id = :siteId AND sb.brand_id = b.brand_id)
+         ) OR (
+             NOT EXISTS (SELECT 1 FROM site_brand sb WHERE sb.site_id = :siteId)
+             AND EXISTS (SELECT 1 FROM site_unit su WHERE su.site_id = :siteId AND su.unit_id = b.unit_id)
+         );
+         ```
 11. **`role`**
     - `role_id` (`int2`, PK), `role_code` (`varchar(20)`, unique — e.g. `'ADMIN'`, `'SUPERVISOR'`, `'CASHIER'`), `role_name` (`varchar(50)`).
-12. **`user` & `user_unit`**
-    - `user`: `user_id` (`int8`, PK, auto-increment via `user_id_seq` & tidak dapat diubah), `username` (`varchar(50)`, unique), `full_name` (`varchar(100)`), `role_id` (`int2`, FK ke `role`), `password_hash` (`varchar(255)`, nullable, khusus `posadmin`), `pin_hash` (`varchar(255)`, nullable, untuk kasir/supervisor di `pos-desktop`), `last_login_at` (`timestamp`, nullable, waktu login terakhir), `created_at` (`timestamp`), `updated_at` (`timestamp`), `sync_version` (`int8`, default `1`), `is_active` (`bool`).
+12. **`user`, `user_unit`, & `user_site`**
+    - `user`: `user_id` (`int8`, PK, auto-increment via `user_id_seq` & tidak dapat diubah), `username` (`varchar(50)`, unique), `full_name` (`varchar(100)`), `email` (`varchar(100)`, nullable, unique case-insensitive bila diisi), `role_id` (`int2`, FK ke `role`), `password_hash` (`varchar(255)`, nullable, khusus `posadmin`), `pin_hash` (`varchar(255)`, nullable, untuk kasir/supervisor di `pos-desktop`), `last_login_at` (`timestamp`, nullable, waktu login terakhir), `created_at` (`timestamp`), `updated_at` (`timestamp`), `sync_version` (`int8`, default `1`), `is_active` (`bool`).
     - `user_unit`: `user_id` (`int8`, FK ke `user.user_id`), `unit_id` (`int4`, FK ke `unit.unit_id`), dengan `PRIMARY KEY (user_id, unit_id)`.
-    - **Rule:** 1 `user` dapat mengelola lebih dari 1 `unit`.
+    - `user_site`: `user_id` (`int8`, FK ke `user.user_id`), `site_id` (`int4`, FK ke `site.site_id`), dengan `PRIMARY KEY (user_id, site_id)`.
+    - **Rule:** 1 `user` dapat mengelola **lebih dari 1 `unit`** (`user_unit`) dan **lebih dari 1 `site` / cabang** (`user_site`).
 13. **`promo`, `promo_site`, `promo_item`, & `promo_tier`**
     - `promo`: `promo_id` (`int8`, PK), `promo_code` (`varchar(30)`, unique), `promo_name` (`varchar(100)`), `promo_type` (`varchar(30)` — `'ITEM_DISC'`, `'TX_DISC'`, `'BUY_X_GET_Y'`, `'BUNDLE'`), `unit_id` (`int4`, `NOT NULL`, FK ke `unit.unit_id`), `brand_id` (`int4`, `NULL`, FK ke `brand.brand_id`), `start_at` (`timestamp`), `end_at` (`timestamp`), `priority` (`int4`, default `100`), `is_combinable` (`bool`, default `false`), `min_tx_amount` (`decimal(15, 2)`, default `0`), `discount_type` (`varchar(15)` — `'NONE'`, `'RATE'`, `'VALUE'`, `'FREE_ITEM'`), `discount_value` (`decimal(15, 2)`), `max_discount_amount` (`decimal(15, 2)`, nullable), `valid_days` (`varchar(20)`, nullable), `valid_time_from` (`time`, nullable), `valid_time_to` (`time`, nullable), `sync_version` (`int8`), `is_active` (`bool`).
-    - `promo_site`: `promo_id` (`int8`, FK ke `promo`), `site_id` (`int4`, FK ke `site`), PK `(promo_id, site_id)`. Hanya boleh berisi `site` pada `unit_id` yang sama dengan `promo.unit_id` (kosong = berlaku di seluruh cabang pada unit tersebut).
+    - `promo_site`: `promo_id` (`int8`, FK ke `promo`), `site_id` (`int4`, FK ke `site`), PK `(promo_id, site_id)`. Hanya boleh berisi `site` yang memiliki `promo.unit_id` di dalam `site_unit` (serta menjual `promo.brand_id` secara efektif bila promo dibatasi 1 brand; kosong = berlaku di seluruh cabang yang memenuhi cakupan unit/brand tersebut).
     - `promo_item`: `promo_item_id` (`int8`, PK), `promo_id` (`int8`, FK ke `promo`), `target_type` (`varchar(20)` — `'UNIT'`, `'BRAND'`, `'CATEGORY'`, `'SKU'`), `target_code` (`varchar(100)`), `min_qty` (`decimal(12, 3)`), `item_role` (`varchar(15)` — `'TRIGGER'`, `'REWARD'`).
     - `promo_tier`: `promo_tier_id` (`int8`, PK), `promo_id` (`int8`, FK ke `promo`), `min_qty` (`decimal(12, 3)`), `customer_tier` (`varchar(30)`), `discount_type` (`varchar(15)`), `discount_value` (`decimal(15, 2)`).
     - **Rule Cakupan Promo terhadap Unit & Brand:**
@@ -186,7 +204,7 @@ Menyimpan **snapshot** harga, diskon, dan status pajak saat transaksi terjadi ag
 14. **`audit_log`**
     - `audit_id` (`int8`, PK, TSID 64-bit), `site_id` (`int4`), `terminal_id` (`int2`), `user_id` (`int8`, FK ke `user`), `action` (`varchar(50)`), `entity_name` (`varchar(50)`), `entity_id` (`varchar(50)`), `reason` (`varchar(255)`, nullable), `created_at` (`timestamp`).
 15. **`salesperson`**
-    - `salesperson_id` (`int8`, PK), `salesperson_code` (`varchar(30)`, unique), `salesperson_name` (`varchar(100)`), `site_id` (`int4`), `is_active` (`bool`).
+    - `salesperson_id` (`int8`, PK, auto-increment via `salesperson_id_seq`), `salesperson_code` (`varchar(30)`, unique), `salesperson_name` (`varchar(100)`), `site_id` (`int4`, FK ke `site`), `updated_at` (`timestamp`), `sync_version` (`int8`, default `1`), `is_active` (`bool`).
 16. **`siteevent`**
     - `siteevent_id` (`int8`, PK), `site_id` (`int4`, FK ke `site`), `event_code` (`varchar(30)`, unique), `event_name` (`varchar(100)`), `start_at` (`timestamp`), `end_at` (`timestamp`), `is_active` (`bool`).
 17. **`sku_barcode`**

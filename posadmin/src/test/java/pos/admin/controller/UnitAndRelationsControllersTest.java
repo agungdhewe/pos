@@ -20,8 +20,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
+import pos.admin.entity.SiteEntity;
 import pos.admin.entity.SkuEntity;
 import pos.admin.entity.UserEntity;
+import pos.admin.repository.SiteRepository;
 import pos.admin.repository.SkuBarcodeRepository;
 import pos.admin.repository.SkuRepository;
 import pos.admin.repository.UserRepository;
@@ -29,7 +31,8 @@ import pos.admin.repository.UserRepository;
 class UnitAndRelationsControllersTest {
 
     @Test
-    void unitControllerValidatesNameLengthAndSaves() {
+    @SuppressWarnings("unchecked")
+    void unitControllerValidatesNameLengthSavesAndReturnsDetailWithSites() {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         when(jdbc.queryForObject(anyString(), eq(Integer.class))).thenReturn(4);
         when(jdbc.queryForObject(anyString(), eq(Long.class))).thenReturn(5L);
@@ -42,19 +45,100 @@ class UnitAndRelationsControllersTest {
 
         ResponseEntity<?> ok = controller.save(new UnitController.UnitRequest(null, "UNIT-NEW", "Metro Home & Living", "Unit rumah tangga", true));
         assertEquals(HttpStatus.OK, ok.getStatusCode());
+
+        // Not found -> 404
+        when(jdbc.query(anyString(), any(RowMapper.class), eq(999))).thenReturn(List.of());
+        assertThrows(ResponseStatusException.class, () -> controller.findById(999));
+
+        // Found -> returns unit detail + related sites & brands
+        LocalDateTime now = LocalDateTime.of(2026, 12, 18, 15, 0, 0);
+        when(jdbc.query(anyString(), any(RowMapper.class), eq(1)))
+                .thenReturn(List.of(new UnitController.UnitHeaderRow(
+                        1, "UNIT-FSH", "Metro Fashion & Footwear", "Unit fashion utama", true, now, 3L, 2L, 3L, 3L, 5L
+                )))
+                .thenReturn(List.of(
+                        new UnitController.UnitBrandDto(101, "GEOX", "GEOX", true, 6L),
+                        new UnitController.UnitBrandDto(102, "CLARKS", "Clarks Originals", true, 2L)
+                ))
+                .thenReturn(List.of(
+                        new UnitController.UnitRelatedSiteDto(1, "JKT01", "Metro Pondok Indah", true, 2L, true, List.of("GEOX", "CLARKS")),
+                        new UnitController.UnitRelatedSiteDto(2, "JKT02", "Metro Gandaria City", true, 1L, false, List.of("GEOX"))
+                ));
+
+        UnitController.UnitDetailDto detail = controller.findById(1);
+        assertEquals("UNIT-FSH", detail.unitCode());
+        assertEquals(2, detail.sites().size());
+        assertEquals("JKT01", detail.sites().getFirst().siteCode());
+        assertEquals(2, detail.brands().size());
     }
 
     @Test
-    void brandControllerRequiresUnitId() {
+    @SuppressWarnings("unchecked")
+    void brandControllerFiltersValidatesAndReturnsSiteAvailabilityDetail() {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         BrandController controller = new BrandController(jdbc);
 
+        // 1. Requires unitId and validates code/name length
         ResponseEntity<?> bad = controller.save(new BrandController.BrandRequest(null, "NIKE", "Nike", null, true));
         assertEquals(HttpStatus.BAD_REQUEST, bad.getStatusCode());
 
+        ResponseEntity<?> longCode = controller.save(new BrandController.BrandRequest(null, "B".repeat(31), "Brand Panjang", 1, true));
+        assertEquals(HttpStatus.BAD_REQUEST, longCode.getStatusCode());
+
+        // 2. Auto-increments brandId on create
         when(jdbc.queryForObject(anyString(), eq(Integer.class))).thenReturn(103);
         ResponseEntity<?> ok = controller.save(new BrandController.BrandRequest(null, "NIKE", "Nike", 1, true));
         assertEquals(HttpStatus.OK, ok.getStatusCode());
+        assertEquals(103, ((BrandController.BrandDto) ok.getBody()).brandId());
+
+        // 3. Rejects non-existent brandId on edit (cannot forge arbitrary brandId)
+        when(jdbc.query(anyString(), any(RowMapper.class), eq(999))).thenReturn(List.of());
+        assertThrows(ResponseStatusException.class, () ->
+                controller.save(new BrandController.BrandRequest(999, "FORGED", "Forged Brand", 1, true))
+        );
+
+        // 4. Rejects changing unitId when brand is still referenced by promo in previous unit
+        when(jdbc.query(anyString(), any(RowMapper.class), eq(101))).thenReturn(List.of(1));
+        when(jdbc.queryForObject(anyString(), eq(Long.class), eq(101), eq(2))).thenReturn(1L);
+        ResponseEntity<?> conflictUnitChange = controller.save(
+                new BrandController.BrandRequest(101, "GEOX", "GEOX", 2, true)
+        );
+        assertEquals(HttpStatus.CONFLICT, conflictUnitChange.getStatusCode());
+
+        // 5. Filtering by q, code, name, unitId, and isActive (unpaged & paged)
+        when(jdbc.query(anyString(), any(RowMapper.class), any(Object[].class))).thenReturn(List.of());
+        assertEquals(0, controller.findAll("geo", "GEOX", "Geox", 1, true).size());
+
+        BrandController.BrandDto sampleBrand = new BrandController.BrandDto(
+                101, "GEOX", "GEOX", 1, "UNIT-FSH", "Metro Fashion & Footwear", true, 35L, 9L
+        );
+        when(jdbc.queryForObject(anyString(), eq(Long.class), any(Object[].class))).thenReturn(60L);
+        when(jdbc.query(anyString(), any(RowMapper.class), any(Object[].class))).thenReturn(List.of(sampleBrand));
+        BrandController.BrandPageDto pageDto = controller.findPaged(null, null, null, null, null, 0, 15);
+        assertEquals(0, pageDto.page());
+        assertEquals(15, pageDto.size());
+        assertEquals(60L, pageDto.totalElements());
+        assertEquals(4, pageDto.totalPages());
+        assertEquals(1, pageDto.content().size());
+
+        // 6. Detail endpoint returns sites where brand exists (both via all_unit_brands and explicit site_brand)
+        when(jdbc.query(anyString(), any(RowMapper.class), eq(101)))
+                .thenReturn(List.of(new BrandController.BrandHeaderRow(
+                        101, "GEOX", "GEOX", 1, "UNIT-FSH", "Metro Fashion & Footwear", true, true, 6L, 6L, 4L
+                )));
+        when(jdbc.query(anyString(), any(RowMapper.class), eq(101), eq(1), eq(1)))
+                .thenReturn(List.of(
+                        new BrandController.BrandSiteDto(1, "JKT01", "Metro Pondok Indah", true, 2L, true),
+                        new BrandController.BrandSiteDto(2, "JKT02", "Metro Gandaria City", true, 1L, false),
+                        new BrandController.BrandSiteDto(3, "BDG01", "Metro Trans Studio Bandung", true, 1L, false)
+                ));
+
+        BrandController.BrandDetailDto detail = controller.findById(101);
+        assertEquals("GEOX", detail.brandCode());
+        assertEquals(3L, detail.totalSites());
+        assertEquals(3, detail.sites().size());
+        assertEquals(true, detail.sites().get(0).allUnitBrands());
+        assertEquals(false, detail.sites().get(1).allUnitBrands());
     }
 
     @Test
@@ -70,40 +154,81 @@ class UnitAndRelationsControllersTest {
 
         UserController controller = new UserController(repo, encoder, jdbc);
 
-        // 1. New user auto-increments userId (null passed in) & saves multiple units
+        // 1. Invalid email format rejected
+        ResponseEntity<?> badEmail = controller.save(new UserController.UserSaveRequest(
+                null, "mgr01", "Manager Multi Unit", "bukan-email", (short) 2, "secret", "123456", true, List.of(1), List.of(1)
+        ));
+        assertEquals(HttpStatus.BAD_REQUEST, badEmail.getStatusCode());
+
+        // 2. New user auto-increments userId (null passed in), saves email, multiple units & multiple sites
         ResponseEntity<?> res = controller.save(new UserController.UserSaveRequest(
-                null, "mgr01", "Manager Multi Unit", (short) 2, "secret", "123456", true, List.of(1, 2)
+                null, "mgr01", "Manager Multi Unit & Site", "mgr01@metroindonesia.com", (short) 2, "secret", "123456", true, List.of(1, 2), List.of(1, 2, 4)
         ));
         assertEquals(HttpStatus.OK, res.getStatusCode());
         assertEquals(10L, ((UserEntity) res.getBody()).getUserId());
+        assertEquals("mgr01@metroindonesia.com", ((UserEntity) res.getBody()).getEmail());
         verify(jdbc).update("INSERT INTO user_unit (user_id, unit_id) VALUES (?, ?)", 10L, 1);
         verify(jdbc).update("INSERT INTO user_unit (user_id, unit_id) VALUES (?, ?)", 10L, 2);
+        verify(jdbc).update("INSERT INTO user_site (user_id, site_id) VALUES (?, ?)", 10L, 1);
+        verify(jdbc).update("INSERT INTO user_site (user_id, site_id) VALUES (?, ?)", 10L, 2);
+        verify(jdbc).update("INSERT INTO user_site (user_id, site_id) VALUES (?, ?)", 10L, 4);
 
-        // 2. Arbitrary/non-existent userId on save is rejected (user_id cannot be manually forged)
+        // 3. Arbitrary/non-existent userId on save is rejected (user_id cannot be manually forged)
         when(repo.findById(999L)).thenReturn(Optional.empty());
         assertThrows(ResponseStatusException.class, () -> controller.save(new UserController.UserSaveRequest(
-                999L, "forged", "Forged User", (short) 3, null, null, true, List.of()
+                999L, "forged", "Forged User", null, (short) 3, null, null, true, List.of(), List.of()
         )));
 
-        // 3. Filtering by username, fullName, roleId, isActive
+        // 4. Filtering by username, fullName, email, roleId, unitId, siteId, isActive
         when(jdbc.query(anyString(), any(RowMapper.class), any(Object[].class))).thenReturn(List.of());
-        assertEquals(0, controller.findAll("admin", "Admin", (short) 1, true).size());
+        assertEquals(0, controller.findAll("admin", "Admin", "admin@metro", (short) 1, 1, 2, true).size());
 
-        // 4. Detail endpoint includes lastLoginAt and managed units
+        // 5. Detail endpoint includes email, lastLoginAt, managed units & managed sites
         LocalDateTime loginTime = LocalDateTime.of(2026, 12, 18, 8, 45, 0);
         UserController.UserRowDto mockRow = new UserController.UserRowDto(
-                1L, "admin", "Administrator", (short) 1, "ADMIN", "Administrator",
-                true, false, loginTime, loginTime.minusDays(10), loginTime, 3L, true, List.of(), List.of()
+                1L, "admin", "Administrator", "admin@metroindonesia.com", (short) 1, "ADMIN", "Administrator",
+                true, false, loginTime, loginTime.minusDays(10), loginTime, 3L, true,
+                List.of(), List.of(), List.of(), List.of()
         );
         when(jdbc.query(anyString(), any(RowMapper.class), eq(1L)))
                 .thenReturn(List.of(mockRow))
-                .thenReturn(List.of(new UserController.UserUnitDto(1, "UNIT-FSH", "Metro Fashion & Footwear", true)));
+                .thenReturn(List.of(new UserController.UserUnitDto(1, "UNIT-FSH", "Metro Fashion & Footwear", true)))
+                .thenReturn(List.of(
+                        new UserController.UserSiteDto(1, "JKT01", "Metro Pondok Indah", true),
+                        new UserController.UserSiteDto(2, "JKT02", "Metro Gandaria City", true)
+                ));
         when(jdbc.queryForObject(anyString(), eq(Long.class), eq(1L))).thenReturn(2L, 15L);
 
         UserController.UserDetailDto detail = controller.findById(1L);
+        assertEquals("admin@metroindonesia.com", detail.email());
         assertEquals(loginTime, detail.lastLoginAt());
         assertEquals(1, detail.units().size());
+        assertEquals(2, detail.sites().size());
         assertEquals(15L, detail.totalSalesTx());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void salespersonControllerValidatesAutoIncrementsAndFilters() {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        when(jdbc.query(anyString(), any(RowMapper.class), any(Object[].class))).thenReturn(List.of());
+        when(jdbc.queryForObject(anyString(), eq(Long.class))).thenReturn(5L, 8L);
+
+        SalespersonController controller = new SalespersonController(jdbc);
+
+        assertEquals(0, controller.findAll("SPG", 1, 1, true).size());
+
+        ResponseEntity<?> missingSite = controller.save(new SalespersonController.SalespersonSaveRequest(
+                null, "SPG-05", "Rudi Hartono", null, true
+        ));
+        assertEquals(HttpStatus.BAD_REQUEST, missingSite.getStatusCode());
+
+        ResponseEntity<?> created = controller.save(new SalespersonController.SalespersonSaveRequest(
+                null, "SPG-05", "Rudi Hartono", 1, true
+        ));
+        assertEquals(HttpStatus.OK, created.getStatusCode());
+        SalespersonController.SalespersonSavedDto savedDto = (SalespersonController.SalespersonSavedDto) created.getBody();
+        assertEquals(8L, savedDto.salespersonId());
     }
 
     @Test
@@ -139,5 +264,90 @@ class UnitAndRelationsControllersTest {
         ResponseEntity<?> ok = controller.save(validSku);
         assertEquals(HttpStatus.OK, ok.getStatusCode());
         assertEquals(BigDecimal.ZERO, ((SkuEntity) ok.getBody()).getDiscvalue());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void siteControllerValidatesMultiUnitAndOptionalMultiBrandRules() {
+        SiteRepository siteRepo = mock(SiteRepository.class);
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        SiteController controller = new SiteController(siteRepo, jdbc);
+
+        // 1. Must choose at least 1 unit
+        ResponseEntity<?> noUnits = controller.save(new SiteController.SiteSaveRequest(
+                null, "JKT05", "Metro Plaza Senayan", true, List.of(), List.of()
+        ));
+        assertEquals(HttpStatus.BAD_REQUEST, noUnits.getStatusCode());
+
+        // 2. Rejects brand that does not belong to any selected unit (Brand 201 is in Unit 2, but only Unit 1 selected)
+        when(jdbc.query(anyString(), any(RowMapper.class), eq(201))).thenReturn(List.of(2));
+        ResponseEntity<?> invalidBrand = controller.save(new SiteController.SiteSaveRequest(
+                null, "JKT05", "Metro Plaza Senayan", true, List.of(1), List.of(201)
+        ));
+        assertEquals(HttpStatus.BAD_REQUEST, invalidBrand.getStatusCode());
+
+        // 3. Multi-unit with empty brandIds => includes all brands in selected units (0 rows inserted into site_brand)
+        when(jdbc.queryForObject(anyString(), eq(Integer.class))).thenReturn(5);
+        when(jdbc.queryForObject(anyString(), eq(Long.class))).thenReturn(2L);
+        when(siteRepo.save(any(SiteEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ResponseEntity<?> allBrandsSaved = controller.save(new SiteController.SiteSaveRequest(
+                null, "JKT05", "Metro Plaza Senayan", true, List.of(1, 2), List.of()
+        ));
+        assertEquals(HttpStatus.OK, allBrandsSaved.getStatusCode());
+        assertEquals(5, ((SiteEntity) allBrandsSaved.getBody()).getSiteId());
+        verify(jdbc).update("INSERT INTO site_unit (site_id, unit_id) VALUES (?, ?)", 5, 1);
+        verify(jdbc).update("INSERT INTO site_unit (site_id, unit_id) VALUES (?, ?)", 5, 2);
+
+        // 4. Multi-unit with explicit valid brands => inserts into site_brand
+        when(siteRepo.findById(5)).thenReturn(Optional.of((SiteEntity) allBrandsSaved.getBody()));
+        when(jdbc.query(anyString(), any(RowMapper.class), eq(101))).thenReturn(List.of(1));
+        ResponseEntity<?> explicitBrandsSaved = controller.save(new SiteController.SiteSaveRequest(
+                5, "JKT05", "Metro Plaza Senayan", true, List.of(1, 2), List.of(101, 201)
+        ));
+        assertEquals(HttpStatus.OK, explicitBrandsSaved.getStatusCode());
+        verify(jdbc).update("INSERT INTO site_brand (site_id, brand_id) VALUES (?, ?)", 5, 101);
+        verify(jdbc).update("INSERT INTO site_brand (site_id, brand_id) VALUES (?, ?)", 5, 201);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void crudControllersSupportServerSidePagination() {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        when(jdbc.queryForObject(anyString(), eq(Long.class))).thenReturn(6L);
+        when(jdbc.queryForObject(anyString(), eq(Long.class), any(Object[].class))).thenReturn(15L);
+        when(jdbc.query(anyString(), any(RowMapper.class), any(Object[].class))).thenReturn(List.of());
+
+        UnitController unitCtrl = new UnitController(jdbc);
+        pos.admin.dto.PageResponse<UnitController.UnitDto> unitPage = unitCtrl.findPaged(99, 5); // clamps page 99 -> 1 (last page of 2)
+        assertEquals(6L, unitPage.totalElements());
+        assertEquals(2, unitPage.totalPages());
+        assertEquals(1, unitPage.page());
+
+        SiteController siteCtrl = new SiteController(mock(SiteRepository.class), jdbc);
+        pos.admin.dto.PageResponse<SiteController.SiteRowDto> sitePage = siteCtrl.findPaged(null, null, null, null, 0, 10);
+        assertEquals(15L, sitePage.totalElements());
+        assertEquals(2, sitePage.totalPages());
+        assertEquals(0, sitePage.page());
+
+        UserController userCtrl = new UserController(mock(UserRepository.class), mock(PasswordEncoder.class), jdbc);
+        pos.admin.dto.PageResponse<UserController.UserRowDto> userPage = userCtrl.findPaged(null, null, null, null, null, null, null, 0, 10);
+        assertEquals(15L, userPage.totalElements());
+        assertEquals(2, userPage.totalPages());
+
+        SalespersonController spCtrl = new SalespersonController(jdbc);
+        pos.admin.dto.PageResponse<SalespersonController.SalespersonRowDto> spPage = spCtrl.findPaged(null, null, null, null, 0, 10);
+        assertEquals(15L, spPage.totalElements());
+        assertEquals(2, spPage.totalPages());
+
+        TerminalController termCtrl = new TerminalController(mock(pos.admin.repository.TerminalRepository.class), jdbc);
+        pos.admin.dto.PageResponse<TerminalController.TerminalRowDto> termPage = termCtrl.findPaged(null, null, 0, 10);
+        assertEquals(15L, termPage.totalElements());
+        assertEquals(2, termPage.totalPages());
+
+        PromoController promoCtrl = new PromoController(mock(pos.admin.repository.PromoRepository.class), jdbc);
+        pos.admin.dto.PageResponse<PromoController.PromoRowDto> promoPage = promoCtrl.findPaged(null, null, null, null, null, 0, 10);
+        assertEquals(15L, promoPage.totalElements());
+        assertEquals(2, promoPage.totalPages());
     }
 }

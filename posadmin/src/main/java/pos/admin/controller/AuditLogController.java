@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import pos.admin.dto.PageResponse;
 
 @RestController
 @RequestMapping("/api/admin/audit-logs")
@@ -42,8 +43,45 @@ public class AuditLogController {
             @RequestParam(required = false) Integer siteId,
             @RequestParam(required = false) String action
     ) {
-        StringBuilder sql = new StringBuilder(LIST_SQL);
         List<Object> params = new ArrayList<>();
+        String filterSql = buildFilterSql(siteId, action, params);
+        return queryAuditLogs(LIST_SQL + filterSql + " ORDER BY a.created_at DESC LIMIT 200", params.toArray());
+    }
+
+    @GetMapping(params = "page")
+    public PageResponse<AuditLogDto> findPaged(
+            @RequestParam(required = false) Integer siteId,
+            @RequestParam(required = false) String action,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "15") int size
+    ) {
+        int safeSize = PageResponse.clampSize(size);
+        List<Object> filterParams = new ArrayList<>();
+        String filterSql = buildFilterSql(siteId, action, filterParams);
+
+        Long countRes = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM audit_log a WHERE 1=1" + filterSql,
+                Long.class,
+                filterParams.toArray()
+        );
+        long totalElements = countRes != null ? countRes : 0L;
+        int totalPages = PageResponse.calcTotalPages(totalElements, safeSize);
+        int safePage = PageResponse.clampPage(page, totalPages);
+        long offset = (long) safePage * safeSize;
+
+        List<Object> dataParams = new ArrayList<>(filterParams);
+        dataParams.add(safeSize);
+        dataParams.add(offset);
+
+        List<AuditLogDto> rows = queryAuditLogs(
+                LIST_SQL + filterSql + " ORDER BY a.created_at DESC LIMIT ? OFFSET ?",
+                dataParams.toArray()
+        );
+        return new PageResponse<>(rows, safePage, safeSize, totalElements, totalPages);
+    }
+
+    private String buildFilterSql(Integer siteId, String action, List<Object> params) {
+        StringBuilder sql = new StringBuilder();
         if (siteId != null) {
             sql.append(" AND a.site_id = ?");
             params.add(siteId);
@@ -52,9 +90,11 @@ public class AuditLogController {
             sql.append(" AND LOWER(a.action) LIKE LOWER(?)");
             params.add("%" + action.trim() + "%");
         }
-        sql.append(" ORDER BY a.created_at DESC LIMIT 200");
+        return sql.toString();
+    }
 
-        return jdbcTemplate.query(sql.toString(), (rs, rowNum) -> new AuditLogDto(
+    private List<AuditLogDto> queryAuditLogs(String sql, Object[] args) {
+        return jdbcTemplate.query(sql, (rs, rowNum) -> new AuditLogDto(
                 rs.getLong("audit_id"),
                 rs.getString("site_code"),
                 rs.getString("terminal_code"),
@@ -64,7 +104,7 @@ public class AuditLogController {
                 rs.getString("entity_id"),
                 rs.getString("reason"),
                 rs.getTimestamp("created_at").toLocalDateTime()
-        ), params.toArray());
+        ), args);
     }
 
     public record AuditLogDto(

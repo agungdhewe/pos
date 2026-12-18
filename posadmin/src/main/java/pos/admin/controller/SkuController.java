@@ -30,7 +30,7 @@ import pos.admin.repository.SkuRepository;
 @RequestMapping("/api/admin/skus")
 public class SkuController {
 
-    private static final String BASE_SKU_SQL = """
+    private static final String SELECT_SKU_COLS = """
             SELECT
                 s.sku_id,
                 s.sku_isdisabled,
@@ -55,6 +55,9 @@ public class SkuController {
                 s.discvalue,
                 s.is_taxable,
                 s.sync_version
+            """;
+
+    private static final String FROM_SKU_BASE = """
             FROM sku s
             LEFT JOIN brand b ON b.brand_id = s.brand_id
             LEFT JOIN unit u ON u.unit_id = b.unit_id
@@ -76,24 +79,29 @@ public class SkuController {
     }
 
     @GetMapping
-    public List<SkuRowDto> findAll(
+    public SkuPageDto findAll(
             @RequestParam(required = false) String q,
             @RequestParam(required = false) Integer unitId,
-            @RequestParam(required = false) Integer brandId
+            @RequestParam(required = false) Integer brandId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "25") int size
     ) {
-        StringBuilder sql = new StringBuilder(BASE_SKU_SQL);
-        List<Object> params = new ArrayList<>();
+        int safeSize = Math.clamp(size, 1, 200);
+        int requestedPage = Math.max(page, 0);
+
+        StringBuilder fromWhere = new StringBuilder(FROM_SKU_BASE);
+        List<Object> filterParams = new ArrayList<>();
         if (unitId != null) {
-            sql.append(" AND b.unit_id = ?");
-            params.add(unitId);
+            fromWhere.append(" AND b.unit_id = ?");
+            filterParams.add(unitId);
         }
         if (brandId != null) {
-            sql.append(" AND s.brand_id = ?");
-            params.add(brandId);
+            fromWhere.append(" AND s.brand_id = ?");
+            filterParams.add(brandId);
         }
         if (q != null && !q.isBlank()) {
             String kw = "%" + q.trim() + "%";
-            sql.append("""
+            fromWhere.append("""
                      AND (
                         LOWER(COALESCE(s.sku_code, '')) LIKE LOWER(?)
                         OR LOWER(COALESCE(s.sku_name, '')) LIKE LOWER(?)
@@ -104,14 +112,28 @@ public class SkuController {
                         )
                     )
                     """);
-            params.add(kw);
-            params.add(kw);
-            params.add(kw);
-            params.add(kw);
+            filterParams.add(kw);
+            filterParams.add(kw);
+            filterParams.add(kw);
+            filterParams.add(kw);
         }
-        sql.append(" ORDER BY s.sku_id ASC");
 
-        return jdbcTemplate.query(sql.toString(), (rs, rowNum) -> new SkuRowDto(
+        Long countResult = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) " + fromWhere,
+                Long.class,
+                filterParams.toArray()
+        );
+        long totalElements = countResult != null ? countResult : 0L;
+        int totalPages = totalElements == 0 ? 0 : (int) Math.ceil((double) totalElements / safeSize);
+        int safePage = (totalPages > 0 && requestedPage >= totalPages) ? (totalPages - 1) : requestedPage;
+        long offset = (long) safePage * safeSize;
+
+        List<Object> queryParams = new ArrayList<>(filterParams);
+        queryParams.add(safeSize);
+        queryParams.add(offset);
+
+        String dataSql = SELECT_SKU_COLS + fromWhere + " ORDER BY s.sku_id ASC LIMIT ? OFFSET ?";
+        List<SkuRowDto> rows = jdbcTemplate.query(dataSql, (rs, rowNum) -> new SkuRowDto(
                 rs.getLong("sku_id"),
                 rs.getBoolean("sku_isdisabled"),
                 rs.getString("sku_code"),
@@ -135,7 +157,9 @@ public class SkuController {
                 rs.getBigDecimal("discvalue"),
                 rs.getBoolean("is_taxable"),
                 rs.getLong("sync_version")
-        ), params.toArray());
+        ), queryParams.toArray());
+
+        return new SkuPageDto(rows, safePage, safeSize, totalElements, totalPages);
     }
 
     @GetMapping("/brands")
@@ -289,6 +313,14 @@ public class SkuController {
             BigDecimal discvalue,
             boolean isTaxable,
             Long syncVersion
+    ) {}
+
+    public record SkuPageDto(
+            List<SkuRowDto> content,
+            int page,
+            int size,
+            long totalElements,
+            int totalPages
     ) {}
 
     public record BarcodeRequest(String barcode, Boolean isPrimary) {}

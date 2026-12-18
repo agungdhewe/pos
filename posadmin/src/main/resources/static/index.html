@@ -44,6 +44,7 @@
                             <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="sites"><i class="bi bi-shop me-2"></i>Cabang (Site)</button></li>
                             <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="terminals"><i class="bi bi-pc-display me-2"></i>Terminal</button></li>
                             <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="users"><i class="bi bi-people me-2"></i>Pengguna</button></li>
+                            <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="salespersons"><i class="bi bi-person-badge me-2"></i>Salesperson</button></li>
                             <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="roles"><i class="bi bi-shield-lock me-2"></i>Role</button></li>
                             <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="promos"><i class="bi bi-tags me-2"></i>Promo</button></li>
                             <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="branchPrices"><i class="bi bi-cash-coin me-2"></i>Harga Cabang</button></li>
@@ -126,18 +127,67 @@
                             <button class="btn btn-outline-secondary btn-sm" id="promoResetBtn" type="button">Reset</button>
                         </div>
                         <div class="d-flex flex-wrap align-items-center gap-2 d-none" id="userFilterBar">
-                            <input type="text" class="form-control form-control-sm" id="userFilterUsername" placeholder="Filter username..." style="width: 155px;">
-                            <input type="text" class="form-control form-control-sm" id="userFilterFullName" placeholder="Filter nama lengkap..." style="width: 180px;">
-                            <select class="form-select form-select-sm" id="userFilterRole" style="width: 155px;">
+                            <input type="text" class="form-control form-control-sm" id="userFilterUsername" placeholder="Filter username / email..." style="width: 170px;">
+                            <input type="text" class="form-control form-control-sm" id="userFilterFullName" placeholder="Filter nama lengkap..." style="width: 165px;">
+                            <select class="form-select form-select-sm" id="userFilterRole" style="width: 145px;">
                                 <option value="">Semua Role</option>
                             </select>
-                            <select class="form-select form-select-sm" id="userFilterActive" style="width: 140px;">
+                            <select class="form-select form-select-sm" id="userFilterSite" style="width: 165px;">
+                                <option value="">Semua Cabang (Site)</option>
+                            </select>
+                            <select class="form-select form-select-sm" id="userFilterActive" style="width: 135px;">
                                 <option value="">Semua Status</option>
                                 <option value="true">Aktif</option>
                                 <option value="false">Nonaktif</option>
                             </select>
                             <button class="btn btn-primary btn-sm" id="userSearchBtn" type="button">Cari</button>
                             <button class="btn btn-outline-secondary btn-sm" id="userResetBtn" type="button">Reset</button>
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center gap-2 d-none" id="salespersonFilterBar">
+                            <input type="text" class="form-control form-control-sm" id="spSearch" placeholder="Cari kode / nama salesperson..." style="width: 210px;">
+                            <select class="form-select form-select-sm" id="spUnitFilter" style="width: 170px;">
+                                <option value="">Semua Unit</option>
+                            </select>
+                            <select class="form-select form-select-sm" id="spSiteFilter" style="width: 180px;">
+                                <option value="">Semua Cabang (Site)</option>
+                            </select>
+                            <select class="form-select form-select-sm" id="spActiveFilter" style="width: 140px;">
+                                <option value="">Semua Status</option>
+                                <option value="true">Aktif</option>
+                                <option value="false">Nonaktif</option>
+                            </select>
+                            <button class="btn btn-primary btn-sm" id="spSearchBtn" type="button">Cari</button>
+                            <button class="btn btn-outline-secondary btn-sm" id="spResetBtn" type="button">Reset</button>
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center gap-2 d-none" id="siteFilterBar">
+                            <input type="text" class="form-control form-control-sm" id="siteSearchInput" placeholder="Cari kode / nama cabang..." style="width: 200px;">
+                            <select class="form-select form-select-sm" id="siteUnitFilter" style="width: 170px;">
+                                <option value="">Semua Unit</option>
+                            </select>
+                            <select class="form-select form-select-sm" id="siteBrandFilter" style="width: 170px;">
+                                <option value="">Semua Brand</option>
+                            </select>
+                            <select class="form-select form-select-sm" id="siteActiveFilter" style="width: 135px;">
+                                <option value="">Semua Status</option>
+                                <option value="true">Aktif</option>
+                                <option value="false">Nonaktif</option>
+                            </select>
+                            <button class="btn btn-primary btn-sm" id="siteSearchBtn" type="button">Cari</button>
+                            <button class="btn btn-outline-secondary btn-sm" id="siteResetBtn" type="button">Reset</button>
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center gap-2 d-none" id="brandFilterBar">
+                            <input type="text" class="form-control form-control-sm" id="brandFilterCode" placeholder="Filter kode brand..." style="width: 160px;">
+                            <input type="text" class="form-control form-control-sm" id="brandFilterName" placeholder="Filter nama brand..." style="width: 190px;">
+                            <select class="form-select form-select-sm" id="brandFilterUnit" style="width: 185px;">
+                                <option value="">Semua Unit</option>
+                            </select>
+                            <select class="form-select form-select-sm" id="brandFilterActive" style="width: 140px;">
+                                <option value="">Semua Status</option>
+                                <option value="true">Aktif</option>
+                                <option value="false">Nonaktif</option>
+                            </select>
+                            <button class="btn btn-primary btn-sm" id="brandSearchBtn" type="button">Cari</button>
+                            <button class="btn btn-outline-secondary btn-sm" id="brandResetBtn" type="button">Reset</button>
                         </div>
                         <div class="d-flex gap-2">
                             <button class="btn btn-success btn-sm d-none" id="addBtn" type="button">+ Tambah</button>
@@ -199,6 +249,29 @@
             </div>
         </div>
     </div>
+
+    <div class="modal fade" id="appConfirmModal" tabindex="-1" aria-labelledby="appConfirmTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content shadow">
+                <div class="modal-header border-bottom-0 pb-1">
+                    <h5 class="modal-title fw-semibold d-flex align-items-center gap-2" id="appConfirmTitle">
+                        <i class="bi bi-exclamation-triangle-fill text-danger"></i>
+                        <span>Konfirmasi Penghapusan</span>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body pt-2" id="appConfirmBody"></div>
+                <div class="modal-footer border-top-0 pt-1">
+                    <button type="button" class="btn btn-outline-secondary btn-sm px-3" data-bs-dismiss="modal" id="appConfirmCancelBtn">Batal</button>
+                    <button type="button" class="btn btn-danger btn-sm px-3" id="appConfirmOkBtn">
+                        <i class="bi bi-trash me-1"></i>Ya, Hapus
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container position-fixed top-0 end-0 p-3" id="appToastContainer"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>

@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.regex.Pattern;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -23,12 +24,15 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+import pos.admin.dto.PageResponse;
 import pos.admin.entity.UserEntity;
 import pos.admin.repository.UserRepository;
 
 @RestController
 @RequestMapping("/api/admin/users")
 public class UserController {
+
+    private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -44,9 +48,96 @@ public class UserController {
     public List<UserRowDto> findAll(
             @RequestParam(required = false) String username,
             @RequestParam(required = false) String fullName,
+            @RequestParam(required = false) String email,
             @RequestParam(required = false) Short roleId,
+            @RequestParam(required = false) Integer unitId,
+            @RequestParam(required = false) Integer siteId,
             @RequestParam(required = false) Boolean isActive
     ) {
+        List<Object> params = new ArrayList<>();
+        String filterSql = buildFilterSql(username, fullName, email, roleId, unitId, siteId, isActive, params);
+        return queryUsers(filterSql + " ORDER BY u.user_id ASC", params.toArray());
+    }
+
+    @GetMapping(params = "page")
+    public PageResponse<UserRowDto> findPaged(
+            @RequestParam(required = false) String username,
+            @RequestParam(required = false) String fullName,
+            @RequestParam(required = false) String email,
+            @RequestParam(required = false) Short roleId,
+            @RequestParam(required = false) Integer unitId,
+            @RequestParam(required = false) Integer siteId,
+            @RequestParam(required = false) Boolean isActive,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "15") int size
+    ) {
+        int safeSize = PageResponse.clampSize(size);
+        List<Object> filterParams = new ArrayList<>();
+        String filterSql = buildFilterSql(username, fullName, email, roleId, unitId, siteId, isActive, filterParams);
+
+        Long countRes = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM \"user\" u JOIN role r ON r.role_id = u.role_id WHERE 1=1" + filterSql,
+                Long.class,
+                filterParams.toArray()
+        );
+        long totalElements = countRes != null ? countRes : 0L;
+        int totalPages = PageResponse.calcTotalPages(totalElements, safeSize);
+        int safePage = PageResponse.clampPage(page, totalPages);
+        long offset = (long) safePage * safeSize;
+
+        List<Object> dataParams = new ArrayList<>(filterParams);
+        dataParams.add(safeSize);
+        dataParams.add(offset);
+
+        List<UserRowDto> rows = queryUsers(filterSql + " ORDER BY u.user_id ASC LIMIT ? OFFSET ?", dataParams.toArray());
+        return new PageResponse<>(rows, safePage, safeSize, totalElements, totalPages);
+    }
+
+    private String buildFilterSql(
+            String username,
+            String fullName,
+            String email,
+            Short roleId,
+            Integer unitId,
+            Integer siteId,
+            Boolean isActive,
+            List<Object> params
+    ) {
+        StringBuilder sql = new StringBuilder();
+        if (username != null && !username.isBlank()) {
+            sql.append(" AND (LOWER(u.username) LIKE LOWER(?) OR LOWER(COALESCE(u.email, '')) LIKE LOWER(?))");
+            String kw = "%" + username.trim() + "%";
+            params.add(kw);
+            params.add(kw);
+        }
+        if (fullName != null && !fullName.isBlank()) {
+            sql.append(" AND LOWER(u.full_name) LIKE LOWER(?)");
+            params.add("%" + fullName.trim() + "%");
+        }
+        if (email != null && !email.isBlank()) {
+            sql.append(" AND LOWER(COALESCE(u.email, '')) LIKE LOWER(?)");
+            params.add("%" + email.trim() + "%");
+        }
+        if (roleId != null) {
+            sql.append(" AND u.role_id = ?");
+            params.add(roleId);
+        }
+        if (unitId != null) {
+            sql.append(" AND EXISTS (SELECT 1 FROM user_unit uu WHERE uu.user_id = u.user_id AND uu.unit_id = ?)");
+            params.add(unitId);
+        }
+        if (siteId != null) {
+            sql.append(" AND EXISTS (SELECT 1 FROM user_site us WHERE us.user_id = u.user_id AND us.site_id = ?)");
+            params.add(siteId);
+        }
+        if (isActive != null) {
+            sql.append(" AND u.is_active = ?");
+            params.add(isActive);
+        }
+        return sql.toString();
+    }
+
+    private List<UserRowDto> queryUsers(String filterAndOrderSql, Object[] args) {
         Map<Long, List<UserUnitDto>> unitsByUser = new HashMap<>();
         jdbcTemplate.query("""
                 SELECT uu.user_id, un.unit_id, un.unit_code, un.unit_name, un.is_active
@@ -64,11 +155,29 @@ public class UserController {
                     ));
         });
 
-        StringBuilder sql = new StringBuilder("""
+        Map<Long, List<UserSiteDto>> sitesByUser = new HashMap<>();
+        jdbcTemplate.query("""
+                SELECT us.user_id, s.site_id, s.site_code, s.site_name, s.is_active
+                FROM user_site us
+                JOIN site s ON s.site_id = us.site_id
+                ORDER BY s.site_id ASC
+                """, rs -> {
+            long uid = rs.getLong("user_id");
+            sitesByUser.computeIfAbsent(uid, k -> new ArrayList<>())
+                    .add(new UserSiteDto(
+                            rs.getInt("site_id"),
+                            rs.getString("site_code"),
+                            rs.getString("site_name"),
+                            rs.getBoolean("is_active")
+                    ));
+        });
+
+        String sql = """
                 SELECT
                     u.user_id,
                     u.username,
                     u.full_name,
+                    u.email,
                     u.role_id,
                     r.role_code,
                     r.role_name,
@@ -82,30 +191,14 @@ public class UserController {
                 FROM "user" u
                 JOIN role r ON r.role_id = u.role_id
                 WHERE 1=1
-                """);
-        List<Object> params = new ArrayList<>();
-        if (username != null && !username.isBlank()) {
-            sql.append(" AND LOWER(u.username) LIKE LOWER(?)");
-            params.add("%" + username.trim() + "%");
-        }
-        if (fullName != null && !fullName.isBlank()) {
-            sql.append(" AND LOWER(u.full_name) LIKE LOWER(?)");
-            params.add("%" + fullName.trim() + "%");
-        }
-        if (roleId != null) {
-            sql.append(" AND u.role_id = ?");
-            params.add(roleId);
-        }
-        if (isActive != null) {
-            sql.append(" AND u.is_active = ?");
-            params.add(isActive);
-        }
-        sql.append(" ORDER BY u.user_id ASC");
+                """ + filterAndOrderSql;
 
-        return jdbcTemplate.query(sql.toString(), (rs, rowNum) -> {
+        return jdbcTemplate.query(sql, (rs, rowNum) -> {
             long userId = rs.getLong("user_id");
             List<UserUnitDto> managedUnits = unitsByUser.getOrDefault(userId, List.of());
             List<Integer> unitIds = managedUnits.stream().map(UserUnitDto::unitId).toList();
+            List<UserSiteDto> managedSites = sitesByUser.getOrDefault(userId, List.of());
+            List<Integer> siteIds = managedSites.stream().map(UserSiteDto::siteId).toList();
             Timestamp lastLoginTs = rs.getTimestamp("last_login_at");
             Timestamp createdTs = rs.getTimestamp("created_at");
             Timestamp updatedTs = rs.getTimestamp("updated_at");
@@ -113,6 +206,7 @@ public class UserController {
                     userId,
                     rs.getString("username"),
                     rs.getString("full_name"),
+                    rs.getString("email"),
                     rs.getShort("role_id"),
                     rs.getString("role_code"),
                     rs.getString("role_name"),
@@ -124,9 +218,11 @@ public class UserController {
                     rs.getLong("sync_version"),
                     rs.getBoolean("is_active"),
                     unitIds,
-                    managedUnits
+                    managedUnits,
+                    siteIds,
+                    managedSites
             );
-        }, params.toArray());
+        }, args);
     }
 
     @GetMapping("/{id}")
@@ -136,6 +232,7 @@ public class UserController {
                     u.user_id,
                     u.username,
                     u.full_name,
+                    u.email,
                     u.role_id,
                     r.role_code,
                     r.role_name,
@@ -157,6 +254,7 @@ public class UserController {
                     rs.getLong("user_id"),
                     rs.getString("username"),
                     rs.getString("full_name"),
+                    rs.getString("email"),
                     rs.getShort("role_id"),
                     rs.getString("role_code"),
                     rs.getString("role_name"),
@@ -167,6 +265,8 @@ public class UserController {
                     updatedTs != null ? updatedTs.toLocalDateTime() : null,
                     rs.getLong("sync_version"),
                     rs.getBoolean("is_active"),
+                    List.of(),
+                    List.of(),
                     List.of(),
                     List.of()
             );
@@ -190,6 +290,19 @@ public class UserController {
                 rs.getBoolean("is_active")
         ), id);
 
+        List<UserSiteDto> sites = jdbcTemplate.query("""
+                SELECT s.site_id, s.site_code, s.site_name, s.is_active
+                FROM user_site us
+                JOIN site s ON s.site_id = us.site_id
+                WHERE us.user_id = ?
+                ORDER BY s.site_id ASC
+                """, (rs, rowNum) -> new UserSiteDto(
+                rs.getInt("site_id"),
+                rs.getString("site_code"),
+                rs.getString("site_name"),
+                rs.getBoolean("is_active")
+        ), id);
+
         Long shiftCount = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM shift WHERE cashier_id = ?", Long.class, id);
         Long txCount = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM sales_tx WHERE cashier_id = ?", Long.class, id);
 
@@ -197,6 +310,7 @@ public class UserController {
                 base.userId(),
                 base.username(),
                 base.fullName(),
+                base.email(),
                 base.roleId(),
                 base.roleCode(),
                 base.roleName(),
@@ -209,7 +323,8 @@ public class UserController {
                 base.isActive(),
                 shiftCount != null ? shiftCount : 0L,
                 txCount != null ? txCount : 0L,
-                units
+                units,
+                sites
         );
     }
 
@@ -223,6 +338,11 @@ public class UserController {
         }
         if (req.roleId() == null) {
             return ResponseEntity.badRequest().body("Role wajib dipilih.");
+        }
+
+        String normalizedEmail = (req.email() != null && !req.email().isBlank()) ? req.email().trim() : null;
+        if (normalizedEmail != null && !EMAIL_PATTERN.matcher(normalizedEmail).matches()) {
+            return ResponseEntity.badRequest().body("Format email tidak valid.");
         }
 
         UserEntity user;
@@ -243,6 +363,7 @@ public class UserController {
 
         user.setUsername(req.username().trim());
         user.setFullName(req.fullName().trim());
+        user.setEmail(normalizedEmail);
         user.setRoleId(req.roleId());
         user.setIsActive(req.isActive() == null || req.isActive());
         user.setUpdatedAt(LocalDateTime.now());
@@ -271,10 +392,19 @@ public class UserController {
             for (Integer unitId : unitIds) {
                 jdbcTemplate.update("INSERT INTO user_unit (user_id, unit_id) VALUES (?, ?)", userId, unitId);
             }
+
+            jdbcTemplate.update("DELETE FROM user_site WHERE user_id = ?", userId);
+            List<Integer> siteIds = req.siteIds() != null
+                    ? req.siteIds().stream().filter(Objects::nonNull).distinct().toList()
+                    : List.of();
+            for (Integer siteId : siteIds) {
+                jdbcTemplate.update("INSERT INTO user_site (user_id, site_id) VALUES (?, ?)", userId, siteId);
+            }
+
             return ResponseEntity.ok(saved);
         } catch (DataIntegrityViolationException ex) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body("Username sudah digunakan atau referensi Role/Unit tidak valid.");
+                    .body("Username atau email sudah digunakan, atau referensi Role/Unit/Site tidak valid.");
         }
     }
 
@@ -293,10 +423,13 @@ public class UserController {
 
     public record UserUnitDto(Integer unitId, String unitCode, String unitName, boolean isActive) {}
 
+    public record UserSiteDto(Integer siteId, String siteCode, String siteName, boolean isActive) {}
+
     public record UserRowDto(
             Long userId,
             String username,
             String fullName,
+            String email,
             Short roleId,
             String roleCode,
             String roleName,
@@ -308,13 +441,16 @@ public class UserController {
             Long syncVersion,
             boolean isActive,
             List<Integer> unitIds,
-            List<UserUnitDto> units
+            List<UserUnitDto> units,
+            List<Integer> siteIds,
+            List<UserSiteDto> sites
     ) {}
 
     public record UserDetailDto(
             Long userId,
             String username,
             String fullName,
+            String email,
             Short roleId,
             String roleCode,
             String roleName,
@@ -327,17 +463,20 @@ public class UserController {
             boolean isActive,
             long totalShifts,
             long totalSalesTx,
-            List<UserUnitDto> units
+            List<UserUnitDto> units,
+            List<UserSiteDto> sites
     ) {}
 
     public record UserSaveRequest(
             Long userId,
             String username,
             String fullName,
+            String email,
             Short roleId,
             String passwordHash,
             String pinHash,
             Boolean isActive,
-            List<Integer> unitIds
+            List<Integer> unitIds,
+            List<Integer> siteIds
     ) {}
 }

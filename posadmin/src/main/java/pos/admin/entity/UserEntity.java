@@ -21,6 +21,9 @@ public class UserEntity {
     @Column(name = "full_name", nullable = false, length = 100)
     private String fullName;
 
+    @Column(name = "email", length = 100)
+    private String email;
+
     @Column(name = "role_id", nullable = false)
     private Short roleId;
 
@@ -53,6 +56,8 @@ public class UserEntity {
     public void setUsername(String username) { this.username = username; }
     public String getFullName() { return fullName; }
     public void setFullName(String fullName) { this.fullName = fullName; }
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
     public Short getRoleId() { return roleId; }
     public void setRoleId(Short roleId) { this.roleId = roleId; }
     public String getPasswordHash() { return passwordHash; }

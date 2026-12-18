@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import pos.admin.dto.PageResponse;
 
 @RestController
 @RequestMapping("/api/admin/sales")
@@ -71,9 +72,60 @@ public class SalesController {
             @RequestParam(required = false) LocalDate dateTo,
             @RequestParam(required = false) Short txstatusId
     ) {
-        StringBuilder sql = new StringBuilder(SALES_LIST_SQL);
         List<Object> params = new ArrayList<>();
+        String filterSql = buildFilterSql(txNumber, siteId, terminalId, dateFrom, dateTo, txstatusId, params);
+        return querySales(
+                SALES_LIST_SQL + filterSql + " ORDER BY st.tx_date DESC, st.tx_id DESC LIMIT 200",
+                params.toArray()
+        );
+    }
 
+    @GetMapping(params = "page")
+    public PageResponse<SalesTxSummaryDto> findPaged(
+            @RequestParam(required = false) String txNumber,
+            @RequestParam(required = false) Integer siteId,
+            @RequestParam(required = false) Short terminalId,
+            @RequestParam(required = false) LocalDate dateFrom,
+            @RequestParam(required = false) LocalDate dateTo,
+            @RequestParam(required = false) Short txstatusId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "15") int size
+    ) {
+        int safeSize = PageResponse.clampSize(size);
+        List<Object> filterParams = new ArrayList<>();
+        String filterSql = buildFilterSql(txNumber, siteId, terminalId, dateFrom, dateTo, txstatusId, filterParams);
+
+        Long countRes = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM sales_tx st WHERE 1=1" + filterSql,
+                Long.class,
+                filterParams.toArray()
+        );
+        long totalElements = countRes != null ? countRes : 0L;
+        int totalPages = PageResponse.calcTotalPages(totalElements, safeSize);
+        int safePage = PageResponse.clampPage(page, totalPages);
+        long offset = (long) safePage * safeSize;
+
+        List<Object> dataParams = new ArrayList<>(filterParams);
+        dataParams.add(safeSize);
+        dataParams.add(offset);
+
+        List<SalesTxSummaryDto> rows = querySales(
+                SALES_LIST_SQL + filterSql + " ORDER BY st.tx_date DESC, st.tx_id DESC LIMIT ? OFFSET ?",
+                dataParams.toArray()
+        );
+        return new PageResponse<>(rows, safePage, safeSize, totalElements, totalPages);
+    }
+
+    private String buildFilterSql(
+            String txNumber,
+            Integer siteId,
+            Short terminalId,
+            LocalDate dateFrom,
+            LocalDate dateTo,
+            Short txstatusId,
+            List<Object> params
+    ) {
+        StringBuilder sql = new StringBuilder();
         if (txNumber != null && !txNumber.isBlank()) {
             sql.append(" AND LOWER(st.tx_number) LIKE LOWER(?)");
             params.add("%" + txNumber.trim() + "%");
@@ -98,11 +150,12 @@ public class SalesController {
             sql.append(" AND st.txstatus_id = ?");
             params.add(txstatusId);
         }
+        return sql.toString();
+    }
 
-        sql.append(" ORDER BY st.tx_date DESC, st.tx_id DESC LIMIT 200");
-
+    private List<SalesTxSummaryDto> querySales(String sql, Object[] args) {
         return jdbcTemplate.query(
-                sql.toString(),
+                sql,
                 (rs, rowNum) -> {
                     Timestamp txDate = rs.getTimestamp("tx_date");
                     return new SalesTxSummaryDto(
@@ -122,7 +175,7 @@ public class SalesController {
                             rs.getString("pos_version")
                     );
                 },
-                params.toArray()
+                args
         );
     }
 
