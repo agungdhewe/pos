@@ -125,7 +125,19 @@ export function formatCell(col, val, row) {
     }
     if (col === 'brandLabel' && row) {
         if (!row.brandCode && !row.brandId) return '<span class="text-body-secondary">-</span>';
-        return `<span class="fw-medium" title="${row.brandName || ''}">${row.brandCode || ('Brand ' + row.brandId)}</span>`;
+        return `<span class="fw-medium" title="${escapeHtml(row.brandName || '')}">${escapeHtml(row.brandCode || ('Brand ' + row.brandId))}</span>`;
+    }
+    if (col === 'sitetypeLabel' && row) {
+        if (!row.sitetypeName && !row.sitetypeId) return '<span class="text-body-secondary">-</span>';
+        return `<span class="badge text-bg-light border text-dark">${escapeHtml(row.sitetypeName || ('Tipe #' + row.sitetypeId))}</span>`;
+    }
+    if (col === 'sitegradeLabel' && row) {
+        if (!row.sitegradeName && !row.sitegradeId) return '<span class="text-body-secondary">-</span>';
+        const g = String(row.sitegradeName || row.sitegradeId);
+        const cls = g === 'A'
+            ? 'text-bg-success-subtle text-success-emphasis'
+            : (g === 'B' ? 'text-bg-primary-subtle text-primary-emphasis' : 'text-bg-warning-subtle text-warning-emphasis');
+        return `<span class="badge ${cls} border">Grade ${escapeHtml(g)}</span>`;
     }
     if (col === 'skuStatus' && row) {
         return row.skuIsdisabled

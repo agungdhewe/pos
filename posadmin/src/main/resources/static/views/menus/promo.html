@@ -1,0 +1,390 @@
+<!-- Filter Bar Promo -->
+<template data-tpl="filter">
+    <div class="d-flex flex-wrap align-items-center gap-2 d-none" id="promoFilterBar">
+        <input type="text" class="form-control form-control-sm" id="promoSearch" placeholder="Cari kode atau nama promo..." style="width: 200px;">
+        <select class="form-select form-select-sm" id="promoUnitFilter" style="width: 170px;">
+            <option value="">Semua Unit</option>
+        </select>
+        <select class="form-select form-select-sm" id="promoTypeFilter" style="width: 150px;">
+            <option value="">Semua Tipe</option>
+            <option value="ITEM_DISC">ITEM_DISC</option>
+            <option value="TX_DISC">TX_DISC</option>
+            <option value="BUY_X_GET_Y">BUY_X_GET_Y</option>
+            <option value="BUNDLE">BUNDLE</option>
+        </select>
+        <select class="form-select form-select-sm" id="promoActiveFilter" style="width: 140px;">
+            <option value="">Semua Status</option>
+            <option value="true">Aktif</option>
+            <option value="false">Nonaktif</option>
+        </select>
+        <button class="btn btn-primary btn-sm" id="promoSearchBtn" type="button">Cari</button>
+        <button class="btn btn-outline-secondary btn-sm" id="promoResetBtn" type="button">Reset</button>
+    </div>
+</template>
+
+<!-- Modal Shell Atur Rules Promo -->
+<template data-tpl="modal">
+    <div class="modal fade" id="promoRulesModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-semibold" id="promoRulesTitle">Atur Promo</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4" id="promoRulesBody"></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Tutup</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</template>
+
+<!-- Kolom Aksi Tabel -->
+<template data-tpl="actions">
+    <td class="text-nowrap">
+        <button class="btn btn-outline-info btn-sm me-1 manage-promo-btn" data-idx="{{idx}}" title="Atur Item, Cabang & Tier Promo">
+            <i class="bi bi-sliders me-1"></i>{{#if editable}}Atur Item & Rules{{else}}Detail Rules{{/if}}
+        </button>
+        {{#if editable}}
+        <button class="btn btn-outline-primary btn-sm me-1 edit-btn" data-idx="{{idx}}">Edit</button>
+        <button class="btn btn-outline-danger btn-sm del-btn" data-id="{{idVal}}" data-idx="{{idx}}">Hapus</button>
+        {{/if}}
+    </td>
+</template>
+
+<!-- Isi Modal Atur Item, Cabang & Tier Promo -->
+<template data-tpl="rules-body">
+    <div class="bg-body-tertiary rounded-3 p-3 mb-3">
+        <div class="row g-3 small">
+            <div class="col-6 col-md-3">
+                <div class="text-body-secondary">Cakupan Unit / Brand</div>
+                <div class="fw-semibold mt-1">{{scopeSummaryText}}</div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="text-body-secondary">Tipe & Benefit</div>
+                <div class="fw-semibold mt-1">{{{promoTypeBadge}}} {{{promoBenefitBadge}}}</div>
+            </div>
+            <div class="col-6 col-md-2">
+                <div class="text-body-secondary">Min. Transaksi</div>
+                <div class="fw-semibold">Rp {{minTxAmountText}}</div>
+            </div>
+            <div class="col-6 col-md-2">
+                <div class="text-body-secondary">Periode</div>
+                <div class="fw-semibold">{{startDateText}} s/d {{endDateText}}</div>
+            </div>
+            <div class="col-12 col-md-2">
+                <div class="text-body-secondary">Hari & Jam</div>
+                <div class="fw-semibold">{{validDaysText}} ({{timeWindow}})</div>
+            </div>
+        </div>
+    </div>
+
+    <ul class="nav nav-tabs mb-3" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link {{#if isItemsTab}}active{{/if}}" data-bs-toggle="tab" data-bs-target="#promoItemsPane" type="button">
+                <i class="bi bi-box-seam me-1"></i>Item Promo <span class="badge text-bg-secondary ms-1">{{itemCount}}</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link {{#if isSitesTab}}active{{/if}}" data-bs-toggle="tab" data-bs-target="#promoSitesPane" type="button">
+                <i class="bi bi-shop me-1"></i>Scope Cabang <span class="badge text-bg-secondary ms-1">{{siteScopeBadgeText}}</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link {{#if isTiersTab}}active{{/if}}" data-bs-toggle="tab" data-bs-target="#promoTiersPane" type="button">
+                <i class="bi bi-layers me-1"></i>Harga Bertingkat / Member <span class="badge text-bg-secondary ms-1">{{tierCount}}</span>
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content">
+        <div class="tab-pane fade {{#if isItemsTab}}show active{{/if}}" id="promoItemsPane">
+            <div class="alert alert-info py-2 px-3 small mb-3">
+                <i class="bi bi-info-circle me-1"></i>{{typeHint}}
+            </div>
+            {{#if isAdmin}}
+            <form id="addPromoItemForm" class="card border bg-body-tertiary p-3 mb-3">
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-2">
+                        <label class="form-label small mb-1">Tipe Target</label>
+                        <select class="form-select form-select-sm" id="promoTargetType">
+                            {{#if allowUnitTarget}}<option value="UNIT">UNIT (Semua Barang Unit)</option>{{/if}}
+                            <option value="SKU" selected>SKU (Produk)</option>
+                            <option value="CATEGORY">CATEGORY (Kategori)</option>
+                            <option value="BRAND">BRAND (Merek)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label small mb-1">Pilih Produk / Kategori / Brand</label>
+                        <input type="text" class="form-control form-control-sm mb-1" id="promoSkuQuickSearch" placeholder="Ketik untuk filter daftar SKU...">
+                        <select class="form-select form-select-sm" id="promoTargetCodeSelect" required></select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small mb-1">Peran Item</label>
+                        <select class="form-select form-select-sm" id="promoItemRole">
+                            <option value="TRIGGER">TRIGGER (Syarat)</option>
+                            <option value="REWARD" {{#if defaultRewardRole}}selected{{/if}}>REWARD (Hadiah)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-1">
+                        <label class="form-label small mb-1">Min Qty</label>
+                        <input type="number" step="0.001" min="0.001" class="form-control form-control-sm" id="promoItemMinQty" value="1" required>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-success btn-sm w-100">+ Tambah Item</button>
+                    </div>
+                </div>
+            </form>
+            {{/if}}
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Tipe</th>
+                            <th>Kode Target</th>
+                            <th>Nama / Deskripsi</th>
+                            <th>Peran</th>
+                            <th class="text-end">Min Qty</th>
+                            {{#if isAdmin}}<th class="text-end">Aksi</th>{{/if}}
+                        </tr>
+                    </thead>
+                    <tbody>{{{itemRowsHtml}}}</tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="tab-pane fade {{#if isSitesTab}}show active{{/if}}" id="promoSitesPane">
+            <div class="alert alert-secondary py-2 px-3 small mb-3">
+                Pilih cabang tempat promo ini berlaku. <strong>Jika tidak ada cabang yang dicentang</strong>, maka promo berlaku secara <strong>Nasional (Semua Cabang)</strong>.
+            </div>
+            <div class="row g-2 mb-3">{{{siteChecksHtml}}}</div>
+            {{#if isAdmin}}
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-primary btn-sm" id="savePromoSitesBtn">Simpan Scope Cabang</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" id="clearPromoSitesBtn">Berlaku Semua Cabang (Reset)</button>
+            </div>
+            {{/if}}
+        </div>
+
+        <div class="tab-pane fade {{#if isTiersTab}}show active{{/if}}" id="promoTiersPane">
+            <div class="alert alert-secondary py-2 px-3 small mb-3">
+                Opsional: atur diskon bertingkat berdasarkan jumlah pembelian minimum atau tier pelanggan (mis. beli &ge; 2 untuk VIP diskon 15%).
+            </div>
+            {{#if isAdmin}}
+            <form id="addPromoTierForm" class="card border bg-body-tertiary p-3 mb-3">
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-2">
+                        <label class="form-label small mb-1">Min Qty</label>
+                        <input type="number" step="0.001" min="0.001" class="form-control form-control-sm" id="tierMinQty" value="1" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small mb-1">Tier Pelanggan</label>
+                        <select class="form-select form-select-sm" id="tierCustomer">
+                            <option value="ALL">ALL (Semua)</option>
+                            <option value="REGULAR">REGULAR</option>
+                            <option value="MEMBER">MEMBER</option>
+                            <option value="VIP">VIP</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small mb-1">Tipe Diskon</label>
+                        <select class="form-select form-select-sm" id="tierDiscType">
+                            <option value="RATE">RATE (%)</option>
+                            <option value="VALUE">VALUE (Nominal Rp)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small mb-1">Nilai Diskon</label>
+                        <input type="number" step="0.01" min="0" class="form-control form-control-sm" id="tierDiscValue" value="10" required>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-success btn-sm w-100">+ Tambah Tier</button>
+                    </div>
+                </div>
+            </form>
+            {{/if}}
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th class="text-end">Min Qty</th>
+                            <th>Tier Pelanggan</th>
+                            <th>Tipe Diskon</th>
+                            <th class="text-end">Nilai Diskon</th>
+                            {{#if isAdmin}}<th class="text-end">Aksi</th>{{/if}}
+                        </tr>
+                    </thead>
+                    <tbody>{{{tierRowsHtml}}}</tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</template>
+
+<template data-tpl="item-row">
+    <tr>
+        <td><span class="badge text-bg-secondary">{{targetType}}</span></td>
+        <td><code>{{targetCode}}</code></td>
+        <td>{{targetLabel}}</td>
+        <td><span class="badge {{#if isReward}}text-bg-warning{{else}}text-bg-primary{{/if}}">{{itemRole}}</span></td>
+        <td class="text-end">{{minQtyText}}</td>
+        {{#if isAdmin}}
+        <td class="text-end">
+            <button type="button" class="btn btn-outline-danger btn-sm del-promo-item-btn" data-item-id="{{promoItemId}}" data-item-label="{{itemDeleteLabel}}">Hapus</button>
+        </td>
+        {{/if}}
+    </tr>
+</template>
+
+<template data-tpl="item-empty">
+    <tr>
+        <td colspan="{{colSpan}}" class="text-center text-muted py-3">Belum ada target item promo.</td>
+    </tr>
+</template>
+
+<template data-tpl="site-check">
+    <div class="col-md-6">
+        <label class="border rounded-3 p-2 d-flex align-items-center gap-2 w-100" style="cursor:pointer;">
+            <input class="form-check-input mt-0 promo-site-chk" type="checkbox" value="{{siteId}}" {{#if checked}}checked{{/if}} {{#if !isAdmin}}disabled{{/if}}>
+            <span><strong>{{siteCode}}</strong> — {{siteName}}</span>
+        </label>
+    </div>
+</template>
+
+<template data-tpl="site-empty">
+    <div class="col-12 text-muted small">Belum ada cabang aktif pada Unit ini.</div>
+</template>
+
+<template data-tpl="tier-row">
+    <tr>
+        <td class="text-end">{{minQtyText}}</td>
+        <td><span class="badge text-bg-info">{{customerTier}}</span></td>
+        <td>{{discountType}}</td>
+        <td class="text-end fw-semibold">{{discountValueText}}</td>
+        {{#if isAdmin}}
+        <td class="text-end">
+            <button type="button" class="btn btn-outline-danger btn-sm del-promo-tier-btn" data-tier-id="{{promoTierId}}" data-tier-label="{{tierDeleteLabel}}">Hapus</button>
+        </td>
+        {{/if}}
+    </tr>
+</template>
+
+<template data-tpl="tier-empty">
+    <tr>
+        <td colspan="{{colSpan}}" class="text-center text-muted py-3">Belum ada aturan tier / member khusus.</td>
+    </tr>
+</template>
+
+<!-- Form Tambah / Edit Promo -->
+<template data-tpl="form">
+    <div class="row g-2 mb-2">
+        <div class="col-md-3">
+            <label class="form-label small">Promo ID</label>
+            <input type="number" class="form-control form-control-sm" name="promoId" placeholder="Otomatis" {{#if isEdit}}readonly{{/if}}>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small">Kode Promo</label>
+            <input type="text" class="form-control form-control-sm" name="promoCode" placeholder="Mis. DISC10-SEPATU" required>
+        </div>
+        <div class="col-md-5">
+            <label class="form-label small">Tipe Promo</label>
+            <select class="form-select form-select-sm" name="promoType">
+                <option value="ITEM_DISC">ITEM_DISC (Diskon Item)</option>
+                <option value="TX_DISC">TX_DISC (Diskon Transaksi)</option>
+                <option value="BUY_X_GET_Y">BUY_X_GET_Y (Beli X Gratis/Diskon Y)</option>
+                <option value="BUNDLE">BUNDLE (Paket Bundling)</option>
+            </select>
+        </div>
+    </div>
+    <div class="mb-2">
+        <label class="form-label small">Nama Promo</label>
+        <input type="text" class="form-control form-control-sm" name="promoName" placeholder="Nama program promo..." required>
+    </div>
+    <div class="row g-2 mb-2 p-2 rounded-3 bg-body-tertiary border">
+        <div class="col-md-6">
+            <label class="form-label small fw-semibold mb-1">Unit Bisnis Promo</label>
+            <select class="form-select form-select-sm" name="unitId" id="crudPromoUnitSelect" required>
+                {{{unitOptionsHtml}}}
+            </select>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label small fw-semibold mb-1">Cakupan Brand di Unit Ini</label>
+            <select class="form-select form-select-sm" name="brandId" id="crudPromoBrandSelect"></select>
+        </div>
+    </div>
+    <div class="row g-2 mb-2">
+        <div class="col-md-6">
+            <label class="form-label small">Mulai Berlaku</label>
+            <input type="datetime-local" class="form-control form-control-sm" name="startAt" value="2026-01-01T00:00" required>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label small">Selesai Berlaku</label>
+            <input type="datetime-local" class="form-control form-control-sm" name="endAt" value="2026-12-31T23:59" required>
+        </div>
+    </div>
+    <div class="row g-2 mb-2">
+        <div class="col-md-4">
+            <label class="form-label small">Tipe Diskon</label>
+            <select class="form-select form-select-sm" name="discountType">
+                <option value="RATE">RATE (%)</option>
+                <option value="VALUE">VALUE (Nominal Rp)</option>
+                <option value="FREE_ITEM">FREE_ITEM (Qty Gratis)</option>
+                <option value="NONE">NONE</option>
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small">Nilai Diskon</label>
+            <input type="number" step="0.01" class="form-control form-control-sm" name="discountValue" value="0">
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small">Maks. Potongan / Cap (Rp)</label>
+            <input type="number" step="0.01" class="form-control form-control-sm" name="maxDiscountAmount" placeholder="Tanpa batas">
+        </div>
+    </div>
+    <div class="row g-2 mb-2">
+        <div class="col-md-4">
+            <label class="form-label small">Min. Belanja Transaksi (Rp)</label>
+            <input type="number" step="0.01" class="form-control form-control-sm" name="minTxAmount" value="0">
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small">Prioritas Eksekusi</label>
+            <input type="number" class="form-control form-control-sm" name="priority" value="100">
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small">Jam Berlaku (Opsional)</label>
+            <div class="input-group input-group-sm">
+                <input type="time" class="form-control" name="validTimeFrom">
+                <span class="input-group-text">-</span>
+                <input type="time" class="form-control" name="validTimeTo">
+            </div>
+        </div>
+    </div>
+    <div class="mb-2">
+        <label class="form-label small d-block mb-1">Hari Berlaku <span class="text-body-secondary">(kosongkan jika berlaku setiap hari)</span></label>
+        {{{dayChecksHtml}}}
+    </div>
+    <div class="d-flex flex-wrap gap-4 mt-3 pt-2 border-top">
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="isCombinable" id="crudCombinable">
+            <label class="form-check-label small" for="crudCombinable">Dapat digabung dengan promo lain (Combinable)</label>
+        </div>
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="isActive" id="crudActive" checked>
+            <label class="form-check-label small" for="crudActive">Promo Aktif</label>
+        </div>
+        {{#if !isEdit}}
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="openRulesAfterSave" checked>
+            <label class="form-check-label small fw-medium text-primary" for="openRulesAfterSave">Lanjut atur Item & Cabang setelah simpan</label>
+        </div>
+        {{/if}}
+    </div>
+</template>
+
+<template data-tpl="day-check">
+    <div class="form-check form-check-inline me-2">
+        <input class="form-check-input promo-day-chk" type="checkbox" id="promoDay{{val}}" value="{{val}}" {{#if checked}}checked{{/if}}>
+        <label class="form-check-label small" for="promoDay{{val}}">{{label}}</label>
+    </div>
+</template>

@@ -45,10 +45,12 @@ public class SiteController {
             @RequestParam(required = false) String q,
             @RequestParam(required = false) Integer unitId,
             @RequestParam(required = false) Integer brandId,
+            @RequestParam(required = false) Short sitetypeId,
+            @RequestParam(required = false) Short sitegradeId,
             @RequestParam(required = false) Boolean isActive
     ) {
         List<Object> params = new ArrayList<>();
-        String whereClause = buildFilterClause(q, unitId, brandId, isActive, params);
+        String whereClause = buildFilterClause(q, unitId, brandId, sitetypeId, sitegradeId, isActive, params);
         return querySites(whereClause + " ORDER BY s.site_id ASC", params.toArray());
     }
 
@@ -57,13 +59,15 @@ public class SiteController {
             @RequestParam(required = false) String q,
             @RequestParam(required = false) Integer unitId,
             @RequestParam(required = false) Integer brandId,
+            @RequestParam(required = false) Short sitetypeId,
+            @RequestParam(required = false) Short sitegradeId,
             @RequestParam(required = false) Boolean isActive,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "15") int size
     ) {
         int safeSize = PageResponse.clampSize(size);
         List<Object> filterParams = new ArrayList<>();
-        String whereClause = buildFilterClause(q, unitId, brandId, isActive, filterParams);
+        String whereClause = buildFilterClause(q, unitId, brandId, sitetypeId, sitegradeId, isActive, filterParams);
 
         Long countRes = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM site s" + whereClause,
@@ -87,6 +91,8 @@ public class SiteController {
             String q,
             Integer unitId,
             Integer brandId,
+            Short sitetypeId,
+            Short sitegradeId,
             Boolean isActive,
             List<Object> params
     ) {
@@ -117,6 +123,14 @@ public class SiteController {
                     """);
             params.add(brandId);
             params.add(brandId);
+        }
+        if (sitetypeId != null) {
+            sql.append(" AND s.sitetype_id = ?");
+            params.add(sitetypeId);
+        }
+        if (sitegradeId != null) {
+            sql.append(" AND s.sitegrade_id = ?");
+            params.add(sitegradeId);
         }
         if (isActive != null) {
             sql.append(" AND s.is_active = ?");
@@ -187,11 +201,17 @@ public class SiteController {
                     s.site_id,
                     s.site_code,
                     s.site_name,
+                    s.sitetype_id,
+                    st.sitetype_name,
+                    s.sitegrade_id,
+                    sg.sitegrade_name,
                     s.updated_at,
                     s.sync_version,
                     s.is_active,
                     COALESCE(tc.term_count, 0) AS terminal_count
                 FROM site s
+                JOIN sitetype st ON st.sitetype_id = s.sitetype_id
+                JOIN sitegrade sg ON sg.sitegrade_id = s.sitegrade_id
                 LEFT JOIN (SELECT site_id, COUNT(*) AS term_count FROM terminal GROUP BY site_id) tc ON tc.site_id = s.site_id
                 """ + whereAndOrderSql;
 
@@ -219,6 +239,10 @@ public class SiteController {
                     sid,
                     rs.getString("site_code"),
                     rs.getString("site_name"),
+                    rs.getShort("sitetype_id"),
+                    rs.getString("sitetype_name"),
+                    rs.getShort("sitegrade_id"),
+                    rs.getString("sitegrade_name"),
                     upd != null ? upd.toLocalDateTime() : null,
                     rs.getLong("sync_version"),
                     rs.getBoolean("is_active"),
@@ -235,7 +259,7 @@ public class SiteController {
 
     @GetMapping("/{id}")
     public SiteRowDto findById(@PathVariable Integer id) {
-        return findAll(null, null, null, null).stream()
+        return findAll(null, null, null, null, null, null).stream()
                 .filter(s -> Objects.equals(s.siteId(), id))
                 .findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cabang tidak ditemukan"));
@@ -248,6 +272,9 @@ public class SiteController {
         if (req.siteCode() == null || req.siteCode().isBlank()
                 || req.siteName() == null || req.siteName().isBlank()) {
             return ResponseEntity.badRequest().body("Kode dan nama cabang wajib diisi.");
+        }
+        if (req.sitetypeId() == null || req.sitegradeId() == null) {
+            return ResponseEntity.badRequest().body("Tipe site (sitetype) dan grade site (sitegrade) wajib dipilih.");
         }
         List<Integer> unitIds = req.unitIds() != null
                 ? req.unitIds().stream().filter(Objects::nonNull).distinct().toList()
@@ -289,6 +316,8 @@ public class SiteController {
 
         site.setSiteCode(req.siteCode().trim());
         site.setSiteName(req.siteName().trim());
+        site.setSitetypeId(req.sitetypeId());
+        site.setSitegradeId(req.sitegradeId());
         site.setIsActive(req.isActive() == null || req.isActive());
         site.setUpdatedAt(LocalDateTime.now());
 
@@ -343,6 +372,10 @@ public class SiteController {
             Integer siteId,
             String siteCode,
             String siteName,
+            Short sitetypeId,
+            String sitetypeName,
+            Short sitegradeId,
+            String sitegradeName,
             LocalDateTime updatedAt,
             Long syncVersion,
             boolean isActive,
@@ -359,6 +392,8 @@ public class SiteController {
             Integer siteId,
             String siteCode,
             String siteName,
+            Short sitetypeId,
+            Short sitegradeId,
             Boolean isActive,
             List<Integer> unitIds,
             List<Integer> brandIds

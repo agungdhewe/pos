@@ -2,6 +2,7 @@ import { EDITABLE_TABS, FILTER_BAR_IDS, PAGINATED_LABELS, endpoints } from './co
 import { formatCell } from './format.js';
 import { getMenuHandler } from './registry.js';
 import { state } from './state.js';
+import { hasTemplate, renderTemplate } from './template.js';
 import { buildPaginationFooterHtml } from './ui.js';
 
 export function canEditTab(tab) {
@@ -75,7 +76,8 @@ export async function loadTab(tab) {
             return;
         }
 
-        const hasCustomActions = Boolean(handler.renderActions);
+        const hasActionsTemplate = hasTemplate(tab, 'actions');
+        const hasCustomActions = Boolean(handler.renderActions) || hasActionsTemplate;
         const showActions = editable || hasCustomActions;
         const colWidths = handler.colWidths || {};
         const headers = cfg.cols.map(c => {
@@ -87,8 +89,10 @@ export async function loadTab(tab) {
         const body = state.currentRows.map((r, idx) => {
             const idVal = idField ? r[idField] : undefined;
             let actions = '';
-            if (hasCustomActions) {
+            if (handler.renderActions) {
                 actions = handler.renderActions(r, idx, editable, idVal);
+            } else if (hasActionsTemplate) {
+                actions = renderTemplate(tab, 'actions', { idx, editable, idVal });
             } else if (editable) {
                 actions = `<td class="text-nowrap">
                     <button class="btn btn-outline-primary btn-sm me-1 edit-btn" data-idx="${idx}">Edit</button>

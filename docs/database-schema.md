@@ -166,8 +166,10 @@ Menyimpan **snapshot** harga, diskon, dan status pajak saat transaksi terjadi ag
 9. **`brand`**
    - `brand_id` (`int4`, PK), `brand_code` (`varchar(30)`, unique), `brand_name` (`varchar(100)`, `NOT NULL`), `unit_id` (`int4`, `NOT NULL`, FK ke `unit.unit_id`), `is_active` (`bool`, default `true`).
    - **Rule:** 1 `brand` wajib mereferensi ke 1 `unit`.
-10. **`site`, `site_unit`, & `site_brand`**
-    - `site`: `site_id` (`int4`, PK, auto-increment via `site_id_seq` & tidak dapat diubah), `site_code` (`varchar(20)`, unique), `site_name` (`varchar(100)`), `updated_at` (`timestamp`), `sync_version` (`int8`, default `1`), `is_active` (`bool`).
+10. **`sitetype`, `sitegrade`, `site`, `site_unit`, & `site_brand`**
+    - `sitetype`: `sitetype_id` (`int2`, PK, auto-increment via `sitetype_id_seq`), `sitetype_name` (`varchar(30)`, `NOT NULL`, unique — contoh: `1 = Main Store`, `2 = Temporary Store`, `3 = Bazar`, `4 = Staffsale`).
+    - `sitegrade`: `sitegrade_id` (`int2`, PK, auto-increment via `sitegrade_id_seq`), `sitegrade_name` (`varchar(30)`, `NOT NULL`, unique — contoh: `1 = A`, `2 = B`, `3 = C`).
+    - `site`: `site_id` (`int4`, PK, auto-increment via `site_id_seq` & tidak dapat diubah), `site_code` (`varchar(20)`, unique), `site_name` (`varchar(100)`), `sitetype_id` (`int2`, `NOT NULL`, FK ke `sitetype.sitetype_id`), `sitegrade_id` (`int2`, `NOT NULL`, FK ke `sitegrade.sitegrade_id`), `updated_at` (`timestamp`), `sync_version` (`int8`, default `1`), `is_active` (`bool`).
     - `site_unit`: `site_id` (`int4`, FK ke `site.site_id`), `unit_id` (`int4`, FK ke `unit.unit_id`), dengan `PRIMARY KEY (site_id, unit_id)`.
     - `site_brand`: `site_id` (`int4`, FK ke `site.site_id`), `brand_id` (`int4`, FK ke `brand.brand_id`), dengan `PRIMARY KEY (site_id, brand_id)`.
     - **Rule Cakupan Unit & Brand pada Cabang (`site`):**

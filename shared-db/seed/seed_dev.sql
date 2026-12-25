@@ -102,30 +102,51 @@ SET brand_code = EXCLUDED.brand_code,
     is_active  = EXCLUDED.is_active;
 
 -- ============================================================================
--- 2. Sites (15 Cabang: 14 Aktif, 1 Nonaktif)
---    1 Site punya >= 1 Unit (site_unit) dan opsional daftar Brand (site_brand; kosong = semua brand di unit terpilih)
+-- 2a. Site Types & Site Grades
 -- ============================================================================
-INSERT INTO site (site_id, site_code, site_name, is_active, sync_version) VALUES
-(1,  'JKT01', 'Metro Pondok Indah Mall', TRUE, 1),
-(2,  'JKT02', 'Metro Gandaria City', TRUE, 2),
-(3,  'BDG01', 'Metro Trans Studio Bandung', TRUE, 3),
-(4,  'SBY01', 'Metro Tunjungan Plaza Surabaya', TRUE, 4),
-(5,  'JKT03', 'Metro Plaza Senayan', TRUE, 5),
-(6,  'JKT04', 'Metro Puri Indah Mall', TRUE, 6),
-(7,  'JKT05', 'Metro Mall Taman Anggrek', TRUE, 7),
-(8,  'DPK01', 'Metro Margocity Depok', TRUE, 8),
-(9,  'TGR01', 'Metro Bintaro Jaya Xchange', TRUE, 9),
-(10, 'BGR01', 'Metro Botani Square Bogor', TRUE, 10),
-(11, 'SMG01', 'Metro Ciputra Mall Semarang', TRUE, 11),
-(12, 'SOL01', 'Metro The Park Solo', TRUE, 12),
-(13, 'MKS01', 'Metro Trans Studio Makassar', TRUE, 13),
-(14, 'MDN01', 'Metro Centre Point Medan', TRUE, 14),
-(15, 'BTM01', 'Metro Mega Mall Batam', FALSE, 15)
+INSERT INTO sitetype (sitetype_id, sitetype_name) VALUES
+(1, 'Main Store'),
+(2, 'Temporary Store'),
+(3, 'Bazar'),
+(4, 'Staffsale')
+ON CONFLICT (sitetype_id) DO UPDATE
+SET sitetype_name = EXCLUDED.sitetype_name;
+
+INSERT INTO sitegrade (sitegrade_id, sitegrade_name) VALUES
+(1, 'A'),
+(2, 'B'),
+(3, 'C')
+ON CONFLICT (sitegrade_id) DO UPDATE
+SET sitegrade_name = EXCLUDED.sitegrade_name;
+
+-- ============================================================================
+-- 2b. Sites (15 Cabang: 14 Aktif, 1 Nonaktif)
+--     Setiap Site mempunyai 1 sitetype_id, 1 sitegrade_id, >= 1 Unit (site_unit),
+--     dan opsional daftar Brand (site_brand; kosong = semua brand di unit terpilih)
+-- ============================================================================
+INSERT INTO site (site_id, site_code, site_name, sitetype_id, sitegrade_id, is_active, sync_version) VALUES
+(1,  'JKT01', 'Metro Pondok Indah Mall',        1, 1, TRUE,  1),
+(2,  'JKT02', 'Metro Gandaria City',            1, 1, TRUE,  2),
+(3,  'BDG01', 'Metro Trans Studio Bandung',     1, 2, TRUE,  3),
+(4,  'SBY01', 'Metro Tunjungan Plaza Surabaya', 1, 1, TRUE,  4),
+(5,  'JKT03', 'Metro Plaza Senayan',            1, 1, TRUE,  5),
+(6,  'JKT04', 'Metro Puri Indah Mall',          1, 2, TRUE,  6),
+(7,  'JKT05', 'Metro Mall Taman Anggrek',       1, 2, TRUE,  7),
+(8,  'DPK01', 'Metro Margocity Depok',          1, 3, TRUE,  8),
+(9,  'TGR01', 'Metro Bintaro Jaya Xchange',     1, 2, TRUE,  9),
+(10, 'BGR01', 'Metro Botani Square Bogor',      1, 3, TRUE,  10),
+(11, 'SMG01', 'Metro Ciputra Mall Semarang',    1, 3, TRUE,  11),
+(12, 'SOL01', 'Metro The Park Solo',            2, 3, TRUE,  12),
+(13, 'MKS01', 'Metro Trans Studio Makassar',    1, 2, TRUE,  13),
+(14, 'MDN01', 'Metro Centre Point Medan',       1, 1, TRUE,  14),
+(15, 'BTM01', 'Metro Mega Mall Batam',          3, 3, FALSE, 15)
 ON CONFLICT (site_id) DO UPDATE
-SET site_code  = EXCLUDED.site_code,
-    site_name  = EXCLUDED.site_name,
-    is_active  = EXCLUDED.is_active,
-    updated_at = CURRENT_TIMESTAMP;
+SET site_code    = EXCLUDED.site_code,
+    site_name    = EXCLUDED.site_name,
+    sitetype_id  = EXCLUDED.sitetype_id,
+    sitegrade_id = EXCLUDED.sitegrade_id,
+    is_active    = EXCLUDED.is_active,
+    updated_at   = CURRENT_TIMESTAMP;
 
 -- Relasi site_unit untuk 15 Cabang
 INSERT INTO site_unit (site_id, unit_id) VALUES

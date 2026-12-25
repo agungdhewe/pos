@@ -21,7 +21,7 @@ import org.springframework.web.server.ResponseStatusException;
 import pos.admin.dto.PageResponse;
 
 @RestController
-@RequestMapping("/api/admin/branch-prices")
+@RequestMapping({"/api/admin/site-prices", "/api/admin/branch-prices"})
 public class BranchPriceController {
 
     private static final String LIST_SQL = """

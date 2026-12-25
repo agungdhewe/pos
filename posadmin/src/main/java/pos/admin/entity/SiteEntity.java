@@ -20,6 +20,12 @@ public class SiteEntity {
     @Column(name = "site_name", nullable = false, length = 100)
     private String siteName;
 
+    @Column(name = "sitetype_id", nullable = false)
+    private Short sitetypeId = 1;
+
+    @Column(name = "sitegrade_id", nullable = false)
+    private Short sitegradeId = 1;
+
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt = LocalDateTime.now();
 
@@ -35,6 +41,10 @@ public class SiteEntity {
     public void setSiteCode(String siteCode) { this.siteCode = siteCode; }
     public String getSiteName() { return siteName; }
     public void setSiteName(String siteName) { this.siteName = siteName; }
+    public Short getSitetypeId() { return sitetypeId; }
+    public void setSitetypeId(Short sitetypeId) { this.sitetypeId = sitetypeId; }
+    public Short getSitegradeId() { return sitegradeId; }
+    public void setSitegradeId(Short sitegradeId) { this.sitegradeId = sitegradeId; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
     public Long getSyncVersion() { return syncVersion; }

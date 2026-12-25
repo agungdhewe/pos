@@ -1,0 +1,112 @@
+<!-- Filter Bar Sales -->
+<template data-tpl="filter">
+    <div class="d-flex flex-wrap align-items-center gap-2 d-none" id="salesFilterBar">
+        <input type="text" class="form-control form-control-sm" id="salesTxNumber" placeholder="Cari tx_number..." style="width: 170px;">
+        <select class="form-select form-select-sm" id="salesSiteFilter" style="width: 160px;">
+            <option value="">Semua Site</option>
+        </select>
+        <select class="form-select form-select-sm" id="salesTerminalFilter" style="width: 160px;">
+            <option value="">Semua Terminal</option>
+        </select>
+        <div class="input-group input-group-sm" style="width: 230px;">
+            <span class="input-group-text"><i class="bi bi-calendar-range"></i></span>
+            <input type="text" class="form-control" id="salesDateRange" placeholder="Pilih rentang tanggal..." readonly>
+        </div>
+        <div class="btn-group btn-group-sm" role="group">
+            <button class="btn btn-outline-secondary sales-date-preset" data-preset="today" type="button">Hari Ini</button>
+            <button class="btn btn-outline-secondary sales-date-preset" data-preset="7d" type="button">7 Hari</button>
+            <button class="btn btn-outline-secondary sales-date-preset" data-preset="month" type="button">Bulan Ini</button>
+        </div>
+        <select class="form-select form-select-sm" id="salesStatusFilter" style="width: 130px;">
+            <option value="">Semua Status</option>
+            <option value="1">PAID</option>
+            <option value="2">VOID</option>
+            <option value="3">RETURN</option>
+        </select>
+        <button class="btn btn-primary btn-sm" id="salesSearchBtn" type="button">Cari</button>
+        <button class="btn btn-outline-secondary btn-sm" id="salesResetBtn" type="button">Reset</button>
+    </div>
+</template>
+
+<!-- Kolom Aksi Tabel -->
+<template data-tpl="actions">
+    <td>
+        <button class="btn btn-outline-info btn-sm view-sales-btn" data-idx="{{idx}}" title="Lihat Detail">
+            <i class="bi bi-eye me-1"></i>View
+        </button>
+    </td>
+</template>
+
+<!-- Detail Transaksi Modal -->
+<template data-tpl="detail">
+    <div class="row g-2 mb-3 small">
+        <div class="col-md-4"><strong>Site / Terminal:</strong> {{siteCode}} / {{terminalCode}}</div>
+        <div class="col-md-4"><strong>Kasir:</strong> {{cashierName}}</div>
+        <div class="col-md-4"><strong>Status:</strong> {{{statusBadge}}}</div>
+        <div class="col-md-4"><strong>Tanggal:</strong> {{txDateText}}</div>
+        <div class="col-md-4"><strong>Gross:</strong> Rp {{grossAmountText}}</div>
+        <div class="col-md-4"><strong>Net:</strong> <span class="fw-bold text-success">Rp {{netAmountText}}</span></div>
+    </div>
+    <h6 class="fw-semibold mb-2">Daftar Item</h6>
+    <div class="table-responsive mb-4">
+        <table class="table table-sm table-bordered align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>SKU</th>
+                    <th>Nama</th>
+                    <th class="text-end">Qty</th>
+                    <th class="text-end">Harga</th>
+                    <th class="text-end">Diskon</th>
+                    <th class="text-end">Subtotal</th>
+                </tr>
+            </thead>
+            <tbody>{{{itemRowsHtml}}}</tbody>
+        </table>
+    </div>
+    <h6 class="fw-semibold mb-2">Pembayaran</h6>
+    <div class="table-responsive">
+        <table class="table table-sm table-bordered align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Metode</th>
+                    <th class="text-end">Jumlah</th>
+                    <th>Ref No</th>
+                    <th>Waktu</th>
+                </tr>
+            </thead>
+            <tbody>{{{paymentRowsHtml}}}</tbody>
+        </table>
+    </div>
+</template>
+
+<template data-tpl="item-row">
+    <tr>
+        <td><code>{{skuCode}}</code></td>
+        <td>{{skuName}}</td>
+        <td class="text-end">{{qty}}</td>
+        <td class="text-end">Rp {{sellpriceText}}</td>
+        <td class="text-end">Rp {{promoDiscountText}}</td>
+        <td class="text-end fw-semibold">Rp {{subtotalText}}</td>
+    </tr>
+</template>
+
+<template data-tpl="item-empty">
+    <tr>
+        <td colspan="6" class="text-center text-muted">Tidak ada item.</td>
+    </tr>
+</template>
+
+<template data-tpl="payment-row">
+    <tr>
+        <td>{{paymentMethodName}}</td>
+        <td class="text-end fw-semibold">Rp {{amountText}}</td>
+        <td>{{referenceNo}}</td>
+        <td class="small">{{paidAtText}}</td>
+    </tr>
+</template>
+
+<template data-tpl="payment-empty">
+    <tr>
+        <td colspan="4" class="text-center text-muted">Tidak ada pembayaran.</td>
+    </tr>
+</template>

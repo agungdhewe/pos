@@ -12,3 +12,6 @@ spring:
     locations: filesystem:../shared-db/migrations
 server:
   port: 8080
+app:
+  footer:
+    copyright: ${SPRING_FOOTER_COPYRIGHT:}

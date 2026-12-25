@@ -4,7 +4,7 @@ body {
 
 @media (min-width: 992px) {
     aside {
-        min-height: calc(100vh - 56px);
+        min-height: 100%;
     }
 }
 
@@ -13,11 +13,18 @@ body {
     font-weight: 500;
 }
 
-.table th {
-    font-size: 0.85rem;
+.table thead th {
+    font-size: 0.82rem;
     text-transform: uppercase;
     letter-spacing: 0.03em;
-    color: #6c757d;
+    color: var(--bs-secondary-color);
+    background-color: var(--bs-tertiary-bg);
+}
+
+.table-responsive[style*="max-height"] .table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
 }
 
 #appConfirmModal {

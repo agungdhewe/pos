@@ -1,0 +1,105 @@
+<!-- Tampilan Utama Laporan -->
+<template data-tpl="view">
+    <div class="p-3 p-lg-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <span class="small text-body-secondary">Periode:</span>
+                <div class="input-group input-group-sm" style="width: 230px;">
+                    <span class="input-group-text"><i class="bi bi-calendar-range"></i></span>
+                    <input type="text" class="form-control" id="reportDateRange" placeholder="Pilih rentang tanggal..." value="{{rangeVal}}" readonly>
+                </div>
+                <button class="btn btn-primary btn-sm" id="reportFilterBtn" type="button">Terapkan</button>
+                <button class="btn btn-outline-secondary btn-sm" id="reportResetBtn" type="button">Reset</button>
+            </div>
+            <a href="{{exportUrl}}" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-download me-1"></i>Export Sales CSV
+            </a>
+        </div>
+        <div class="row g-3 mb-4">
+            {{{bySiteCard}}}
+            {{{byCashierCard}}}
+            {{{byPaymentMethodCard}}}
+        </div>
+        <h6 class="fw-semibold mb-2">Rekap Shift Kasir</h6>
+        <div class="table-responsive">
+            <table class="table table-sm table-bordered align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Site</th>
+                        <th>Terminal</th>
+                        <th>Kasir</th>
+                        <th>Buka</th>
+                        <th>Tutup</th>
+                        <th class="text-end">Tx</th>
+                        <th class="text-end">Total Sales</th>
+                        <th class="text-end">Modal Awal</th>
+                        <th class="text-end">Kas Akhir</th>
+                        <th class="text-end">Selisih Kas</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>{{{shiftRowsHtml}}}</tbody>
+            </table>
+        </div>
+    </div>
+</template>
+
+<!-- Kartu Tabel Rekap Grup -->
+<template data-tpl="group-card">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-body fw-semibold">{{title}}</div>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead>
+                        <tr>
+                            <th>Nama</th>
+                            <th class="text-end">Tx</th>
+                            <th class="text-end">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>{{{rowsHtml}}}</tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</template>
+
+<template data-tpl="group-row">
+    <tr>
+        <td>{{label}}</td>
+        <td class="text-end">{{txCount}}</td>
+        <td class="text-end">Rp {{totalAmount}}</td>
+    </tr>
+</template>
+
+<template data-tpl="group-empty">
+    <tr>
+        <td colspan="3" class="text-center text-muted">Belum ada data</td>
+    </tr>
+</template>
+
+<!-- Baris Tabel Rekap Shift -->
+<template data-tpl="shift-row">
+    <tr>
+        <td>{{shiftId}}</td>
+        <td>{{siteCode}}</td>
+        <td>{{terminalCode}}</td>
+        <td>{{cashierName}}</td>
+        <td>{{openedAt}}</td>
+        <td>{{closedAt}}</td>
+        <td class="text-end">{{txCount}}</td>
+        <td class="text-end">Rp {{totalSales}}</td>
+        <td class="text-end">Rp {{openingCash}}</td>
+        <td class="text-end">{{closingCash}}</td>
+        <td class="text-end {{#if hasVariance}}text-danger fw-semibold{{/if}}">{{variance}}</td>
+        <td><span class="badge {{#if isOpen}}text-bg-success{{else}}text-bg-secondary{{/if}}">{{shiftStatus}}</span></td>
+    </tr>
+</template>
+
+<template data-tpl="shift-empty">
+    <tr>
+        <td colspan="12" class="text-center text-muted">Belum ada data shift</td>
+    </tr>
+</template>

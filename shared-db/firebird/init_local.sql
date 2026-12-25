@@ -19,10 +19,22 @@ CREATE TABLE brand (
     is_active  BOOLEAN DEFAULT TRUE NOT NULL
 );
 
+CREATE TABLE sitetype (
+    sitetype_id   SMALLINT NOT NULL PRIMARY KEY,
+    sitetype_name VARCHAR(30) NOT NULL UNIQUE
+);
+
+CREATE TABLE sitegrade (
+    sitegrade_id   SMALLINT NOT NULL PRIMARY KEY,
+    sitegrade_name VARCHAR(30) NOT NULL UNIQUE
+);
+
 CREATE TABLE site (
     site_id      INTEGER NOT NULL PRIMARY KEY,
     site_code    VARCHAR(20) NOT NULL UNIQUE,
     site_name    VARCHAR(100) NOT NULL,
+    sitetype_id  SMALLINT DEFAULT 1 NOT NULL REFERENCES sitetype(sitetype_id),
+    sitegrade_id SMALLINT DEFAULT 1 NOT NULL REFERENCES sitegrade(sitegrade_id),
     updated_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
     sync_version BIGINT DEFAULT 1 NOT NULL,
     is_active    BOOLEAN DEFAULT TRUE NOT NULL

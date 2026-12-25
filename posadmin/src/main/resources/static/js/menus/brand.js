@@ -1,0 +1,125 @@
+import { buildUnitSelectOptions, formatCell } from '../core/format.js';
+import { registerMenu } from '../core/registry.js';
+import { loadTab } from '../core/router.js';
+import { resetTabPage, state } from '../core/state.js';
+import { fillForm, renderList, renderTemplate } from '../core/template.js';
+
+export async function showBrandDetail(brandRow) {
+    document.getElementById('skuDetailTitle').textContent = `Detail Brand — ${brandRow.brandCode}`;
+    const body = document.getElementById('skuDetailBody');
+    body.textContent = 'Memuat detail brand...';
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('skuDetailModal')).show();
+
+    let b = { ...brandRow, sites: [], activeSkus: brandRow.totalSkus ?? 0, totalPromos: 0 };
+    try {
+        const res = await fetch(`/api/admin/brands/${brandRow.brandId}`);
+        if (res.ok) b = await res.json();
+    } catch (_) {}
+
+    const sites = b.sites || [];
+    const siteRowsHtml = renderList(
+        'brand',
+        'site-row',
+        sites,
+        st => ({
+            siteId: st.siteId,
+            siteCode: st.siteCode,
+            siteName: st.siteName,
+            allUnitBrands: Boolean(st.allUnitBrands),
+            terminalCountText: Number(st.terminalCount ?? 0).toLocaleString('id-ID'),
+            statusBadge: formatCell('isActive', st.isActive)
+        }),
+        'site-empty'
+    );
+
+    body.innerHTML = renderTemplate('brand', 'detail', {
+        brandId: b.brandId,
+        brandCode: b.brandCode,
+        brandName: b.brandName,
+        statusBadge: formatCell('isActive', b.isActive),
+        unitBadgeText: b.unitCode || `Unit #${b.unitId}`,
+        unitName: b.unitName || '',
+        unitInactive: b.unitIsActive === false,
+        totalSitesText: Number(b.totalSites ?? sites.length).toLocaleString('id-ID'),
+        totalSkusText: Number(b.totalSkus ?? 0).toLocaleString('id-ID'),
+        activeSkusText: Number(b.activeSkus ?? 0).toLocaleString('id-ID'),
+        totalPromosText: Number(b.totalPromos ?? 0).toLocaleString('id-ID'),
+        siteCount: sites.length,
+        siteRowsHtml
+    });
+}
+
+registerMenu('brand', {
+    idField: 'brandId',
+    modalTitle: 'Brand',
+    buildParams(params) {
+        const code = document.getElementById('brandFilterCode')?.value.trim() || '';
+        const name = document.getElementById('brandFilterName')?.value.trim() || '';
+        const unitId = document.getElementById('brandFilterUnit')?.value || '';
+        const isActive = document.getElementById('brandFilterActive')?.value ?? '';
+        if (code) params.set('code', code);
+        if (name) params.set('name', name);
+        if (unitId) params.set('unitId', unitId);
+        if (isActive !== '') params.set('isActive', isActive);
+    },
+    bindActions(container, rows) {
+        container.querySelectorAll('.view-brand-btn').forEach(btn => {
+            btn.addEventListener('click', () => showBrandDetail(rows[Number(btn.dataset.idx)]));
+        });
+    },
+    renderForm(body, row, isEdit) {
+        const selectedUnitId = row?.unitId ?? state.allUnitsCache[0]?.unitId;
+        body.innerHTML = renderTemplate('brand', 'form', {
+            isEdit,
+            brandId: row?.brandId ?? '',
+            unitOptionsHtml: buildUnitSelectOptions(selectedUnitId)
+        });
+        if (row) {
+            fillForm(body, {
+                unitId: selectedUnitId,
+                brandCode: row.brandCode ?? '',
+                brandName: row.brandName ?? '',
+                isActive: row.isActive !== false
+            });
+        }
+    },
+    buildPayload(payload, _form, isEdit) {
+        payload.brandId = isEdit && payload.brandId ? Number(payload.brandId) : null;
+        payload.unitId = Number(payload.unitId);
+    },
+    describeForDelete(row) {
+        return `Brand: ${row.brandCode} — ${row.brandName} (#${row.brandId})`;
+    },
+    initEvents() {
+        const brandSearchBtnEl = document.getElementById('brandSearchBtn');
+        if (!brandSearchBtnEl) return;
+        brandSearchBtnEl.addEventListener('click', () => {
+            resetTabPage('brand');
+            loadTab('brand');
+        });
+        document.getElementById('brandFilterUnit').addEventListener('change', () => {
+            resetTabPage('brand');
+            loadTab('brand');
+        });
+        document.getElementById('brandFilterActive').addEventListener('change', () => {
+            resetTabPage('brand');
+            loadTab('brand');
+        });
+        ['brandFilterCode', 'brandFilterName'].forEach(id => {
+            document.getElementById(id).addEventListener('keydown', e => {
+                if (e.key === 'Enter') {
+                    resetTabPage('brand');
+                    loadTab('brand');
+                }
+            });
+        });
+        document.getElementById('brandResetBtn').addEventListener('click', () => {
+            document.getElementById('brandFilterCode').value = '';
+            document.getElementById('brandFilterName').value = '';
+            document.getElementById('brandFilterUnit').value = '';
+            document.getElementById('brandFilterActive').value = '';
+            resetTabPage('brand');
+            loadTab('brand');
+        });
+    }
+});

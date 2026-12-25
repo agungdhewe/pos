@@ -1,23 +1,26 @@
-import { loadBrands, loadMe, loadRoles, loadSalesTerminals, loadSites, loadUnits } from './core/cache.js';
+import { loadBrands, loadMe, loadRoles, loadSalesTerminals, loadSitegrades, loadSites, loadSitetypes, loadUnits } from './core/cache.js';
 import { deleteRow, initCrudForm, openCrudModal } from './core/crud.js';
 import { menuRegistry } from './core/registry.js';
 import { loadTab, setCrudActionHandler } from './core/router.js';
 import { state } from './core/state.js';
+import { mountMenuShellTemplates, preloadMenuTemplates } from './core/template.js';
 
 import './menus/dashboard.js';
 import './menus/sales.js';
-import './menus/units.js';
-import './menus/brands.js';
-import './menus/skus.js';
-import './menus/sites.js';
-import './menus/terminals.js';
-import './menus/users.js';
-import './menus/salespersons.js';
-import './menus/promos.js';
-import './menus/roles.js';
-import './menus/branchPrices.js';
-import './menus/reports.js';
-import './menus/auditLogs.js';
+import './menus/unit.js';
+import './menus/brand.js';
+import './menus/sku.js';
+import './menus/site.js';
+import './menus/sitetype.js';
+import './menus/sitegrade.js';
+import './menus/terminal.js';
+import './menus/user.js';
+import './menus/salesperson.js';
+import './menus/promo.js';
+import './menus/role.js';
+import './menus/sitePrice.js';
+import './menus/report.js';
+import './menus/auditLog.js';
 
 setCrudActionHandler({ openCrudModal, deleteRow });
 
@@ -45,14 +48,21 @@ document.querySelectorAll('#adminTabs .nav-link').forEach(btn => {
 
 document.getElementById('refreshBtn').addEventListener('click', () => loadTab(state.currentTab));
 
-Object.values(menuRegistry).forEach(handler => {
-    if (handler.initEvents) handler.initEvents();
-});
+async function bootstrapApp() {
+    const menuNames = Object.keys(menuRegistry);
+    await preloadMenuTemplates(menuNames);
+    mountMenuShellTemplates(menuNames);
 
-initCrudForm();
+    Object.values(menuRegistry).forEach(handler => {
+        if (handler.initEvents) handler.initEvents();
+    });
 
-loadMe().then(async () => {
-    await Promise.all([loadUnits(), loadBrands(), loadSites(), loadRoles()]);
+    initCrudForm();
+
+    await loadMe();
+    await Promise.all([loadUnits(), loadBrands(), loadSites(), loadSitetypes(), loadSitegrades(), loadRoles()]);
     loadSalesTerminals('');
     loadTab('dashboard');
-});
+}
+
+bootstrapApp();

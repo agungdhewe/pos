@@ -273,16 +273,22 @@ class UnitAndRelationsControllersTest {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         SiteController controller = new SiteController(siteRepo, jdbc);
 
+        // 0. Must choose sitetypeId and sitegradeId
+        ResponseEntity<?> missingTypeOrGrade = controller.save(new SiteController.SiteSaveRequest(
+                null, "JKT05", "Metro Plaza Senayan", null, (short) 1, true, List.of(1), List.of()
+        ));
+        assertEquals(HttpStatus.BAD_REQUEST, missingTypeOrGrade.getStatusCode());
+
         // 1. Must choose at least 1 unit
         ResponseEntity<?> noUnits = controller.save(new SiteController.SiteSaveRequest(
-                null, "JKT05", "Metro Plaza Senayan", true, List.of(), List.of()
+                null, "JKT05", "Metro Plaza Senayan", (short) 1, (short) 1, true, List.of(), List.of()
         ));
         assertEquals(HttpStatus.BAD_REQUEST, noUnits.getStatusCode());
 
         // 2. Rejects brand that does not belong to any selected unit (Brand 201 is in Unit 2, but only Unit 1 selected)
         when(jdbc.query(anyString(), any(RowMapper.class), eq(201))).thenReturn(List.of(2));
         ResponseEntity<?> invalidBrand = controller.save(new SiteController.SiteSaveRequest(
-                null, "JKT05", "Metro Plaza Senayan", true, List.of(1), List.of(201)
+                null, "JKT05", "Metro Plaza Senayan", (short) 1, (short) 1, true, List.of(1), List.of(201)
         ));
         assertEquals(HttpStatus.BAD_REQUEST, invalidBrand.getStatusCode());
 
@@ -292,22 +298,61 @@ class UnitAndRelationsControllersTest {
         when(siteRepo.save(any(SiteEntity.class))).thenAnswer(inv -> inv.getArgument(0));
 
         ResponseEntity<?> allBrandsSaved = controller.save(new SiteController.SiteSaveRequest(
-                null, "JKT05", "Metro Plaza Senayan", true, List.of(1, 2), List.of()
+                null, "JKT05", "Metro Plaza Senayan", (short) 1, (short) 2, true, List.of(1, 2), List.of()
         ));
         assertEquals(HttpStatus.OK, allBrandsSaved.getStatusCode());
-        assertEquals(5, ((SiteEntity) allBrandsSaved.getBody()).getSiteId());
+        SiteEntity savedSite = (SiteEntity) allBrandsSaved.getBody();
+        assertEquals(5, savedSite.getSiteId());
+        assertEquals((short) 1, savedSite.getSitetypeId());
+        assertEquals((short) 2, savedSite.getSitegradeId());
         verify(jdbc).update("INSERT INTO site_unit (site_id, unit_id) VALUES (?, ?)", 5, 1);
         verify(jdbc).update("INSERT INTO site_unit (site_id, unit_id) VALUES (?, ?)", 5, 2);
 
         // 4. Multi-unit with explicit valid brands => inserts into site_brand
-        when(siteRepo.findById(5)).thenReturn(Optional.of((SiteEntity) allBrandsSaved.getBody()));
+        when(siteRepo.findById(5)).thenReturn(Optional.of(savedSite));
         when(jdbc.query(anyString(), any(RowMapper.class), eq(101))).thenReturn(List.of(1));
         ResponseEntity<?> explicitBrandsSaved = controller.save(new SiteController.SiteSaveRequest(
-                5, "JKT05", "Metro Plaza Senayan", true, List.of(1, 2), List.of(101, 201)
+                5, "JKT05", "Metro Plaza Senayan", (short) 2, (short) 1, true, List.of(1, 2), List.of(101, 201)
         ));
         assertEquals(HttpStatus.OK, explicitBrandsSaved.getStatusCode());
         verify(jdbc).update("INSERT INTO site_brand (site_id, brand_id) VALUES (?, ?)", 5, 101);
         verify(jdbc).update("INSERT INTO site_brand (site_id, brand_id) VALUES (?, ?)", 5, 201);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void sitetypeAndSitegradeControllersValidateSaveAndReturnDetails() {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        when(jdbc.queryForObject(anyString(), eq(Short.class))).thenReturn((short) 5, (short) 4);
+
+        SitetypeController typeCtrl = new SitetypeController(jdbc);
+        assertEquals(HttpStatus.BAD_REQUEST, typeCtrl.save(new SitetypeController.SitetypeRequest(null, "")).getStatusCode());
+        assertEquals(HttpStatus.BAD_REQUEST, typeCtrl.save(new SitetypeController.SitetypeRequest(null, "T".repeat(31))).getStatusCode());
+
+        ResponseEntity<?> createdType = typeCtrl.save(new SitetypeController.SitetypeRequest(null, "Pop-up Store"));
+        assertEquals(HttpStatus.OK, createdType.getStatusCode());
+        assertEquals((short) 5, ((SitetypeController.SitetypeDto) createdType.getBody()).sitetypeId());
+
+        when(jdbc.query(anyString(), any(RowMapper.class), eq((short) 1)))
+                .thenReturn(List.of(new SitetypeController.SitetypeDto((short) 1, "Main Store", 2L)))
+                .thenReturn(List.of(new SitetypeController.RelatedSiteDto(1, "JKT01", "Metro Pondok Indah", (short) 1, "A", 2L, true)))
+                .thenReturn(List.of(new SitegradeController.SitegradeDto((short) 1, "A", 1L)))
+                .thenReturn(List.of(new SitegradeController.RelatedSiteDto(1, "JKT01", "Metro Pondok Indah", (short) 1, "Main Store", 2L, true)));
+        SitetypeController.SitetypeDetailDto typeDetail = typeCtrl.findById((short) 1);
+        assertEquals("Main Store", typeDetail.sitetypeName());
+        assertEquals(1, typeDetail.sites().size());
+
+        SitegradeController gradeCtrl = new SitegradeController(jdbc);
+        assertEquals(HttpStatus.BAD_REQUEST, gradeCtrl.save(new SitegradeController.SitegradeRequest(null, "   ")).getStatusCode());
+        assertEquals(HttpStatus.BAD_REQUEST, gradeCtrl.save(new SitegradeController.SitegradeRequest(null, "G".repeat(31))).getStatusCode());
+
+        ResponseEntity<?> createdGrade = gradeCtrl.save(new SitegradeController.SitegradeRequest(null, "D"));
+        assertEquals(HttpStatus.OK, createdGrade.getStatusCode());
+        assertEquals((short) 4, ((SitegradeController.SitegradeDto) createdGrade.getBody()).sitegradeId());
+
+        SitegradeController.SitegradeDetailDto gradeDetail = gradeCtrl.findById((short) 1);
+        assertEquals("A", gradeDetail.sitegradeName());
+        assertEquals(1, gradeDetail.sites().size());
     }
 
     @Test
@@ -325,10 +370,18 @@ class UnitAndRelationsControllersTest {
         assertEquals(1, unitPage.page());
 
         SiteController siteCtrl = new SiteController(mock(SiteRepository.class), jdbc);
-        pos.admin.dto.PageResponse<SiteController.SiteRowDto> sitePage = siteCtrl.findPaged(null, null, null, null, 0, 10);
+        pos.admin.dto.PageResponse<SiteController.SiteRowDto> sitePage = siteCtrl.findPaged(null, null, null, null, null, null, 0, 10);
         assertEquals(15L, sitePage.totalElements());
         assertEquals(2, sitePage.totalPages());
         assertEquals(0, sitePage.page());
+
+        SitetypeController sitetypeCtrl = new SitetypeController(jdbc);
+        pos.admin.dto.PageResponse<SitetypeController.SitetypeDto> sitetypePage = sitetypeCtrl.findPaged(null, 0, 10);
+        assertEquals(15L, sitetypePage.totalElements());
+
+        SitegradeController sitegradeCtrl = new SitegradeController(jdbc);
+        pos.admin.dto.PageResponse<SitegradeController.SitegradeDto> sitegradePage = sitegradeCtrl.findPaged(null, 0, 10);
+        assertEquals(15L, sitegradePage.totalElements());
 
         UserController userCtrl = new UserController(mock(UserRepository.class), mock(PasswordEncoder.class), jdbc);
         pos.admin.dto.PageResponse<UserController.UserRowDto> userPage = userCtrl.findPaged(null, null, null, null, null, null, null, 0, 10);

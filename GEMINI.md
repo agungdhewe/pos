@@ -19,6 +19,10 @@ Gunakan dokumen ini bersama [docs/setup.md](docs/setup.md) dan [docs/database-sc
    - **`pos-desktop`**: Mesin kasir **offline-first** (Firebird SQL). UI **wajib menggunakan FXML** (`resources/fxml/`), bukan hardcoded di kode Java.
    - **`pos-api`**: REST API khusus sinkronisasi (`pos-desktop` <-> PostgreSQL). **Jangan** mengaktifkan Flyway auto-migrate di modul ini.
    - **`posadmin`**: Back-office admin (Spring Boot + Vanilla JS/HTML/CSS tanpa framework frontend eksternal). Satu-satunya modul yang menjalankan migrasi Flyway dari `shared-db/migrations/`.
+     - **Wajib Modular per Menu & Pisahkan HTML dari JS**:
+       - `static/index.html` hanya berisi *shell* layout utama (navbar, sidebar, `#filterBarContainer`, `#content`, dan modal global bersama); jangan menumpuk markup spesifik menu di `index.html`.
+       - Setiap menu wajib dipisah menjadi pasangan file **View HTML** di `static/views/menus/<namaMenu>.html` (menggunakan `<template data-tpl="...">` untuk `filter`, `actions`, `view`, `detail`, `form`, `modal`, dll.) dan **Logika JS** di `static/js/menus/<namaMenu>.js`.
+       - **Dilarang menulis markup HTML inline** di dalam `static/js/menus/*.js`; gunakan helper di `static/js/core/template.js` (`renderTemplate`, `renderList`, `fillForm`) serta API DOM standar (mis. `new Option(...)`) agar kode tetap *readable* dan *editable*.
    - **`shared-db/`**: Single Source of Truth untuk skema PostgreSQL (`migrations/`) dan Firebird (`firebird/`).
    - **`shared-contracts/`**: Single Source of Truth kontrak API (`openapi.yaml`). Setiap perubahan endpoint sync wajib memperbarui `openapi.yaml` terlebih dahulu.
 4. **Kualitas & Keamanan Enterprise**

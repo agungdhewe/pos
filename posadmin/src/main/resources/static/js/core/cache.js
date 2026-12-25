@@ -76,6 +76,40 @@ export async function loadBrands() {
     } catch (_) {}
 }
 
+export async function loadSitetypes() {
+    try {
+        const res = await fetch('/api/admin/sitetypes');
+        if (!res.ok) return;
+        state.allSitetypesCache = await res.json();
+        const filterEl = document.getElementById('siteTypeFilter');
+        if (filterEl) {
+            const cur = filterEl.value;
+            filterEl.replaceChildren(
+                new Option('Semua Tipe', ''),
+                ...state.allSitetypesCache.map(st => new Option(st.sitetypeName, String(st.sitetypeId)))
+            );
+            filterEl.value = state.allSitetypesCache.some(st => String(st.sitetypeId) === String(cur)) ? cur : '';
+        }
+    } catch (_) {}
+}
+
+export async function loadSitegrades() {
+    try {
+        const res = await fetch('/api/admin/sitegrades');
+        if (!res.ok) return;
+        state.allSitegradesCache = await res.json();
+        const filterEl = document.getElementById('siteGradeFilter');
+        if (filterEl) {
+            const cur = filterEl.value;
+            filterEl.replaceChildren(
+                new Option('Semua Grade', ''),
+                ...state.allSitegradesCache.map(sg => new Option(`Grade ${sg.sitegradeName}`, String(sg.sitegradeId)))
+            );
+            filterEl.value = state.allSitegradesCache.some(sg => String(sg.sitegradeId) === String(cur)) ? cur : '';
+        }
+    } catch (_) {}
+}
+
 export async function loadSites() {
     try {
         const res = await fetch('/api/admin/sites');
@@ -127,6 +161,14 @@ export async function loadMe() {
         if (res.ok) {
             const me = await res.json();
             state.isAdmin = Array.isArray(me.roles) && me.roles.includes('ROLE_ADMIN');
+            const copyEl = document.getElementById('footerCopyright');
+            if (copyEl && me.footerCopyright) {
+                copyEl.innerHTML = me.footerCopyright;
+            }
+            const buildEl = document.getElementById('footerBuildTime');
+            if (buildEl && me.buildTime) {
+                buildEl.textContent = `Build: ${me.buildTime}`;
+            }
         }
     } catch (_) {}
 }

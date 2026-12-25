@@ -1,4 +1,4 @@
-import { loadBrands, loadRoles, loadSites, loadUnits } from './cache.js';
+import { loadBrands, loadRoles, loadSitegrades, loadSites, loadSitetypes, loadUnits } from './cache.js';
 import { endpoints } from './config.js';
 import { getMenuHandler } from './registry.js';
 import { loadTab } from './router.js';
@@ -11,6 +11,8 @@ export async function openCrudModal(tab, row = null) {
     if (!state.allUnitsCache.length) await loadUnits();
     if (!state.allBrandsCache.length) await loadBrands();
     if (!state.allSitesCache.length) await loadSites();
+    if (!state.allSitetypesCache.length) await loadSitetypes();
+    if (!state.allSitegradesCache.length) await loadSitegrades();
     if (!state.allRolesCache.length) await loadRoles();
 
     const handler = getMenuHandler(tab);
@@ -20,7 +22,7 @@ export async function openCrudModal(tab, row = null) {
     const body = document.getElementById('crudModalBody');
 
     if (handler.renderForm) {
-        handler.renderForm(body, row, isEdit);
+        await handler.renderForm(body, row, isEdit);
     }
     bootstrap.Modal.getOrCreateInstance(document.getElementById('crudModal')).show();
 }
@@ -50,8 +52,8 @@ export async function deleteRow(tab, id, row = null) {
         return;
     }
     showNotice('Data berhasil dihapus.', 'success');
-    if (['units', 'brands', 'sites'].includes(tab)) {
-        await Promise.all([loadUnits(), loadBrands(), loadSites()]);
+    if (['unit', 'brand', 'site', 'sitetype', 'sitegrade'].includes(tab)) {
+        await Promise.all([loadUnits(), loadBrands(), loadSites(), loadSitetypes(), loadSitegrades()]);
     }
     loadTab(tab);
 }
@@ -74,7 +76,7 @@ export function initCrudForm() {
             if (valid === false) return;
         }
 
-        const openRulesNext = tab === 'promos' && !state.editingCrudMode && Boolean(document.getElementById('openRulesAfterSave')?.checked);
+        const openRulesNext = tab === 'promo' && !state.editingCrudMode && Boolean(document.getElementById('openRulesAfterSave')?.checked);
         const baseUrl = endpoints[tab].url.split('?')[0];
         const res = await fetch(baseUrl, {
             method: 'POST',
@@ -90,8 +92,8 @@ export function initCrudForm() {
         try { saved = await res.json(); } catch (_) {}
         bootstrap.Modal.getOrCreateInstance(document.getElementById('crudModal')).hide();
         showNotice('Data berhasil disimpan.', 'success');
-        if (['units', 'brands', 'sites'].includes(tab)) {
-            await Promise.all([loadUnits(), loadBrands(), loadSites()]);
+        if (['unit', 'brand', 'site', 'sitetype', 'sitegrade'].includes(tab)) {
+            await Promise.all([loadUnits(), loadBrands(), loadSites(), loadSitetypes(), loadSitegrades()]);
         }
         await loadTab(tab);
         if (openRulesNext && saved?.promoId && handler.afterCreate) {

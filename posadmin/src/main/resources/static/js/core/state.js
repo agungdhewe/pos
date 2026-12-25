@@ -1,5 +1,5 @@
 export const state = {
-    currentTab: 'skus',
+    currentTab: 'sku',
     currentRows: [],
     isAdmin: false,
     editingCrudMode: false,
@@ -8,20 +8,24 @@ export const state = {
     allUnitsCache: [],
     allBrandsCache: [],
     allSitesCache: [],
+    allSitetypesCache: [],
+    allSitegradesCache: [],
     allRolesCache: [],
     tabPageState: {
-        units: { page: 0, size: 15 },
-        brands: { page: 0, size: 15 },
-        skus: { page: 0, size: 25 },
-        sites: { page: 0, size: 15 },
-        terminals: { page: 0, size: 15 },
-        users: { page: 0, size: 15 },
-        salespersons: { page: 0, size: 15 },
-        roles: { page: 0, size: 15 },
-        promos: { page: 0, size: 15 },
-        branchPrices: { page: 0, size: 15 },
+        unit: { page: 0, size: 15 },
+        brand: { page: 0, size: 15 },
+        sku: { page: 0, size: 25 },
+        site: { page: 0, size: 15 },
+        sitetype: { page: 0, size: 15 },
+        sitegrade: { page: 0, size: 15 },
+        terminal: { page: 0, size: 15 },
+        user: { page: 0, size: 15 },
+        salesperson: { page: 0, size: 15 },
+        role: { page: 0, size: 15 },
+        promo: { page: 0, size: 15 },
+        sitePrice: { page: 0, size: 15 },
         sales: { page: 0, size: 15 },
-        auditLogs: { page: 0, size: 15 }
+        auditLog: { page: 0, size: 15 }
     }
 };
 
