@@ -5,6 +5,8 @@ import { loadTab, setCrudActionHandler } from './core/router.js';
 import { state } from './core/state.js';
 import { mountMenuShellTemplates, preloadMenuTemplates } from './core/template.js';
 
+import { initResizableModals } from './core/ui.js';
+
 import './menus/dashboard.js';
 import './menus/sales.js';
 import './menus/unit.js';
@@ -52,6 +54,7 @@ async function bootstrapApp() {
     const menuNames = Object.keys(menuRegistry);
     await preloadMenuTemplates(menuNames);
     mountMenuShellTemplates(menuNames);
+    initResizableModals();
 
     Object.values(menuRegistry).forEach(handler => {
         if (handler.initEvents) handler.initEvents();

@@ -7,7 +7,7 @@ import { fillForm, renderList, renderTemplate } from '../core/template.js';
 import { showNotice } from '../core/ui.js';
 
 export function showSiteDetail(site) {
-    document.getElementById('skuDetailTitle').textContent = `Detail Cabang (Site) — ${site.siteCode}`;
+    document.getElementById('skuDetailTitle').textContent = `Detail Site — ${site.siteCode}`;
     const fmtTs = ts => (ts ? ts.replace('T', ' ').slice(0, 19) : '-');
     const units = site.units || [];
     const effectiveBrands = site.effectiveBrands || [];
@@ -43,6 +43,10 @@ export function showSiteDetail(site) {
         siteId: site.siteId,
         siteCode: site.siteCode,
         siteName: site.siteName,
+        siteTitle: site.siteTitle || '',
+        siteAddress: site.siteAddress || '',
+        sitePhone: site.sitePhone || '',
+        siteEmail: site.siteEmail || '',
         sitetypeBadge: formatCell('sitetypeLabel', null, site),
         sitegradeBadge: formatCell('sitegradeLabel', null, site),
         statusBadge: formatCell('isActive', site.isActive),
@@ -62,7 +66,7 @@ export function showSiteDetail(site) {
 
 registerMenu('site', {
     idField: 'siteId',
-    modalTitle: 'Cabang (Site)',
+    modalTitle: 'Site',
     largeModal: true,
     buildParams(params) {
         const q = document.getElementById('siteSearchInput')?.value.trim() || '';
@@ -113,6 +117,10 @@ registerMenu('site', {
             fillForm(body, {
                 siteCode: row.siteCode ?? '',
                 siteName: row.siteName ?? '',
+                siteTitle: row.siteTitle ?? '',
+                siteAddress: row.siteAddress ?? '',
+                sitePhone: row.sitePhone ?? '',
+                siteEmail: row.siteEmail ?? '',
                 sitetypeId: defaultTypeId,
                 sitegradeId: defaultGradeId,
                 isActive: row.isActive !== false
@@ -314,6 +322,10 @@ registerMenu('site', {
     },
     buildPayload(payload, _form, isEdit) {
         payload.siteId = isEdit && payload.siteId ? Number(payload.siteId) : null;
+        payload.siteTitle = payload.siteTitle?.trim() || null;
+        payload.siteAddress = payload.siteAddress?.trim() || null;
+        payload.sitePhone = payload.sitePhone?.trim() || null;
+        payload.siteEmail = payload.siteEmail?.trim() || null;
         payload.sitetypeId = payload.sitetypeId ? Number(payload.sitetypeId) : null;
         payload.sitegradeId = payload.sitegradeId ? Number(payload.sitegradeId) : null;
         if (!payload.sitetypeId || !payload.sitegradeId) {
@@ -327,13 +339,13 @@ registerMenu('site', {
         payload.unitIds = uCsv ? uCsv.split(',').filter(Boolean).map(Number) : [];
         payload.brandIds = bCsv ? bCsv.split(',').filter(Boolean).map(Number) : [];
         if (payload.unitIds.length === 0) {
-            showNotice('Minimal 1 Unit Bisnis wajib dipilih untuk Cabang (Site).', 'warning');
+            showNotice('Minimal 1 Unit Bisnis wajib dipilih untuk Site.', 'warning');
             return false;
         }
         return true;
     },
     describeForDelete(row) {
-        return `Cabang (Site): ${row.siteCode} — ${row.siteName} (#${row.siteId})`;
+        return `Site: ${row.siteCode} — ${row.siteName} (#${row.siteId})`;
     },
     initEvents() {
         const siteSearchBtnEl = document.getElementById('siteSearchBtn');

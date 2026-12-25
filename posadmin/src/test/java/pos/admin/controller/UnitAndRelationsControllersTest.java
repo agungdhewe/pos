@@ -273,22 +273,28 @@ class UnitAndRelationsControllersTest {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         SiteController controller = new SiteController(siteRepo, jdbc);
 
-        // 0. Must choose sitetypeId and sitegradeId
+        // 0. Must choose sitetypeId and sitegradeId, and validate email format if provided
         ResponseEntity<?> missingTypeOrGrade = controller.save(new SiteController.SiteSaveRequest(
-                null, "JKT05", "Metro Plaza Senayan", null, (short) 1, true, List.of(1), List.of()
+                null, "JKT05", "Metro Plaza Senayan", null, null, null, null, null, (short) 1, true, List.of(1), List.of()
         ));
         assertEquals(HttpStatus.BAD_REQUEST, missingTypeOrGrade.getStatusCode());
 
+        ResponseEntity<?> invalidSiteEmail = controller.save(new SiteController.SiteSaveRequest(
+                null, "JKT05", "Metro Plaza Senayan", "METRO PS", "Jl. Asia Afrika", "021-5725353", "invalid-email",
+                (short) 1, (short) 1, true, List.of(1), List.of()
+        ));
+        assertEquals(HttpStatus.BAD_REQUEST, invalidSiteEmail.getStatusCode());
+
         // 1. Must choose at least 1 unit
         ResponseEntity<?> noUnits = controller.save(new SiteController.SiteSaveRequest(
-                null, "JKT05", "Metro Plaza Senayan", (short) 1, (short) 1, true, List.of(), List.of()
+                null, "JKT05", "Metro Plaza Senayan", null, null, null, null, (short) 1, (short) 1, true, List.of(), List.of()
         ));
         assertEquals(HttpStatus.BAD_REQUEST, noUnits.getStatusCode());
 
         // 2. Rejects brand that does not belong to any selected unit (Brand 201 is in Unit 2, but only Unit 1 selected)
         when(jdbc.query(anyString(), any(RowMapper.class), eq(201))).thenReturn(List.of(2));
         ResponseEntity<?> invalidBrand = controller.save(new SiteController.SiteSaveRequest(
-                null, "JKT05", "Metro Plaza Senayan", (short) 1, (short) 1, true, List.of(1), List.of(201)
+                null, "JKT05", "Metro Plaza Senayan", null, null, null, null, (short) 1, (short) 1, true, List.of(1), List.of(201)
         ));
         assertEquals(HttpStatus.BAD_REQUEST, invalidBrand.getStatusCode());
 
@@ -298,11 +304,17 @@ class UnitAndRelationsControllersTest {
         when(siteRepo.save(any(SiteEntity.class))).thenAnswer(inv -> inv.getArgument(0));
 
         ResponseEntity<?> allBrandsSaved = controller.save(new SiteController.SiteSaveRequest(
-                null, "JKT05", "Metro Plaza Senayan", (short) 1, (short) 2, true, List.of(1, 2), List.of()
+                null, "JKT05", "Metro Plaza Senayan",
+                "METRO Department Store - Plaza Senayan", "Plaza Senayan Lt. 1-3, Jakarta Pusat", "021-5725353", "ps@metroindonesia.com",
+                (short) 1, (short) 2, true, List.of(1, 2), List.of()
         ));
         assertEquals(HttpStatus.OK, allBrandsSaved.getStatusCode());
         SiteEntity savedSite = (SiteEntity) allBrandsSaved.getBody();
         assertEquals(5, savedSite.getSiteId());
+        assertEquals("METRO Department Store - Plaza Senayan", savedSite.getSiteTitle());
+        assertEquals("Plaza Senayan Lt. 1-3, Jakarta Pusat", savedSite.getSiteAddress());
+        assertEquals("021-5725353", savedSite.getSitePhone());
+        assertEquals("ps@metroindonesia.com", savedSite.getSiteEmail());
         assertEquals((short) 1, savedSite.getSitetypeId());
         assertEquals((short) 2, savedSite.getSitegradeId());
         verify(jdbc).update("INSERT INTO site_unit (site_id, unit_id) VALUES (?, ?)", 5, 1);
@@ -312,7 +324,9 @@ class UnitAndRelationsControllersTest {
         when(siteRepo.findById(5)).thenReturn(Optional.of(savedSite));
         when(jdbc.query(anyString(), any(RowMapper.class), eq(101))).thenReturn(List.of(1));
         ResponseEntity<?> explicitBrandsSaved = controller.save(new SiteController.SiteSaveRequest(
-                5, "JKT05", "Metro Plaza Senayan", (short) 2, (short) 1, true, List.of(1, 2), List.of(101, 201)
+                5, "JKT05", "Metro Plaza Senayan",
+                "METRO Department Store - Plaza Senayan", "Plaza Senayan Lt. 1-3", "021-5725353", "ps@metroindonesia.com",
+                (short) 2, (short) 1, true, List.of(1, 2), List.of(101, 201)
         ));
         assertEquals(HttpStatus.OK, explicitBrandsSaved.getStatusCode());
         verify(jdbc).update("INSERT INTO site_brand (site_id, brand_id) VALUES (?, ?)", 5, 101);

@@ -1,16 +1,207 @@
 body {
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent;
 }
 
-@media (min-width: 992px) {
-    aside {
-        min-height: 100%;
+/* ==========================================================================
+   App-Shell Viewport Fit — Table Grid & Scrollbar Selalu Terlihat di Halaman
+   ========================================================================== */
+html:has(> body.app-shell),
+body.app-shell {
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+}
+
+body.app-shell > nav,
+body.app-shell > footer {
+    flex: 0 0 auto;
+}
+
+.app-main-container {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.app-main-row {
+    flex: 1 1 0;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    min-height: 0;
+}
+
+@media (min-width: 1200px) {
+    .app-sidebar-col {
+        align-self: stretch;
+        min-height: 0;
+        overflow-y: auto;
     }
+}
+
+@media (max-width: 1199.98px) {
+    .app-sidebar-col {
+        width: 0 !important;
+        flex: 0 0 0 !important;
+        padding: 0 !important;
+        border: 0 !important;
+        overflow: visible;
+    }
+}
+
+.app-main-col {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+}
+
+@media (max-width: 1199.98px) {
+    .app-main-col {
+        flex: 1 1 0;
+        width: 100%;
+    }
+}
+
+.app-grid-card,
+.app-grid-card-body,
+.app-content-area {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+}
+
+/* Untuk halaman non-grid (Dashboard & Laporan) tetap scroll vertikal di dalam card */
+.app-content-area:not(:has(> .table-grid-scroll)) {
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Area Scroll Khusus Table Grid (Vertikal & Horizontal selalu terlihat di atas paginasi) */
+.table-grid-scroll {
+    flex: 1 1 0;
+    min-height: 0;
+    min-width: 0;
+    width: 100%;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+}
+
+.table-grid-scroll .table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    box-shadow: inset 0 -1px 0 var(--bs-border-color);
+}
+
+/* Fallback ketika tinggi layar ekstrem sangat pendek (mis. keyboard virtual HP terbuka) */
+@media (max-height: 440px) {
+    html:has(> body.app-shell),
+    body.app-shell {
+        height: auto;
+        max-height: none;
+        min-height: 100dvh;
+        overflow-y: auto;
+    }
+
+    .app-main-container,
+    .app-main-row,
+    .app-main-col,
+    .app-grid-card,
+    .app-grid-card-body,
+    .app-content-area {
+        flex: 1 1 auto;
+        overflow: visible;
+    }
+
+    .table-grid-scroll {
+        flex: 0 1 auto;
+        max-height: 58dvh;
+    }
+}
+
+/* Sidebar Offcanvas & Navigasi Ramah Sentuhan (Tablet & Mobile) */
+#sidebarMenu {
+    --bs-offcanvas-width: 280px;
 }
 
 .nav-pills .nav-link {
     cursor: pointer;
     font-weight: 500;
+    padding: 0.52rem 0.85rem;
+    border-radius: 0.5rem;
+}
+
+/* Sembunyikan baris filter apabila tab aktif tidak memiliki filter */
+#filterBarContainer:not(:has(> :not(.d-none))) {
+    display: none !important;
+}
+
+#filterBarContainer > div:not(.d-none) {
+    width: 100%;
+    padding-top: 0.35rem;
+}
+
+/* Responsivitas Filter Bar & Tabel pada Tablet / Mobile */
+@media (max-width: 991.98px) {
+    #filterBarContainer > div > .form-control,
+    #filterBarContainer > div > .form-select,
+    #filterBarContainer > div > .input-group {
+        flex: 1 1 155px;
+        min-width: 135px;
+        width: auto !important;
+    }
+}
+
+@media (max-width: 575.98px) {
+    #filterBarContainer > div > .btn,
+    #filterBarContainer > div > .btn-group {
+        flex: 1 1 auto;
+    }
+}
+
+/* Ergonomi Perangkat Layar Sentuh (Tablet & Smartphone) */
+@media (pointer: coarse) {
+    .nav-pills .nav-link {
+        min-height: 42px;
+        display: flex;
+        align-items: center;
+    }
+
+    .card-header .btn-sm,
+    #filterBarContainer .form-control-sm,
+    #filterBarContainer .form-select-sm,
+    #filterBarContainer .btn-sm,
+    .modal-footer .btn-sm {
+        min-height: 38px;
+        font-size: 0.9rem;
+    }
+
+    .table td .btn-sm {
+        min-height: 34px;
+        padding: 0.3rem 0.6rem;
+    }
+
+    .pagination-sm .page-link {
+        min-width: 36px;
+        min-height: 36px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+}
+
+.table-responsive {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
 }
 
 .table thead th {
@@ -19,12 +210,222 @@ body {
     letter-spacing: 0.03em;
     color: var(--bs-secondary-color);
     background-color: var(--bs-tertiary-bg);
+    white-space: nowrap;
 }
 
 .table-responsive[style*="max-height"] .table thead th {
     position: sticky;
     top: 0;
     z-index: 1;
+}
+
+/* ==========================================================================
+   Popup Dialog Lebih Lebar, Draggable & Resizable (Mouse + Sentuhan Tablet)
+   ========================================================================== */
+#crudModalDialog {
+    --bs-modal-width: min(760px, 94vw);
+    width: var(--bs-modal-width);
+    max-width: 96vw;
+}
+
+#crudModalDialog.modal-lg {
+    --bs-modal-width: min(1100px, 94vw);
+    width: var(--bs-modal-width);
+    max-width: 96vw;
+}
+
+#skuDetailModal .modal-dialog {
+    --bs-modal-width: min(1120px, 94vw);
+    width: var(--bs-modal-width);
+    max-width: 96vw;
+}
+
+#promoRulesModal .modal-dialog {
+    --bs-modal-width: min(1260px, 95vw);
+    width: var(--bs-modal-width);
+    max-width: 96vw;
+}
+
+#appConfirmModal .modal-dialog {
+    --bs-modal-width: min(540px, 94vw);
+    width: var(--bs-modal-width);
+    max-width: 96vw;
+}
+
+.modal-dialog {
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.modal.show .modal-dialog.modal-positioned {
+    transform: translate(var(--modal-tx, 0px), var(--modal-ty, 0px));
+}
+
+.modal-content {
+    position: relative;
+    max-height: calc(100dvh - 1.5rem);
+}
+
+/* Pastikan form pembungkus di dalam #crudModal ikut fleksibel saat di-resize */
+.modal-content > form {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.modal-content > form > .modal-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    min-height: 0;
+}
+
+.modal-header.modal-draggable-header {
+    cursor: grab;
+    user-select: none;
+}
+
+.modal-header.modal-draggable-header:active {
+    cursor: grabbing;
+}
+
+.modal-header-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-left: auto;
+}
+
+.modal-header-actions .btn-close {
+    margin: 0;
+}
+
+.modal-maximize-btn {
+    width: 32px;
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.375rem;
+    color: var(--bs-secondary-color);
+    border: 1px solid transparent;
+    background: transparent;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.modal-maximize-btn:hover,
+.modal-maximize-btn:focus-visible {
+    background-color: var(--bs-tertiary-bg);
+    color: var(--bs-body-color);
+}
+
+/* Mode Maximized (1-tap Fullscreen di Tablet/Desktop) */
+.modal.show .modal-dialog.modal-maximized {
+    width: 98vw !important;
+    max-width: 98vw !important;
+    margin: 1vh auto !important;
+    transform: none !important;
+}
+
+.modal.show .modal-dialog.modal-maximized .modal-content {
+    height: 96dvh !important;
+    max-height: 96dvh !important;
+}
+
+/* Perluas area scroll tabel & picker otomatis saat dialog diperbesar / di-resize */
+.modal-dialog.modal-maximized .table-responsive[style*="max-height"],
+.modal-dialog.modal-user-resized .table-responsive[style*="max-height"] {
+    max-height: 44dvh !important;
+}
+
+.modal-dialog.modal-maximized #siteUnitScrollList,
+.modal-dialog.modal-maximized #siteBrandScrollList,
+.modal-dialog.modal-maximized #userUnitScrollList,
+.modal-dialog.modal-maximized #userSiteScrollList,
+.modal-dialog.modal-user-resized #siteUnitScrollList,
+.modal-dialog.modal-user-resized #siteBrandScrollList,
+.modal-dialog.modal-user-resized #userUnitScrollList,
+.modal-dialog.modal-user-resized #userSiteScrollList {
+    max-height: 26dvh !important;
+}
+
+/* Handle Resize Sisi & Sudut (Mendukung Mouse & Sentuhan Jari di Tablet) */
+.modal-resize-handle {
+    position: absolute;
+    z-index: 15;
+    touch-action: none;
+    user-select: none;
+}
+
+.modal-resize-e {
+    top: 12px;
+    right: -5px;
+    bottom: 24px;
+    width: 12px;
+    cursor: ew-resize;
+}
+
+.modal-resize-w {
+    top: 12px;
+    left: -5px;
+    bottom: 24px;
+    width: 12px;
+    cursor: ew-resize;
+}
+
+.modal-resize-s {
+    left: 24px;
+    right: 28px;
+    bottom: -5px;
+    height: 12px;
+    cursor: ns-resize;
+}
+
+.modal-resize-sw {
+    left: -4px;
+    bottom: -4px;
+    width: 24px;
+    height: 24px;
+    cursor: nesw-resize;
+}
+
+.modal-resize-se {
+    right: 0;
+    bottom: 0;
+    width: 28px;
+    height: 28px;
+    cursor: nwse-resize;
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    padding: 4px;
+    border-bottom-right-radius: var(--bs-modal-border-radius);
+}
+
+.modal-resize-se::after {
+    content: "";
+    width: 13px;
+    height: 13px;
+    border-right: 2.5px solid var(--bs-secondary-color);
+    border-bottom: 2.5px solid var(--bs-secondary-color);
+    opacity: 0.55;
+    border-bottom-right-radius: 2px;
+    transition: opacity 0.15s ease;
+}
+
+.modal-resize-se:hover::after,
+.modal-interacting .modal-resize-se::after {
+    opacity: 1;
+    border-color: var(--bs-primary);
+}
+
+.modal-dialog.modal-maximized .modal-resize-handle {
+    display: none;
+}
+
+body.modal-resizing {
+    user-select: none !important;
 }
 
 #appConfirmModal {

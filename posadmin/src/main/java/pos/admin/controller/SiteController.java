@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.regex.Pattern;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -31,6 +32,8 @@ import pos.admin.repository.SiteRepository;
 @RestController
 @RequestMapping("/api/admin/sites")
 public class SiteController {
+
+    private static final Pattern SIMPLE_EMAIL_PATTERN = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
 
     private final SiteRepository siteRepository;
     private final JdbcTemplate jdbcTemplate;
@@ -201,6 +204,10 @@ public class SiteController {
                     s.site_id,
                     s.site_code,
                     s.site_name,
+                    s.site_title,
+                    s.site_address,
+                    s.site_phone,
+                    s.site_email,
                     s.sitetype_id,
                     st.sitetype_name,
                     s.sitegrade_id,
@@ -239,6 +246,10 @@ public class SiteController {
                     sid,
                     rs.getString("site_code"),
                     rs.getString("site_name"),
+                    rs.getString("site_title"),
+                    rs.getString("site_address"),
+                    rs.getString("site_phone"),
+                    rs.getString("site_email"),
                     rs.getShort("sitetype_id"),
                     rs.getString("sitetype_name"),
                     rs.getShort("sitegrade_id"),
@@ -275,6 +286,26 @@ public class SiteController {
         }
         if (req.sitetypeId() == null || req.sitegradeId() == null) {
             return ResponseEntity.badRequest().body("Tipe site (sitetype) dan grade site (sitegrade) wajib dipilih.");
+        }
+
+        String siteTitle = trimToNull(req.siteTitle());
+        String siteAddress = trimToNull(req.siteAddress());
+        String sitePhone = trimToNull(req.sitePhone());
+        String siteEmail = trimToNull(req.siteEmail());
+
+        if (siteTitle != null && siteTitle.length() > 150) {
+            return ResponseEntity.badRequest().body("Site title maksimal 150 karakter.");
+        }
+        if (siteAddress != null && siteAddress.length() > 500) {
+            return ResponseEntity.badRequest().body("Alamat site maksimal 500 karakter.");
+        }
+        if (sitePhone != null && sitePhone.length() > 30) {
+            return ResponseEntity.badRequest().body("Nomor telepon site maksimal 30 karakter.");
+        }
+        if (siteEmail != null) {
+            if (siteEmail.length() > 100 || !SIMPLE_EMAIL_PATTERN.matcher(siteEmail).matches()) {
+                return ResponseEntity.badRequest().body("Format email site tidak valid (maksimal 100 karakter).");
+            }
         }
         List<Integer> unitIds = req.unitIds() != null
                 ? req.unitIds().stream().filter(Objects::nonNull).distinct().toList()
@@ -316,6 +347,10 @@ public class SiteController {
 
         site.setSiteCode(req.siteCode().trim());
         site.setSiteName(req.siteName().trim());
+        site.setSiteTitle(siteTitle);
+        site.setSiteAddress(siteAddress);
+        site.setSitePhone(sitePhone);
+        site.setSiteEmail(siteEmail);
         site.setSitetypeId(req.sitetypeId());
         site.setSitegradeId(req.sitegradeId());
         site.setIsActive(req.isActive() == null || req.isActive());
@@ -357,6 +392,12 @@ public class SiteController {
         }
     }
 
+    private static String trimToNull(String val) {
+        if (val == null) return null;
+        String trimmed = val.trim();
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+
     public record SiteUnitDto(Integer unitId, String unitCode, String unitName, boolean isActive) {}
 
     public record SiteBrandDto(
@@ -372,6 +413,10 @@ public class SiteController {
             Integer siteId,
             String siteCode,
             String siteName,
+            String siteTitle,
+            String siteAddress,
+            String sitePhone,
+            String siteEmail,
             Short sitetypeId,
             String sitetypeName,
             Short sitegradeId,
@@ -392,6 +437,10 @@ public class SiteController {
             Integer siteId,
             String siteCode,
             String siteName,
+            String siteTitle,
+            String siteAddress,
+            String sitePhone,
+            String siteEmail,
             Short sitetypeId,
             Short sitegradeId,
             Boolean isActive,

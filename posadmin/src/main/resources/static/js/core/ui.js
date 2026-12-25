@@ -121,7 +121,7 @@ export function buildPaginationFooterHtml(meta, entityLabel) {
         .join('');
 
     return `
-        <div class="border-top px-3 py-2 d-flex flex-wrap justify-content-between align-items-center gap-2 bg-body">
+        <div class="table-grid-pagination flex-shrink-0 border-top px-2 px-sm-3 py-2 d-flex flex-wrap justify-content-between align-items-center gap-2 bg-body rounded-bottom">
             <div class="d-flex flex-wrap align-items-center gap-2 small text-body-secondary">
                 <span>Menampilkan <strong class="text-body">${startItem.toLocaleString('id-ID')}&ndash;${endItem.toLocaleString('id-ID')}</strong> dari <strong class="text-body">${totalElements.toLocaleString('id-ID')}</strong> ${entityLabel} <span class="ms-1">(Hal. ${page + 1} / ${totalPages.toLocaleString('id-ID')})</span></span>
                 <select id="tablePageSizeSelect" class="form-select form-select-sm w-auto" aria-label="Jumlah baris per halaman">
@@ -147,4 +147,217 @@ export function buildPaginationFooterHtml(meta, entityLabel) {
             </nav>
         </div>
     `;
+}
+
+function enhanceSingleModal(modalEl) {
+    if (!modalEl || modalEl.dataset.resizableInit === '1') return;
+    const dialog = modalEl.querySelector('.modal-dialog');
+    const content = modalEl.querySelector('.modal-content');
+    const header = modalEl.querySelector('.modal-header');
+    if (!dialog || !content || !header) return;
+
+    modalEl.dataset.resizableInit = '1';
+
+    let tx = 0;
+    let ty = 0;
+
+    const setOffset = (nextX, nextY) => {
+        tx = nextX;
+        ty = nextY;
+        dialog.classList.add('modal-positioned');
+        dialog.style.setProperty('--modal-tx', `${Math.round(tx)}px`);
+        dialog.style.setProperty('--modal-ty', `${Math.round(ty)}px`);
+    };
+
+    const resetModalGeometry = () => {
+        tx = 0;
+        ty = 0;
+        dialog.classList.remove('modal-maximized', 'modal-user-resized', 'modal-positioned');
+        dialog.style.removeProperty('width');
+        dialog.style.removeProperty('max-width');
+        dialog.style.removeProperty('--modal-tx');
+        dialog.style.removeProperty('--modal-ty');
+        content.style.removeProperty('height');
+        content.style.removeProperty('max-height');
+        updateMaxBtnIcon();
+    };
+
+    // Tambahkan tombol Maximize / Restore di sebelah tombol Close
+    const closeBtn = header.querySelector('.btn-close');
+    const actionsWrap = document.createElement('div');
+    actionsWrap.className = 'modal-header-actions';
+
+    const maxBtn = document.createElement('button');
+    maxBtn.type = 'button';
+    maxBtn.className = 'modal-maximize-btn';
+    maxBtn.title = 'Perbesar / Kembalikan Ukuran';
+    maxBtn.setAttribute('aria-label', 'Perbesar atau kembalikan ukuran dialog');
+    const maxIcon = document.createElement('i');
+    maxIcon.className = 'bi bi-arrows-fullscreen';
+    maxBtn.appendChild(maxIcon);
+
+    function updateMaxBtnIcon() {
+        const isMax = dialog.classList.contains('modal-maximized');
+        maxIcon.className = isMax ? 'bi bi-fullscreen-exit' : 'bi bi-arrows-fullscreen';
+    }
+
+    const toggleMaximize = () => {
+        dialog.classList.toggle('modal-maximized');
+        updateMaxBtnIcon();
+    };
+
+    maxBtn.addEventListener('click', toggleMaximize);
+    header.addEventListener('dblclick', ev => {
+        if (ev.target.closest('button, input, select, a')) return;
+        toggleMaximize();
+    });
+
+    actionsWrap.appendChild(maxBtn);
+    if (closeBtn) {
+        header.insertBefore(actionsWrap, closeBtn);
+        actionsWrap.appendChild(closeBtn);
+    } else {
+        header.appendChild(actionsWrap);
+    }
+
+    // Drag header untuk menggeser dialog (mouse & tablet touch)
+    header.classList.add('modal-draggable-header');
+    header.addEventListener('pointerdown', ev => {
+        if (ev.button && ev.button !== 0) return;
+        if (dialog.classList.contains('modal-maximized')) return;
+        if (ev.target.closest('button, input, select, textarea, a')) return;
+
+        const startX = ev.clientX;
+        const startY = ev.clientY;
+        const baseTx = tx;
+        const baseTy = ty;
+        const rect = content.getBoundingClientRect();
+        const minVisible = 64;
+
+        header.setPointerCapture(ev.pointerId);
+        document.body.classList.add('modal-resizing');
+
+        const onMove = moveEv => {
+            const dx = moveEv.clientX - startX;
+            const dy = moveEv.clientY - startY;
+            const minDx = minVisible - rect.right;
+            const maxDx = window.innerWidth - minVisible - rect.left;
+            const minDy = -rect.top + 8;
+            const maxDy = window.innerHeight - minVisible - rect.top;
+            const clampedDx = Math.min(Math.max(dx, minDx), maxDx);
+            const clampedDy = Math.min(Math.max(dy, minDy), maxDy);
+            setOffset(baseTx + clampedDx, baseTy + clampedDy);
+        };
+
+        const onEnd = endEv => {
+            if (header.hasPointerCapture(endEv.pointerId)) {
+                header.releasePointerCapture(endEv.pointerId);
+            }
+            document.body.classList.remove('modal-resizing');
+            header.removeEventListener('pointermove', onMove);
+            header.removeEventListener('pointerup', onEnd);
+            header.removeEventListener('pointercancel', onEnd);
+        };
+
+        header.addEventListener('pointermove', onMove);
+        header.addEventListener('pointerup', onEnd);
+        header.addEventListener('pointercancel', onEnd);
+    });
+
+    // Pasang handle resize di sisi kiri, kanan, bawah, dan kedua sudut bawah
+    const directions = [
+        { dir: 'e', cls: 'modal-resize-e' },
+        { dir: 'w', cls: 'modal-resize-w' },
+        { dir: 's', cls: 'modal-resize-s' },
+        { dir: 'sw', cls: 'modal-resize-sw' },
+        { dir: 'se', cls: 'modal-resize-se' }
+    ];
+
+    directions.forEach(({ dir, cls }) => {
+        const handle = document.createElement('div');
+        handle.className = `modal-resize-handle ${cls}`;
+        if (dir === 'se') {
+            handle.title = 'Tarik untuk mengubah ukuran dialog';
+        }
+        content.appendChild(handle);
+
+        handle.addEventListener('pointerdown', ev => {
+            if (ev.button && ev.button !== 0) return;
+            if (dialog.classList.contains('modal-maximized')) return;
+            ev.preventDefault();
+            ev.stopPropagation();
+
+            const startX = ev.clientX;
+            const startY = ev.clientY;
+            const dialogRect = dialog.getBoundingClientRect();
+            const contentRect = content.getBoundingClientRect();
+            const startW = dialogRect.width;
+            const startH = contentRect.height;
+            const baseTx = tx;
+            const baseTy = ty;
+
+            const minW = Math.min(340, window.innerWidth - 16);
+            const maxWE = Math.max(startW, startW + (window.innerWidth - 8 - dialogRect.right));
+            const maxWW = Math.max(startW, startW + (dialogRect.left - 8));
+            const minH = Math.min(240, window.innerHeight - 24);
+            const maxHS = Math.max(startH, startH + (window.innerHeight - 8 - contentRect.bottom));
+
+            handle.setPointerCapture(ev.pointerId);
+            content.classList.add('modal-interacting');
+            document.body.classList.add('modal-resizing');
+
+            const onMove = moveEv => {
+                const rawDx = moveEv.clientX - startX;
+                const rawDy = moveEv.clientY - startY;
+                let nextTx = baseTx;
+                let nextTy = baseTy;
+
+                if (dir.includes('e')) {
+                    const newW = Math.min(Math.max(startW + rawDx, minW), maxWE);
+                    const appliedDx = newW - startW;
+                    dialog.style.width = `${Math.round(newW)}px`;
+                    dialog.style.maxWidth = 'none';
+                    nextTx = baseTx + appliedDx / 2;
+                } else if (dir.includes('w')) {
+                    const newW = Math.min(Math.max(startW - rawDx, minW), maxWW);
+                    const appliedDx = startW - newW;
+                    dialog.style.width = `${Math.round(newW)}px`;
+                    dialog.style.maxWidth = 'none';
+                    nextTx = baseTx + appliedDx / 2;
+                }
+
+                if (dir.includes('s')) {
+                    const newH = Math.min(Math.max(startH + rawDy, minH), maxHS);
+                    const appliedDy = newH - startH;
+                    content.style.height = `${Math.round(newH)}px`;
+                    content.style.maxHeight = 'none';
+                    nextTy = baseTy + appliedDy / 2;
+                }
+
+                dialog.classList.add('modal-user-resized');
+                setOffset(nextTx, nextTy);
+            };
+
+            const onEnd = endEv => {
+                if (handle.hasPointerCapture(endEv.pointerId)) {
+                    handle.releasePointerCapture(endEv.pointerId);
+                }
+                content.classList.remove('modal-interacting');
+                document.body.classList.remove('modal-resizing');
+                handle.removeEventListener('pointermove', onMove);
+                handle.removeEventListener('pointerup', onEnd);
+                handle.removeEventListener('pointercancel', onEnd);
+            };
+
+            handle.addEventListener('pointermove', onMove);
+            handle.addEventListener('pointerup', onEnd);
+            handle.addEventListener('pointercancel', onEnd);
+        });
+    });
+
+    modalEl.addEventListener('hidden.bs.modal', resetModalGeometry);
+}
+
+export function initResizableModals() {
+    document.querySelectorAll('.modal').forEach(enhanceSingleModal);
 }

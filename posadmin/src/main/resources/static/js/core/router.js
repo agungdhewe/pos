@@ -105,7 +105,7 @@ export async function loadTab(tab) {
         const paginationHtml = (pageMeta && PAGINATED_LABELS[tab])
             ? buildPaginationFooterHtml(pageMeta, PAGINATED_LABELS[tab])
             : '';
-        content.innerHTML = `<table class="table table-striped table-hover align-middle mb-0"><thead><tr>${headers}</tr></thead><tbody>${body}</tbody></table>${paginationHtml}`;
+        content.innerHTML = `<div class="table-grid-scroll"><table class="table table-striped table-hover align-middle mb-0"><thead><tr>${headers}</tr></thead><tbody>${body}</tbody></table></div>${paginationHtml}`;
 
         if (pageMeta && PAGINATED_LABELS[tab] && state.tabPageState[tab]) {
             const activePage = state.tabPageState[tab].page;

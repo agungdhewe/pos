@@ -1,7 +1,7 @@
-<!-- Filter Bar Cabang (Site) -->
+<!-- Filter Bar Site -->
 <template data-tpl="filter">
     <div class="d-flex flex-wrap align-items-center gap-2 d-none" id="siteFilterBar">
-        <input type="text" class="form-control form-control-sm" id="siteSearchInput" placeholder="Cari kode / nama cabang..." style="width: 200px;">
+        <input type="text" class="form-control form-control-sm" id="siteSearchInput" placeholder="Cari kode / nama site..." style="width: 200px;">
         <select class="form-select form-select-sm" id="siteTypeFilter" style="width: 150px;">
             <option value="">Semua Tipe</option>
         </select>
@@ -27,7 +27,7 @@
 <!-- Kolom Aksi Tabel -->
 <template data-tpl="actions">
     <td class="text-nowrap">
-        <button class="btn btn-outline-info btn-sm me-1 view-site-btn" data-idx="{{idx}}" title="Lihat Detail Cabang">
+        <button class="btn btn-outline-info btn-sm me-1 view-site-btn" data-idx="{{idx}}" title="Lihat Detail Site">
             <i class="bi bi-eye me-1"></i>View
         </button>
         {{#if editable}}
@@ -37,7 +37,7 @@
     </td>
 </template>
 
-<!-- Detail Cabang (Site) Modal -->
+<!-- Detail Site Modal -->
 <template data-tpl="detail">
     <div class="bg-body-tertiary rounded-3 p-3 mb-4">
         <div class="row g-3 small">
@@ -46,7 +46,7 @@
                 <div class="fw-semibold">#{{siteId}} — <code>{{siteCode}}</code></div>
             </div>
             <div class="col-6 col-md-4">
-                <div class="text-body-secondary">Nama Cabang</div>
+                <div class="text-body-secondary">Nama Site</div>
                 <div class="fw-semibold">{{siteName}}</div>
             </div>
             <div class="col-12 col-md-4">
@@ -75,11 +75,33 @@
                 <div class="text-body-secondary">Update Terakhir & Sync</div>
                 <div class="fw-semibold">{{updatedAtText}} <span class="text-body-secondary">(v{{syncVersion}})</span></div>
             </div>
+            <div class="col-12 col-md-4">
+                <div class="text-body-secondary">Site Title</div>
+                <div class="fw-semibold">{{#if siteTitle}}{{siteTitle}}{{else}}<span class="text-body-secondary fw-normal">-</span>{{/if}}</div>
+            </div>
+            <div class="col-6 col-md-4">
+                <div class="text-body-secondary">Telepon</div>
+                <div class="fw-semibold">{{#if sitePhone}}{{sitePhone}}{{else}}<span class="text-body-secondary fw-normal">-</span>{{/if}}</div>
+            </div>
+            <div class="col-6 col-md-4">
+                <div class="text-body-secondary">Email</div>
+                <div class="fw-semibold">
+                    {{#if siteEmail}}
+                    <a href="mailto:{{siteEmail}}" class="text-decoration-none">{{siteEmail}}</a>
+                    {{else}}
+                    <span class="text-body-secondary fw-normal">-</span>
+                    {{/if}}
+                </div>
+            </div>
+            <div class="col-12">
+                <div class="text-body-secondary">Alamat Site</div>
+                <div class="fw-semibold">{{#if siteAddress}}{{siteAddress}}{{else}}<span class="text-body-secondary fw-normal">-</span>{{/if}}</div>
+            </div>
         </div>
     </div>
 
     <div class="d-flex justify-content-between align-items-center mb-2">
-        <h6 class="fw-semibold mb-0">Unit Bisnis pada Cabang Ini (<code>site_unit</code>)</h6>
+        <h6 class="fw-semibold mb-0">Unit Bisnis pada Site Ini (<code>site_unit</code>)</h6>
         <span class="badge text-bg-secondary">{{unitCount}} Unit</span>
     </div>
     <div class="table-responsive mb-4" style="max-height: 170px; overflow-y: auto;">
@@ -147,7 +169,7 @@
     </tr>
 </template>
 
-<!-- Form Tambah / Edit Cabang (Site) -->
+<!-- Form Tambah / Edit Site -->
 <template data-tpl="form">
     <div class="row g-2 mb-2">
         <div class="col-md-3">
@@ -168,6 +190,26 @@
             <input type="text" class="form-control form-control-sm" name="siteName" maxlength="100" required>
         </div>
     </div>
+    <div class="row g-2 mb-2">
+        <div class="col-md-6">
+            <label class="form-label small">Site Title <span class="text-body-secondary">(Judul / Header Struk)</span></label>
+            <input type="text" class="form-control form-control-sm" name="siteTitle" maxlength="150" placeholder="Mis. METRO Department Store - Pondok Indah Mall">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small">Telepon Site</label>
+            <input type="text" class="form-control form-control-sm" name="sitePhone" maxlength="30" placeholder="Mis. 021-7506750">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small">Email Site</label>
+            <input type="email" class="form-control form-control-sm" name="siteEmail" maxlength="100" placeholder="site@perusahaan.com">
+        </div>
+    </div>
+    <div class="row g-2 mb-2">
+        <div class="col-12">
+            <label class="form-label small">Alamat Site</label>
+            <textarea class="form-control form-control-sm" name="siteAddress" rows="2" maxlength="500" placeholder="Alamat lengkap cabang / site..."></textarea>
+        </div>
+    </div>
     <div class="row g-2 mb-3">
         <div class="col-md-6">
             <label class="form-label small">Tipe Site (<code>sitetype</code>)</label>
@@ -182,7 +224,7 @@
     <div class="border rounded-3 p-3 bg-body-tertiary mb-3">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
             <div>
-                <span class="small fw-semibold">1. Unit Bisnis pada Cabang Ini</span>
+                <span class="small fw-semibold">1. Unit Bisnis pada Site Ini</span>
                 <span class="badge text-bg-primary ms-1" id="siteUnitCountBadge">0 / {{totalUnitsCount}} dipilih</span>
             </div>
             <div class="d-flex align-items-center gap-2">
@@ -206,7 +248,7 @@
     <div class="border rounded-3 p-3 bg-body-tertiary mb-2">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
             <div>
-                <span class="small fw-semibold">2. Cakupan Brand pada Cabang Ini <span class="text-body-secondary fw-normal">(Opsional)</span></span>
+                <span class="small fw-semibold">2. Cakupan Brand pada Site Ini <span class="text-body-secondary fw-normal">(Opsional)</span></span>
             </div>
             <div class="d-flex align-items-center gap-2">
                 <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2" id="siteBrandSelectFilteredBtn">Pilih Brand Terfilter</button>
@@ -234,7 +276,7 @@
 
     <div class="form-check mt-3 pt-2 border-top">
         <input class="form-check-input" type="checkbox" name="isActive" id="crudActive" checked>
-        <label class="form-check-label small" for="crudActive">Cabang Aktif</label>
+        <label class="form-check-label small" for="crudActive">Site Aktif</label>
     </div>
 </template>
 
@@ -281,13 +323,13 @@
 
 <template data-tpl="brand-banner-auto">
     <div class="alert alert-success py-1 px-2 small mb-0">
-        <i class="bi bi-check2-all me-1"></i><strong>Mode Otomatis: Semua Brand pada Unit Terpilih ({{availCount}} Brand)</strong> — Karena dikosongkan, seluruh brand di unit terpilih otomatis berlaku di cabang ini.
+        <i class="bi bi-check2-all me-1"></i><strong>Mode Otomatis: Semua Brand pada Unit Terpilih ({{availCount}} Brand)</strong> — Karena dikosongkan, seluruh brand di unit terpilih otomatis berlaku di site ini.
     </div>
 </template>
 
 <template data-tpl="brand-banner-specific">
     <div class="alert alert-primary py-1 px-2 small mb-0">
-        <i class="bi bi-funnel me-1"></i><strong>Mode Brand Spesifik ({{selectedCount}} dari {{availCount}} Brand dipilih)</strong> — Hanya brand yang dicentang yang berlaku di cabang ini.
+        <i class="bi bi-funnel me-1"></i><strong>Mode Brand Spesifik ({{selectedCount}} dari {{availCount}} Brand dipilih)</strong> — Hanya brand yang dicentang yang berlaku di site ini.
     </div>
 </template>
 
