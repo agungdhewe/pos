@@ -241,6 +241,7 @@ body.app-shell > footer {
     max-width: 96vw;
 }
 
+#crudModalDialog.modal-lg:not(.modal-user-resized):not(.modal-maximized) > .modal-content,
 #crudModalDialog.modal-xl:not(.modal-user-resized):not(.modal-maximized) > .modal-content {
     height: min(88dvh, 830px);
     min-height: min(88dvh, 830px);
@@ -364,6 +365,13 @@ body.app-shell > footer {
 .modal-dialog.modal-user-resized #promoBrandScrollList,
 .modal-dialog.modal-user-resized #promoMultiSkuList {
     max-height: 26dvh !important;
+}
+
+.modal-dialog.modal-maximized #userUnitScrollList,
+.modal-dialog.modal-maximized #userSiteScrollList,
+.modal-dialog.modal-user-resized #userUnitScrollList,
+.modal-dialog.modal-user-resized #userSiteScrollList {
+    height: 26dvh !important;
 }
 
 /* Handle Resize Sisi & Sudut (Mendukung Mouse & Sentuhan Jari di Tablet) */

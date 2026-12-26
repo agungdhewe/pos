@@ -123,13 +123,21 @@ registerMenu('user', {
         const partnerSel = document.getElementById('crudUserPartnerSelect');
         populatePartnerSelectEl(partnerSel, row?.partnerId, '-- Pilih Partner (Khusus Role Partner) --');
 
-        const isRolePartnerSelected = () => {
+        const getSelectedRoleCode = () => {
             const chosenRole = rolesList.find(r => String(r.roleId) === String(roleSel.value));
-            return String(chosenRole?.roleCode || '').toUpperCase() === 'PARTNER';
+            return String(chosenRole?.roleCode || '').toUpperCase();
         };
 
-        const syncRolePartnerUi = () => {
-            if (isRolePartnerSelected()) {
+        const pinColEl = document.getElementById('crudUserPinCol');
+        const pinInputEl = document.getElementById('crudUserPinInput');
+        const unitSectionEl = document.getElementById('crudUserUnitSection');
+
+        const syncRoleDependentUi = () => {
+            const roleCode = getSelectedRoleCode();
+            const isPartner = roleCode === 'PARTNER';
+            const isPosRole = roleCode === 'CASHIER' || roleCode === 'SUPERVISOR';
+
+            if (isPartner) {
                 partnerSel.disabled = false;
                 partnerSel.required = true;
             } else {
@@ -137,8 +145,18 @@ registerMenu('user', {
                 partnerSel.required = false;
                 partnerSel.disabled = true;
             }
+
+            if (unitSectionEl) {
+                unitSectionEl.classList.toggle('d-none', isPosRole);
+            }
+            if (pinColEl) {
+                pinColEl.classList.toggle('d-none', !isPosRole);
+            }
+            if (!isPosRole && pinInputEl) {
+                pinInputEl.value = '';
+            }
         };
-        roleSel.addEventListener('change', syncRolePartnerUi);
+        roleSel.addEventListener('change', syncRoleDependentUi);
 
         const siteUnitFilterSel = document.getElementById('userSiteUnitSubFilter');
         siteUnitFilterSel.replaceChildren(
@@ -156,7 +174,7 @@ registerMenu('user', {
                 isActive: row.isActive !== false
             });
         }
-        syncRolePartnerUi();
+        syncRoleDependentUi();
 
         const searchInp = document.getElementById('userUnitSearchInput');
         const onlyActiveChk = document.getElementById('userUnitOnlyActive');
@@ -338,13 +356,18 @@ registerMenu('user', {
             return false;
         }
         payload.email = payload.email && payload.email.trim() ? payload.email.trim() : null;
+        const roleCode = chosenRole
+            ? String(chosenRole.roleCode || '').toUpperCase()
+            : (payload.roleId === 4 ? 'PARTNER' : (payload.roleId === 2 ? 'SUPERVISOR' : (payload.roleId === 3 ? 'CASHIER' : 'ADMIN')));
+        const isPosRole = roleCode === 'CASHIER' || roleCode === 'SUPERVISOR';
+
         if (!payload.passwordHash) delete payload.passwordHash;
-        if (!payload.pinHash) delete payload.pinHash;
+        if (!isPosRole || !payload.pinHash) delete payload.pinHash;
         const csv = payload.selectedUnitIdsCsv || '';
         const siteCsv = payload.selectedSiteIdsCsv || '';
         delete payload.selectedUnitIdsCsv;
         delete payload.selectedSiteIdsCsv;
-        payload.unitIds = csv ? csv.split(',').filter(Boolean).map(Number) : [];
+        payload.unitIds = isPosRole ? [] : (csv ? csv.split(',').filter(Boolean).map(Number) : []);
         payload.siteIds = siteCsv ? siteCsv.split(',').filter(Boolean).map(Number) : [];
     },
     describeForDelete(row) {

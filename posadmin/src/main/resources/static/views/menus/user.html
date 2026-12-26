@@ -218,13 +218,13 @@
             <label class="form-label small">Password Web Admin {{#if isEdit}}(kosongkan jika tetap){{/if}}</label>
             <input type="password" class="form-control form-control-sm" name="passwordHash" value="" placeholder="Password login posadmin">
         </div>
-        <div class="col-md-6">
+        <div class="col-md-6" id="crudUserPinCol">
             <label class="form-label small">PIN Kasir/Supervisor {{#if isEdit}}(kosongkan jika tetap){{/if}}</label>
-            <input type="password" class="form-control form-control-sm" name="pinHash" value="" placeholder="PIN otorisasi POS Desktop">
+            <input type="password" class="form-control form-control-sm" name="pinHash" id="crudUserPinInput" value="" placeholder="PIN otorisasi POS Desktop">
         </div>
     </div>
 
-    <div class="border rounded-3 p-3 bg-body-tertiary mb-3">
+    <div class="border rounded-3 p-3 bg-body-tertiary mb-3" id="crudUserUnitSection">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
             <div>
                 <span class="small fw-semibold">1. Unit Bisnis yang Dikelola</span>
@@ -245,7 +245,7 @@
             <span class="input-group-text"><i class="bi bi-search"></i></span>
             <input type="text" class="form-control" id="userUnitSearchInput" placeholder="Cari kode atau nama unit...">
         </div>
-        <div class="border rounded-2 bg-body p-2" id="userUnitScrollList" style="max-height: 155px; overflow-y: auto;"></div>
+        <div class="border rounded-2 bg-body p-2" id="userUnitScrollList" style="height: 155px; min-height: 155px; max-height: 155px; overflow-y: auto;"></div>
     </div>
 
     <div class="border rounded-3 p-3 bg-body-tertiary mb-2">
@@ -278,7 +278,7 @@
                 </div>
             </div>
         </div>
-        <div class="border rounded-2 bg-body p-2" id="userSiteScrollList" style="max-height: 165px; overflow-y: auto;"></div>
+        <div class="border rounded-2 bg-body p-2" id="userSiteScrollList" style="height: 165px; min-height: 165px; max-height: 165px; overflow-y: auto;"></div>
     </div>
 
     <div class="form-check mt-3 pt-2 border-top">
