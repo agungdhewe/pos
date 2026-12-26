@@ -1,6 +1,7 @@
 export const endpoints = {
     dashboard: { title: 'Dashboard', url: '/api/admin/dashboard' },
     sales: { title: 'Sales (Transaksi)', url: '/api/admin/sales', cols: ['txNumber', 'siteCode', 'terminalCode', 'cashierName', 'txDate', 'txstatusCode', 'netAmount'] },
+    shift: { title: 'Shift Kasir', url: '/api/admin/shifts', cols: ['shiftId', 'siteCode', 'terminalCode', 'cashierName', 'openedAt', 'closedAt', 'openingCash', 'totalSales', 'closingCash', 'variance', 'shiftStatus'] },
     unit: { title: 'Unit Bisnis', url: '/api/admin/units', cols: ['unitId', 'unitCode', 'unitName', 'description', 'totalBrands', 'totalSites', 'totalUsers', 'isActive'] },
     partner: { title: 'Partner (Konsinyasi)', url: '/api/admin/partners', cols: ['partnerId', 'partnerName', 'totalBrands', 'totalSkus', 'totalPromos', 'totalSalespersons', 'totalUsers', 'isActive'] },
     brand: { title: 'Brand', url: '/api/admin/brands', cols: ['brandId', 'brandCode', 'brandName', 'unitLabel', 'consignmentPartnerLabel', 'totalSites', 'totalSkus', 'isActive'] },
@@ -9,8 +10,12 @@ export const endpoints = {
     sitetype: { title: 'Site Type', url: '/api/admin/sitetypes', cols: ['sitetypeId', 'sitetypeName', 'totalSites'] },
     sitegrade: { title: 'Site Grade', url: '/api/admin/sitegrades', cols: ['sitegradeId', 'sitegradeName', 'totalSites'] },
     terminal: { title: 'Terminal', url: '/api/admin/terminals', cols: ['terminalId', 'terminalCode', 'siteId', 'terminalName', 'online', 'lastSyncAt', 'isActive'] },
+    paymentmethod: { title: 'Payment Method', url: '/api/admin/payment-methods', cols: ['paymentmethodId', 'paymentmethodCode', 'paymentmethodName', 'totalDevices', 'totalTxCount', 'totalPaymentAmount', 'isActive'] },
+    binset: { title: 'BIN Set (Kartu Kredit/Debit)', url: '/api/admin/binsets', cols: ['binsetId', 'binsetName', 'binsSummary', 'totalBins', 'isActive'] },
+    device: { title: 'Device', url: '/api/admin/devices', cols: ['deviceId', 'deviceCode', 'deviceName', 'siteLabel', 'paymentMethodLabel', 'totalTxCount', 'totalPaymentAmount', 'isActive'] },
     user: { title: 'User', url: '/api/admin/users', cols: ['userId', 'username', 'fullName', 'email', 'roleLabel', 'partnerLabel', 'managedUnits', 'managedSites', 'lastLoginAt', 'isActive'] },
     salesperson: { title: 'Sales Person (SPG)', url: '/api/admin/salespersons', cols: ['salespersonId', 'salespersonCode', 'salespersonName', 'siteLabel', 'partnerLabel', 'managedUnits', 'totalTxCount', 'totalSalesAmount', 'isActive'] },
+    customer: { title: 'Customer', url: '/api/admin/customers', cols: ['customerId', 'customerCode', 'customerName', 'gender', 'phone', 'email', 'totalTxCount', 'totalSalesAmount', 'isActive'] },
     role: { title: 'Role', url: '/api/admin/roles', cols: ['roleId', 'roleCode', 'roleName', 'allowWebLogin', 'allowViewItemCost', 'roleMenusSummary'] },
     promo: { title: 'Promo', url: '/api/admin/promos', cols: ['promoId', 'promoCode', 'promoName', 'promoUnitBrand', 'promoType', 'promoBenefit', 'promoPeriod', 'scheduleStatus', 'promoScope', 'priority', 'isActive'] },
     sitePrice: { title: 'Harga per Site', url: '/api/admin/branch-prices', cols: ['siteCode', 'skuCode', 'skuName', 'sellprice', 'disctype', 'discvalue', 'effectiveFrom', 'effectiveTo'] },
@@ -27,16 +32,21 @@ export const PAGINATED_LABELS = {
     sitetype: 'Site Type',
     sitegrade: 'Site Grade',
     terminal: 'Terminal',
+    paymentmethod: 'Payment Method',
+    binset: 'BIN Set',
+    device: 'Device',
     user: 'Pengguna',
     salesperson: 'Salesperson',
+    customer: 'Customer',
     role: 'Role',
     promo: 'Promo',
     sitePrice: 'Harga per Site',
     sales: 'Transaksi',
+    shift: 'Shift',
     auditLog: 'Audit Log'
 };
 
-export const EDITABLE_TABS = ['unit', 'partner', 'brand', 'sku', 'site', 'sitetype', 'sitegrade', 'terminal', 'user', 'salesperson', 'promo'];
+export const EDITABLE_TABS = ['unit', 'partner', 'brand', 'sku', 'site', 'sitetype', 'sitegrade', 'terminal', 'paymentmethod', 'binset', 'device', 'user', 'salesperson', 'customer', 'promo'];
 
 export const DAY_LABELS = [
     { val: '1', label: 'Sen' },
@@ -52,10 +62,15 @@ export const FILTER_BAR_IDS = {
     partner: 'partnerFilterBar',
     sku: 'skuFilterBar',
     terminal: 'terminalFilterBar',
+    paymentmethod: 'paymentmethodFilterBar',
+    binset: 'binsetFilterBar',
+    device: 'deviceFilterBar',
     sales: 'salesFilterBar',
+    shift: 'shiftFilterBar',
     promo: 'promoFilterBar',
     user: 'userFilterBar',
     salesperson: 'salespersonFilterBar',
+    customer: 'customerFilterBar',
     site: 'siteFilterBar',
     sitetype: 'sitetypeFilterBar',
     sitegrade: 'sitegradeFilterBar',

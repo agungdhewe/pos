@@ -21,12 +21,12 @@ SET partner_name = EXCLUDED.partner_name,
 -- 0b. Units (6 Unit Bisnis: 5 Aktif, 1 Nonaktif)
 -- ============================================================================
 INSERT INTO unit (unit_id, unit_code, unit_name, description, is_active, sync_version) VALUES
-(1, 'UNIT-FSH', 'Metro Fashion & Footwear', 'Unit bisnis sepatu, sandal, tas, dan pakaian fashion dewasa utama', TRUE, 1),
-(2, 'UNIT-LFS', 'Metro Lifestyle & Travel', 'Unit bisnis koper, tas travel, jam tangan, kacamata, dan aksesoris gaya hidup', TRUE, 2),
-(3, 'UNIT-OUT', 'Metro Outlet Clearance', 'Unit bisnis khusus bazaar musiman dan clearance outlet', FALSE, 3),
-(4, 'UNIT-BTY', 'Metro Beauty & Fragrance', 'Unit bisnis kosmetik, perawatan kulit (skincare), dan parfum premium', TRUE, 4),
-(5, 'UNIT-KDS', 'Metro Kids & Toys', 'Unit bisnis pakaian anak, perlengkapan bayi, dan mainan edukasi', TRUE, 5),
-(6, 'UNIT-HME', 'Metro Home & Living', 'Unit bisnis perlengkapan rumah tangga, matras/bedding, dan peralatan dapur', TRUE, 6)
+(1, 'FSH', 'Metro Fashion & Footwear', 'Unit bisnis sepatu, sandal, tas, dan pakaian fashion dewasa utama', TRUE, 1),
+(2, 'LFS', 'Metro Lifestyle & Travel', 'Unit bisnis koper, tas travel, jam tangan, kacamata, dan aksesoris gaya hidup', TRUE, 2),
+(3, 'OUT', 'Metro Outlet Clearance', 'Unit bisnis khusus bazaar musiman dan clearance outlet', FALSE, 3),
+(4, 'BTY', 'Metro Beauty & Fragrance', 'Unit bisnis kosmetik, perawatan kulit (skincare), dan parfum premium', TRUE, 4),
+(5, 'KDS', 'Metro Kids & Toys', 'Unit bisnis pakaian anak, perlengkapan bayi, dan mainan edukasi', TRUE, 5),
+(6, 'HME', 'Metro Home & Living', 'Unit bisnis perlengkapan rumah tangga, matras/bedding, dan peralatan dapur', TRUE, 6)
 ON CONFLICT (unit_id) DO UPDATE
 SET unit_code    = EXCLUDED.unit_code,
     unit_name    = EXCLUDED.unit_name,
@@ -38,7 +38,7 @@ SET unit_code    = EXCLUDED.unit_code,
 -- 1. Brands (60 Brand — 1 Brand mereferensi ke 1 Unit; mencakup Reguler & Consignment)
 -- ============================================================================
 INSERT INTO brand (brand_id, brand_code, brand_name, unit_id, is_consignment, partner_id, is_active) VALUES
--- Unit 1: UNIT-FSH (18 Brand: 101..118)
+-- Unit 1: FSH (18 Brand: 101..118)
 (101, 'GEOX', 'GEOX', 1, FALSE, NULL, TRUE),
 (102, 'CLARKS', 'Clarks Originals', 1, TRUE, 1, TRUE),
 (103, 'ECCO', 'ECCO Shoes', 1, FALSE, NULL, TRUE),
@@ -58,7 +58,7 @@ INSERT INTO brand (brand_id, brand_code, brand_name, unit_id, is_consignment, pa
 (117, 'COACH', 'Coach New York', 1, TRUE, 1, TRUE),
 (118, 'NINEWEST', 'Nine West', 1, FALSE, NULL, FALSE),
 
--- Unit 2: UNIT-LFS (12 Brand: 201..212)
+-- Unit 2: LFS (12 Brand: 201..212)
 (201, 'SAMSONITE', 'Samsonite Travel', 2, FALSE, NULL, TRUE),
 (202, 'AMERICANTOUR', 'American Tourister', 2, FALSE, NULL, TRUE),
 (203, 'DELSEY', 'Delsey Paris', 2, FALSE, NULL, TRUE),
@@ -72,12 +72,12 @@ INSERT INTO brand (brand_id, brand_code, brand_name, unit_id, is_consignment, pa
 (211, 'RAYBAN', 'Ray-Ban Eyewear', 2, FALSE, NULL, TRUE),
 (212, 'SWATCH', 'Swatch Swiss', 2, FALSE, NULL, FALSE),
 
--- Unit 3: UNIT-OUT (3 Brand: 301..303)
+-- Unit 3: OUT (3 Brand: 301..303)
 (301, 'METRO_BASIC', 'Metro Everyday Basics', 3, FALSE, NULL, TRUE),
 (302, 'URBAN_CLEAR', 'Urban Clearance Collection', 3, TRUE, 6, TRUE),
 (303, 'BAZAAR_LINE', 'Metro Seasonal Bazaar', 3, FALSE, NULL, FALSE),
 
--- Unit 4: UNIT-BTY (10 Brand: 401..410)
+-- Unit 4: BTY (10 Brand: 401..410)
 (401, 'LANCOME', 'Lancome Paris', 4, FALSE, NULL, TRUE),
 (402, 'ESTEELAUDER', 'Estee Lauder', 4, FALSE, NULL, TRUE),
 (403, 'CLINIQUE', 'Clinique', 4, FALSE, NULL, TRUE),
@@ -89,7 +89,7 @@ INSERT INTO brand (brand_id, brand_code, brand_name, unit_id, is_consignment, pa
 (409, 'LOCCITANE', 'L''Occitane en Provence', 4, FALSE, NULL, TRUE),
 (410, 'BODYSHOP', 'The Body Shop', 4, FALSE, NULL, FALSE),
 
--- Unit 5: UNIT-KDS (9 Brand: 501..509)
+-- Unit 5: KDS (9 Brand: 501..509)
 (501, 'LEGO', 'LEGO', 5, FALSE, NULL, TRUE),
 (502, 'MOTHERCARE', 'Mothercare', 5, TRUE, 4, TRUE),
 (503, 'CARTERS', 'Carter''s Baby', 5, FALSE, NULL, TRUE),
@@ -100,7 +100,7 @@ INSERT INTO brand (brand_id, brand_code, brand_name, unit_id, is_consignment, pa
 (508, 'PIGEON', 'Pigeon Baby', 5, TRUE, 4, TRUE),
 (509, 'SMIGGLE', 'Smiggle', 5, FALSE, NULL, TRUE),
 
--- Unit 6: UNIT-HME (8 Brand: 601..608)
+-- Unit 6: HME (8 Brand: 601..608)
 (601, 'KINGKOIL', 'King Koil Bedding', 6, TRUE, 5, TRUE),
 (602, 'SERTA', 'Serta Mattress', 6, FALSE, NULL, TRUE),
 (603, 'AKEMI', 'Akemi Home', 6, FALSE, NULL, TRUE),
@@ -324,6 +324,26 @@ INSERT INTO device (device_id, device_code, device_name, site_id, paymentmethod_
 (15, 'EDC-MKS01-01',  'EDC BCA Kasir 1 MKS01',      13, 2, TRUE),
 (16, 'EDC-MDN01-01',  'EDC Mandiri Kasir 1 MDN01',  14, 3, TRUE)
 ON CONFLICT (device_id) DO NOTHING;
+
+INSERT INTO binset (binset_id, binset_name, is_active) VALUES
+(1, 'BCA Credit Card (Visa & Mastercard)', TRUE),
+(2, 'BCA Debit / Paspor BCA', TRUE),
+(3, 'Mandiri Credit Card', TRUE),
+(4, 'Mandiri Debit', TRUE),
+(5, 'BNI Credit & Debit Priority', TRUE),
+(6, 'Promo Kartu Lama (Nonaktif)', FALSE)
+ON CONFLICT (binset_id) DO UPDATE
+SET binset_name = EXCLUDED.binset_name,
+    is_active   = EXCLUDED.is_active;
+
+INSERT INTO bin (binset_id, bin_number) VALUES
+(1, '455633'), (1, '457503'), (1, '542168'), (1, '524096'),
+(2, '518446'), (2, '526051'), (2, '601900'),
+(3, '414931'), (3, '425859'), (3, '557338'), (3, '517839'),
+(4, '409766'), (4, '461700'), (4, '603298'),
+(5, '410505'), (5, '524324'), (5, '526422'),
+(6, '400012'), (6, '510099')
+ON CONFLICT (binset_id, bin_number) DO NOTHING;
 
 INSERT INTO channel (channel_id, channel_code, channel_name) VALUES
 (1, 'POS', 'Point of Sale'),
@@ -591,14 +611,20 @@ ON CONFLICT (site_id, sku_id, effective_from) DO NOTHING;
 -- ============================================================================
 -- 8. Customers, Salespersons (16 SPG di 15 Cabang) & Site Events
 -- ============================================================================
-INSERT INTO customer (customer_id, customer_code, customer_name, phone, email, is_active) VALUES
-(1, 'WALKIN',   'Walk-in Customer',   NULL,           NULL,                        TRUE),
-(2, 'CUST-001', 'Budi Santoso',       '081234567890', 'budi.santoso@example.com',  TRUE),
-(3, 'CUST-002', 'Siti Rahmawati',     '081298765432', 'siti.rahma@example.com',    TRUE),
-(4, 'CUST-003', 'Hendro Gunawan',     '081187654321', 'hendro.g@example.com',      TRUE),
-(5, 'CUST-004', 'Clarissa Halim',     '081322334455', 'clarissa.h@example.com',    TRUE),
-(6, 'CUST-005', 'Dr. Andi Pratama',   '081144556677', 'andi.pratama@example.com',  TRUE)
-ON CONFLICT (customer_id) DO NOTHING;
+INSERT INTO customer (customer_id, customer_code, customer_name, gender, phone, email, is_active) VALUES
+(1, 'WALKIN',   'Walk-in Customer',   NULL, NULL,           NULL,                        TRUE),
+(2, 'CUST-001', 'Budi Santoso',       'M',  '081234567890', 'budi.santoso@example.com',  TRUE),
+(3, 'CUST-002', 'Siti Rahmawati',     'F',  '081298765432', 'siti.rahma@example.com',    TRUE),
+(4, 'CUST-003', 'Hendro Gunawan',     'M',  '081187654321', 'hendro.g@example.com',      TRUE),
+(5, 'CUST-004', 'Clarissa Halim',     'F',  '081322334455', 'clarissa.h@example.com',    TRUE),
+(6, 'CUST-005', 'Dr. Andi Pratama',   'M',  '081144556677', 'andi.pratama@example.com',  TRUE)
+ON CONFLICT (customer_id) DO UPDATE
+SET customer_code = EXCLUDED.customer_code,
+    customer_name = EXCLUDED.customer_name,
+    gender        = EXCLUDED.gender,
+    phone         = EXCLUDED.phone,
+    email         = EXCLUDED.email,
+    is_active     = EXCLUDED.is_active;
 
 INSERT INTO salesperson (salesperson_id, salesperson_code, salesperson_name, site_id, partner_id, is_active) VALUES
 (1,  'SPG-01', 'Andi Wijaya',        1,  NULL, TRUE),
@@ -785,6 +811,10 @@ SELECT setval('partner_id_seq',       GREATEST(COALESCE((SELECT MAX(partner_id) 
 SELECT setval('site_id_seq',          GREATEST(COALESCE((SELECT MAX(site_id) FROM site), 1), 1), true);
 SELECT setval('user_id_seq',          GREATEST(COALESCE((SELECT MAX(user_id) FROM "user"), 1), 1), true);
 SELECT setval('salesperson_id_seq',   GREATEST(COALESCE((SELECT MAX(salesperson_id) FROM salesperson), 1), 1), true);
+SELECT setval('customer_id_seq',      GREATEST(COALESCE((SELECT MAX(customer_id) FROM customer), 1), 1), true);
+SELECT setval('paymentmethod_id_seq', GREATEST(COALESCE((SELECT MAX(paymentmethod_id) FROM paymentmethod), 1), 1), true);
+SELECT setval('device_id_seq',        GREATEST(COALESCE((SELECT MAX(device_id) FROM device), 1), 1), true);
+SELECT setval('binset_id_seq',        GREATEST(COALESCE((SELECT MAX(binset_id) FROM binset), 1), 1), true);
 SELECT setval('sku_sync_version_seq', GREATEST(COALESCE((SELECT MAX(sync_version) FROM sku), 1), 1), true);
 
 COMMIT;

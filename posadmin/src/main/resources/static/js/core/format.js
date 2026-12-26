@@ -132,17 +132,64 @@ export function formatCell(col, val, row) {
     if (col === 'sellprice') {
         return formatNumberComma(val);
     }
-    if (col === 'todaySalesAmount' || col === 'netAmount' || col === 'totalSalesAmount') {
+    if (col === 'todaySalesAmount' || col === 'netAmount' || col === 'totalSalesAmount' || col === 'totalPaymentAmount') {
         return `<span class="fw-semibold">Rp ${Number(val ?? 0).toLocaleString('id-ID')}</span>`;
     }
-    if (col === 'txDate') {
-        return val ? `<span class="small">${val.replace('T', ' ').slice(0, 19)}</span>` : '-';
+    if (col === 'openingCash' || col === 'totalSales' || col === 'closingCash') {
+        return val != null
+            ? `<span class="fw-semibold">Rp ${Number(val).toLocaleString('id-ID')}</span>`
+            : '<span class="text-body-secondary small">-</span>';
+    }
+    if (col === 'variance') {
+        if (val == null) return '<span class="text-body-secondary small">-</span>';
+        const num = Number(val);
+        if (num === 0) {
+            return '<span class="badge bg-success-subtle text-success-emphasis border border-success-subtle">Rp 0</span>';
+        }
+        if (num < 0) {
+            return `<span class="fw-semibold text-danger">-Rp ${Math.abs(num).toLocaleString('id-ID')}</span>`;
+        }
+        return `<span class="fw-semibold text-primary">+Rp ${num.toLocaleString('id-ID')}</span>`;
+    }
+    if (col === 'txDate' || col === 'openedAt' || col === 'closedAt') {
+        return val ? `<span class="small text-nowrap">${escapeHtml(val.replace('T', ' ').slice(0, 19))}</span>` : '<span class="text-body-secondary small">-</span>';
+    }
+    if (col === 'shiftStatus') {
+        const st = String(val || '').toUpperCase();
+        return st === 'OPEN'
+            ? '<span class="badge text-bg-success"><i class="bi bi-unlock-fill me-1"></i>OPEN</span>'
+            : '<span class="badge text-bg-secondary"><i class="bi bi-lock-fill me-1"></i>CLOSED</span>';
+    }
+    if (col === 'gender') {
+        const g = String(val || '').toUpperCase();
+        if (g === 'M') {
+            return '<span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle">M</span>';
+        }
+        if (g === 'F') {
+            return '<span class="badge bg-danger-subtle text-danger-emphasis border border-danger-subtle">F</span>';
+        }
+        return '<span class="text-body-secondary small">-</span>';
+    }
+    if (col === 'paymentMethodLabel' && row) {
+        return `<span class="badge text-bg-light border text-dark" title="${escapeHtml(row.paymentmethodName || '')}">${escapeHtml(row.paymentmethodCode || row.paymentmethodId)}</span> <span class="text-body-secondary small">${escapeHtml(row.paymentmethodName || '')}</span>`;
+    }
+    if (col === 'binsSummary' && row) {
+        const list = Array.isArray(row.bins) ? row.bins : [];
+        if (!list.length) return '<span class="text-body-secondary small">-</span>';
+        const maxShow = 5;
+        const shown = list.slice(0, maxShow)
+            .map(b => `<span class="badge bg-light text-dark border font-monospace me-1">${escapeHtml(b)}</span>`)
+            .join('');
+        const extra = list.length > maxShow
+            ? `<span class="badge text-bg-secondary" title="${escapeHtml(list.slice(maxShow).join(', '))}">+${list.length - maxShow} lainnya</span>`
+            : '';
+        return `<div class="text-nowrap">${shown}${extra}</div>`;
     }
     if (col === 'txstatusCode') {
         const color = val === 'PAID' ? 'success' : (val === 'VOID' ? 'danger' : 'warning');
         return `<span class="badge text-bg-${color}">${val}</span>`;
     }
-    if (col === 'todaySalesQty' || col === 'todayTxCount' || col === 'totalTxCount') {
+    if (col === 'todaySalesQty' || col === 'todayTxCount' || col === 'totalTxCount' || col === 'totalDevices' || col === 'totalBins') {
         return Number(val ?? 0).toLocaleString('id-ID');
     }
     if (col === 'email') {

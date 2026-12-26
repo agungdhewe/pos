@@ -1,0 +1,174 @@
+<!-- Filter Bar Customer -->
+<template data-tpl="filter">
+    <div class="d-flex flex-wrap align-items-center gap-2 d-none" id="customerFilterBar">
+        <input type="text" class="form-control form-control-sm" id="customerSearch" placeholder="Cari kode, nama, telepon, email..." style="width: 240px;">
+        <select class="form-select form-select-sm" id="customerGenderFilter" style="width: 145px;">
+            <option value="">Semua Gender</option>
+            <option value="M">M (Laki-laki)</option>
+            <option value="F">F (Perempuan)</option>
+        </select>
+        <select class="form-select form-select-sm" id="customerActiveFilter" style="width: 140px;">
+            <option value="">Semua Status</option>
+            <option value="true">Aktif</option>
+            <option value="false">Nonaktif</option>
+        </select>
+        <button class="btn btn-primary btn-sm" id="customerSearchBtn" type="button">Cari</button>
+        <button class="btn btn-outline-secondary btn-sm" id="customerResetBtn" type="button">Reset</button>
+    </div>
+</template>
+
+<!-- Judul Kolom Grid (data-col = nama field pada endpoints.customer.cols di config.js) -->
+<template data-tpl="columns">
+    <th data-col="customerId">ID</th>
+    <th data-col="customerCode">Code</th>
+    <th data-col="customerName">Name</th>
+    <th data-col="gender">Gender</th>
+    <th data-col="phone">Phone</th>
+    <th data-col="email">Email</th>
+    <th data-col="totalTxCount">Transactions</th>
+    <th data-col="totalSalesAmount">Total Sales</th>
+    <th data-col="isActive">Status</th>
+</template>
+
+<!-- Kolom Aksi Tabel -->
+<template data-tpl="actions">
+    <td class="text-nowrap">
+        <button class="btn btn-outline-info btn-sm me-1 view-customer-btn" data-idx="{{idx}}" title="Lihat Detail Customer">
+            <i class="bi bi-eye me-1"></i>View
+        </button>
+        {{#if editable}}
+        <button class="btn btn-outline-primary btn-sm me-1 edit-btn" data-idx="{{idx}}">Edit</button>
+        <button class="btn btn-outline-danger btn-sm del-btn" data-id="{{idVal}}" data-idx="{{idx}}">Hapus</button>
+        {{/if}}
+    </td>
+</template>
+
+<!-- Detail Customer Modal -->
+<template data-tpl="detail">
+    <div class="bg-body-tertiary rounded-3 p-3 mb-4">
+        <div class="row g-3 small">
+            <div class="col-6 col-md-3">
+                <div class="text-body-secondary">Customer ID</div>
+                <div class="fw-semibold">#{{customerId}}</div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="text-body-secondary">Kode Customer</div>
+                <div class="fw-semibold"><code>{{customerCode}}</code></div>
+            </div>
+            <div class="col-12 col-md-6">
+                <div class="text-body-secondary">Nama Lengkap</div>
+                <div class="fw-semibold">{{customerName}}</div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="text-body-secondary">Gender</div>
+                <div class="mt-1">{{{genderBadge}}}</div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="text-body-secondary">Telepon</div>
+                <div class="fw-semibold">{{phoneText}}</div>
+            </div>
+            <div class="col-12 col-md-3">
+                <div class="text-body-secondary">Email</div>
+                <div class="fw-semibold text-break">{{emailText}}</div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="text-body-secondary">Status</div>
+                <div class="mt-1">{{{statusBadge}}}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-6">
+            <div class="card border-0 bg-body-tertiary p-3">
+                <div class="small text-body-secondary">Total Transaksi (PAID)</div>
+                <div class="fs-4 fw-bold">{{totalTxCountText}}</div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card border-0 bg-body-tertiary p-3">
+                <div class="small text-body-secondary">Total Nilai Belanja (PAID)</div>
+                <div class="fs-4 fw-bold text-success">Rp {{totalSalesAmountText}}</div>
+            </div>
+        </div>
+    </div>
+
+    <h6 class="fw-semibold mb-2">Riwayat Transaksi Terakhir</h6>
+    <div class="table-responsive" style="max-height: 260px; overflow-y: auto;">
+        <table class="table table-sm table-bordered align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>No. Transaksi</th>
+                    <th>Site / Terminal</th>
+                    <th>Tanggal</th>
+                    <th>Status</th>
+                    <th class="text-end">Net Amount</th>
+                </tr>
+            </thead>
+            <tbody>{{{txRowsHtml}}}</tbody>
+        </table>
+    </div>
+</template>
+
+<template data-tpl="tx-row">
+    <tr>
+        <td><code>{{txNumber}}</code></td>
+        <td>{{siteCode}} / {{terminalCode}}</td>
+        <td class="small">{{txDateText}}</td>
+        <td>{{{statusBadge}}}</td>
+        <td class="text-end fw-semibold">Rp {{netAmountText}}</td>
+    </tr>
+</template>
+
+<template data-tpl="tx-empty">
+    <tr>
+        <td colspan="5" class="text-center text-muted py-3">Belum ada riwayat transaksi untuk customer ini.</td>
+    </tr>
+</template>
+
+<!-- Form Tambah / Edit Customer -->
+<template data-tpl="form">
+    <div class="row g-2 mb-2">
+        <div class="col-md-4">
+            <label class="form-label small">Customer ID</label>
+            {{#if isEdit}}
+            <input type="text" class="form-control form-control-sm bg-body-secondary" value="#{{customerId}}" readonly tabindex="-1">
+            <input type="hidden" name="customerId" value="{{customerId}}">
+            {{else}}
+            <input type="text" class="form-control form-control-sm bg-body-secondary text-body-secondary" value="Otomatis" disabled tabindex="-1">
+            {{/if}}
+        </div>
+        <div class="col-md-8">
+            <label class="form-label small">Kode Customer</label>
+            <input type="text" class="form-control form-control-sm" name="customerCode" maxlength="30" placeholder="Mis. CUST-006" required>
+        </div>
+    </div>
+    <div class="row g-2 mb-2">
+        <div class="col-md-8">
+            <label class="form-label small">Nama Customer</label>
+            <input type="text" class="form-control form-control-sm" name="customerName" maxlength="100" required>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small">Gender</label>
+            <select class="form-select form-select-sm" name="gender" id="crudCustomerGenderSelect" required>
+                <option value="">-- Pilih Gender --</option>
+                <option value="M">M (Laki-laki)</option>
+                <option value="F">F (Perempuan)</option>
+            </select>
+        </div>
+    </div>
+    <div class="row g-2 mb-2">
+        <div class="col-md-6">
+            <label class="form-label small">Telepon <span class="text-body-secondary">(Opsional)</span></label>
+            <input type="text" class="form-control form-control-sm" name="phone" maxlength="30" placeholder="Mis. 081234567890">
+        </div>
+        <div class="col-md-6">
+            <label class="form-label small">Email <span class="text-body-secondary">(Opsional)</span></label>
+            <input type="email" class="form-control form-control-sm" name="email" maxlength="100" placeholder="nama@email.com">
+        </div>
+    </div>
+    <div class="form-check mt-3 pt-2 border-top">
+        <input class="form-check-input" type="checkbox" name="isActive" id="crudActive" checked>
+        <label class="form-check-label small" for="crudActive">Customer Aktif</label>
+    </div>
+</template>

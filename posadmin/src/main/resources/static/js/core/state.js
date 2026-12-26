@@ -6,6 +6,7 @@ export const state = {
     userPartnerId: null,
     editingCrudMode: false,
     salesRangePicker: null,
+    shiftRangePicker: null,
     cachedPromoTargetOptions: null,
     allUnitsCache: [],
     allPartnersCache: [],
@@ -14,6 +15,7 @@ export const state = {
     allSitetypesCache: [],
     allSitegradesCache: [],
     allRolesCache: [],
+    allPaymentMethodsCache: [],
     tabPageState: {
         unit: { page: 0, size: 15 },
         partner: { page: 0, size: 15 },
@@ -23,12 +25,17 @@ export const state = {
         sitetype: { page: 0, size: 15 },
         sitegrade: { page: 0, size: 15 },
         terminal: { page: 0, size: 15 },
+        paymentmethod: { page: 0, size: 15 },
+        binset: { page: 0, size: 15 },
+        device: { page: 0, size: 15 },
         user: { page: 0, size: 15 },
         salesperson: { page: 0, size: 15 },
+        customer: { page: 0, size: 15 },
         role: { page: 0, size: 15 },
         promo: { page: 0, size: 15 },
         sitePrice: { page: 0, size: 15 },
         sales: { page: 0, size: 15 },
+        shift: { page: 0, size: 15 },
         auditLog: { page: 0, size: 15 }
     }
 };

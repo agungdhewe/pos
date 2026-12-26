@@ -1,0 +1,144 @@
+<!-- Filter Bar Payment Method -->
+<template data-tpl="filter">
+    <div class="d-flex flex-wrap align-items-center gap-2 d-none" id="paymentmethodFilterBar">
+        <input type="text" class="form-control form-control-sm" id="pmSearch" placeholder="Cari kode / nama payment method..." style="width: 240px;">
+        <select class="form-select form-select-sm" id="pmActiveFilter" style="width: 140px;">
+            <option value="">Semua Status</option>
+            <option value="true">Aktif</option>
+            <option value="false">Nonaktif</option>
+        </select>
+        <button class="btn btn-primary btn-sm" id="pmSearchBtn" type="button">Cari</button>
+        <button class="btn btn-outline-secondary btn-sm" id="pmResetBtn" type="button">Reset</button>
+    </div>
+</template>
+
+<!-- Judul Kolom Grid (data-col = nama field pada endpoints.paymentmethod.cols di config.js) -->
+<template data-tpl="columns">
+    <th data-col="paymentmethodId">ID</th>
+    <th data-col="paymentmethodCode">Code</th>
+    <th data-col="paymentmethodName">Name</th>
+    <th data-col="totalDevices">Devices</th>
+    <th data-col="totalTxCount">Transactions</th>
+    <th data-col="totalPaymentAmount">Total Amount</th>
+    <th data-col="isActive">Status</th>
+</template>
+
+<!-- Kolom Aksi Tabel -->
+<template data-tpl="actions">
+    <td class="text-nowrap">
+        <button class="btn btn-outline-info btn-sm me-1 view-pm-btn" data-idx="{{idx}}" title="Lihat Detail Payment Method">
+            <i class="bi bi-eye me-1"></i>View
+        </button>
+        {{#if editable}}
+        <button class="btn btn-outline-primary btn-sm me-1 edit-btn" data-idx="{{idx}}">Edit</button>
+        <button class="btn btn-outline-danger btn-sm del-btn" data-id="{{idVal}}" data-idx="{{idx}}">Hapus</button>
+        {{/if}}
+    </td>
+</template>
+
+<!-- Detail Payment Method Modal -->
+<template data-tpl="detail">
+    <div class="bg-body-tertiary rounded-3 p-3 mb-4">
+        <div class="row g-3 small">
+            <div class="col-6 col-md-3">
+                <div class="text-body-secondary">ID</div>
+                <div class="fw-semibold">#{{paymentmethodId}}</div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="text-body-secondary">Kode</div>
+                <div class="fw-semibold"><code>{{paymentmethodCode}}</code></div>
+            </div>
+            <div class="col-12 col-md-4">
+                <div class="text-body-secondary">Nama Metode Pembayaran</div>
+                <div class="fw-semibold">{{paymentmethodName}}</div>
+            </div>
+            <div class="col-6 col-md-2">
+                <div class="text-body-secondary">Status</div>
+                <div class="mt-1">{{{statusBadge}}}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card border-0 bg-body-tertiary p-3">
+                <div class="small text-body-secondary">Jumlah Device Terdaftar</div>
+                <div class="fs-4 fw-bold">{{totalDevicesText}}</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 bg-body-tertiary p-3">
+                <div class="small text-body-secondary">Transaksi (PAID)</div>
+                <div class="fs-4 fw-bold">{{totalTxCountText}}</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 bg-body-tertiary p-3">
+                <div class="small text-body-secondary">Total Pembayaran (PAID)</div>
+                <div class="fs-5 fw-bold text-success">Rp {{totalPaymentAmountText}}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="fw-semibold mb-0">Daftar Device Terkait</h6>
+        <span class="badge text-bg-info">{{deviceCount}} Device</span>
+    </div>
+    <div class="table-responsive" style="max-height: 260px; overflow-y: auto;">
+        <table class="table table-sm table-bordered align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Kode Device</th>
+                    <th>Nama Device</th>
+                    <th>Cabang (Site)</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>{{{deviceRowsHtml}}}</tbody>
+        </table>
+    </div>
+</template>
+
+<template data-tpl="device-row">
+    <tr>
+        <td>#{{deviceId}}</td>
+        <td><code>{{deviceCode}}</code></td>
+        <td class="fw-medium">{{deviceName}}</td>
+        <td>{{siteCode}} — {{siteName}}</td>
+        <td>{{{statusBadge}}}</td>
+    </tr>
+</template>
+
+<template data-tpl="device-empty">
+    <tr>
+        <td colspan="5" class="text-center text-muted py-3">Belum ada device yang terhubung ke metode pembayaran ini.</td>
+    </tr>
+</template>
+
+<!-- Form Tambah / Edit Payment Method -->
+<template data-tpl="form">
+    <div class="row g-2 mb-2">
+        <div class="col-md-4">
+            <label class="form-label small">ID</label>
+            {{#if isEdit}}
+            <input type="text" class="form-control form-control-sm bg-body-secondary" value="#{{paymentmethodId}}" readonly tabindex="-1">
+            <input type="hidden" name="paymentmethodId" value="{{paymentmethodId}}">
+            {{else}}
+            <input type="text" class="form-control form-control-sm bg-body-secondary text-body-secondary" value="Otomatis" disabled tabindex="-1">
+            {{/if}}
+        </div>
+        <div class="col-md-8">
+            <label class="form-label small">Kode Payment Method</label>
+            <input type="text" class="form-control form-control-sm" name="paymentmethodCode" maxlength="20" placeholder="Mis. CASH, EDC_BCA, QRIS" required>
+        </div>
+    </div>
+    <div class="mb-2">
+        <label class="form-label small">Nama Metode Pembayaran</label>
+        <input type="text" class="form-control form-control-sm" name="paymentmethodName" maxlength="100" placeholder="Mis. Kartu Debit/Kredit BCA" required>
+    </div>
+    <div class="form-check mt-3 pt-2 border-top">
+        <input class="form-check-input" type="checkbox" name="isActive" id="crudActive" checked>
+        <label class="form-check-label small" for="crudActive">Payment Method Aktif</label>
+    </div>
+</template>

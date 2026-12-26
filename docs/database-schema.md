@@ -161,11 +161,14 @@ Menyimpan **snapshot** harga, diskon, dan status pajak saat transaksi terjadi ag
 4. **`shift`**
    - `shift_id` (`int8`, PK, TSID 64-bit), `site_id` (`int4`), `terminal_id` (`int2`), `cashier_id` (`int8`), `opened_at` (`timestamp`), `closed_at` (`timestamp`, nullable), `opening_cash` (`decimal(15, 2)`), `closing_cash` (`decimal(15, 2)`, nullable), `shift_status` (`varchar(20)` — `'OPEN'` / `'CLOSED'`).
 5. **`paymentmethod`**
-   - `paymentmethod_id` (`int2`, PK), `paymentmethod_code` (`varchar(20)`, unique, misal `'CASH'`, `'EDC_CARD'`, `'QRIS'`, `'VOUCHER'`), `paymentmethod_name` (`varchar(100)`), `is_active` (`bool`).
+   - `paymentmethod_id` (`int2`, PK, auto-increment via `paymentmethod_id_seq`), `paymentmethod_code` (`varchar(20)`, unique, misal `'CASH'`, `'EDC_CARD'`, `'QRIS'`, `'VOUCHER'`), `paymentmethod_name` (`varchar(100)`), `is_active` (`bool`).
 6. **`device`**
-   - `device_id` (`int4`, PK), `device_code` (`varchar(30)`, unique), `device_name` (`varchar(100)`), `site_id` (`int4`), `paymentmethod_id` (`int2`, FK ke `paymentmethod`), `is_active` (`bool`).
+   - `device_id` (`int4`, PK, auto-increment via `device_id_seq`), `device_code` (`varchar(30)`, unique), `device_name` (`varchar(100)`), `site_id` (`int4`), `paymentmethod_id` (`int2`, FK ke `paymentmethod`), `is_active` (`bool`).
+6b. **`binset` & `bin` (Kelompok BIN Kartu Kredit/Debit)**
+   - `binset`: `binset_id` (`int2`, PK, auto-increment via `binset_id_seq`), `binset_name` (`varchar(60)`, `NOT NULL`, unique), `is_active` (`bool`, default `true`).
+   - `bin`: `binset_id` (`int2`, `NOT NULL`, FK ke `binset.binset_id` `ON DELETE CASCADE`), `bin_number` (`varchar(8)`, `NOT NULL`, 4–8 digit angka), dengan `PRIMARY KEY (binset_id, bin_number)` sehingga `bin_number` unik di dalam setiap `binset`.
 7. **`customer`**
-   - `customer_id` (`int8`, PK), `customer_code` (`varchar(30)`, unique), `customer_name` (`varchar(100)`), `phone` (`varchar(30)`), `email` (`varchar(100)`), `is_active` (`bool`).
+   - `customer_id` (`int8`, PK, auto-increment via `customer_id_seq`), `customer_code` (`varchar(30)`, unique), `customer_name` (`varchar(100)`), `gender` (`varchar(1)`, nullable, hanya `'M'` atau `'F'`), `phone` (`varchar(30)`), `email` (`varchar(100)`), `is_active` (`bool`).
 8. **`unit` (Unit Bisnis)**
    - `unit_id` (`int4`, PK), `unit_code` (`varchar(30)`, unique), `unit_name` (`varchar(90)`, `NOT NULL`), `description` (`varchar(255)`, nullable), `is_active` (`bool`, default `true`), `updated_at` (`timestamp`), `sync_version` (`int8`, default `1`).
 8b. **`partner` (Pemilik SKU Konsinyasi)**

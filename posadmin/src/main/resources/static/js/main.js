@@ -1,4 +1,4 @@
-import { loadBrands, loadMe, loadPartners, loadRoles, loadSalesTerminals, loadSitegrades, loadSites, loadSitetypes, loadUnits } from './core/cache.js';
+import { loadBrands, loadMe, loadPartners, loadPaymentMethods, loadRoles, loadSalesTerminals, loadShiftTerminals, loadSitegrades, loadSites, loadSitetypes, loadUnits } from './core/cache.js';
 import { deleteRow, initCrudForm, openCrudModal } from './core/crud.js';
 import { menuRegistry } from './core/registry.js';
 import { loadTab, setCrudActionHandler } from './core/router.js';
@@ -9,6 +9,7 @@ import { initResizableModals } from './core/ui.js';
 
 import './menus/dashboard.js';
 import './menus/sales.js';
+import './menus/shift.js';
 import './menus/unit.js';
 import './menus/partner.js';
 import './menus/brand.js';
@@ -17,8 +18,12 @@ import './menus/site.js';
 import './menus/sitetype.js';
 import './menus/sitegrade.js';
 import './menus/terminal.js';
+import './menus/paymentmethod.js';
+import './menus/binset.js';
+import './menus/device.js';
 import './menus/user.js';
 import './menus/salesperson.js';
+import './menus/customer.js';
 import './menus/promo.js';
 import './menus/role.js';
 import './menus/sitePrice.js';
@@ -73,8 +78,9 @@ async function bootstrapApp() {
         if (allowed && !firstAllowedTab) firstAllowedTab = tabKey;
     });
     document.getElementById('adminTabs')?.classList.remove('d-none');
-    await Promise.all([loadUnits(), loadPartners(), loadBrands(), loadSites(), loadSitetypes(), loadSitegrades(), loadRoles()]);
+    await Promise.all([loadUnits(), loadPartners(), loadBrands(), loadSites(), loadSitetypes(), loadSitegrades(), loadRoles(), loadPaymentMethods()]);
     loadSalesTerminals('');
+    loadShiftTerminals('');
     const initialTab = (!allowedMenuSet || allowedMenuSet.has('dashboard')) ? 'dashboard' : (firstAllowedTab || 'dashboard');
     loadTab(initialTab);
 }

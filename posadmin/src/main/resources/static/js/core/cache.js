@@ -234,17 +234,37 @@ export async function loadSites() {
             select.value = current;
         }
         const salesSelect = document.getElementById('salesSiteFilter');
-        if (salesSelect) {
+        const shiftSelect = document.getElementById('shiftSiteFilter');
+        const deviceSiteSelect = document.getElementById('deviceSiteFilter');
+        if (salesSelect || shiftSelect || deviceSiteSelect) {
             await ensureMeLoaded();
             const allowedSet = Array.isArray(state.allowedSiteIds) && state.allowedSiteIds.length > 0
                 ? new Set(state.allowedSiteIds.map(Number))
                 : null;
             const allowedSites = allowedSet ? sites.filter(s => allowedSet.has(Number(s.siteId))) : sites;
-            const salesOptionsHtml = '<option value="">Semua Site</option>' +
-                allowedSites.map(s => `<option value="${s.siteId}">${s.siteCode} - ${s.siteName}</option>`).join('');
-            const sc = salesSelect.value;
-            salesSelect.innerHTML = salesOptionsHtml;
-            salesSelect.value = sc;
+            if (salesSelect) {
+                const salesOptionsHtml = '<option value="">Semua Site</option>' +
+                    allowedSites.map(s => `<option value="${s.siteId}">${s.siteCode} - ${s.siteName}</option>`).join('');
+                const sc = salesSelect.value;
+                salesSelect.innerHTML = salesOptionsHtml;
+                salesSelect.value = sc;
+            }
+            if (shiftSelect) {
+                const shc = shiftSelect.value;
+                shiftSelect.replaceChildren(
+                    new Option('Semua Site', ''),
+                    ...allowedSites.map(s => new Option(`${s.siteCode} - ${s.siteName}`, String(s.siteId)))
+                );
+                shiftSelect.value = allowedSites.some(s => String(s.siteId) === String(shc)) ? shc : '';
+            }
+            if (deviceSiteSelect) {
+                const dc = deviceSiteSelect.value;
+                deviceSiteSelect.replaceChildren(
+                    new Option('Semua Cabang (Site)', ''),
+                    ...allowedSites.map(s => new Option(`${s.siteCode} - ${s.siteName}`, String(s.siteId)))
+                );
+                deviceSiteSelect.value = allowedSites.some(s => String(s.siteId) === String(dc)) ? dc : '';
+            }
         }
         const userSiteSelect = document.getElementById('userFilterSite');
         if (userSiteSelect) {
@@ -254,6 +274,23 @@ export async function loadSites() {
             userSiteSelect.value = usc;
         }
         refreshSpSiteFilterDropdown();
+    } catch (_) {}
+}
+
+export async function loadPaymentMethods() {
+    try {
+        const res = await fetch('/api/admin/payment-methods');
+        if (!res.ok) return;
+        state.allPaymentMethodsCache = await res.json();
+        const pmFilterEl = document.getElementById('devicePmFilter');
+        if (pmFilterEl) {
+            const cur = pmFilterEl.value;
+            pmFilterEl.replaceChildren(
+                new Option('Semua Payment Method', ''),
+                ...state.allPaymentMethodsCache.map(pm => new Option(`${pm.paymentmethodCode} - ${pm.paymentmethodName}`, String(pm.paymentmethodId)))
+            );
+            pmFilterEl.value = state.allPaymentMethodsCache.some(pm => String(pm.paymentmethodId) === String(cur)) ? cur : '';
+        }
     } catch (_) {}
 }
 
@@ -267,6 +304,22 @@ export async function loadSalesTerminals(siteId = '') {
         if (select) {
             select.innerHTML = '<option value="">Semua Terminal</option>' +
                 terminals.map(t => `<option value="${t.terminalId}">${t.terminalCode} - ${t.terminalName}</option>`).join('');
+        }
+    } catch (_) {}
+}
+
+export async function loadShiftTerminals(siteId = '') {
+    try {
+        const url = siteId ? `/api/admin/terminals?siteId=${encodeURIComponent(siteId)}` : '/api/admin/terminals';
+        const res = await fetch(url);
+        if (!res.ok) return;
+        const terminals = await res.json();
+        const select = document.getElementById('shiftTerminalFilter');
+        if (select) {
+            select.replaceChildren(
+                new Option('Semua Terminal', ''),
+                ...terminals.map(t => new Option(`${t.terminalCode} - ${t.terminalName}`, String(t.terminalId)))
+            );
         }
     } catch (_) {}
 }

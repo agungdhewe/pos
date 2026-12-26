@@ -135,13 +135,30 @@ CREATE TABLE device (
     is_active        BOOLEAN DEFAULT TRUE NOT NULL
 );
 
+CREATE TABLE binset (
+    binset_id   SMALLINT NOT NULL PRIMARY KEY,
+    binset_name VARCHAR(60) NOT NULL UNIQUE,
+    is_active   BOOLEAN DEFAULT TRUE NOT NULL
+);
+
+CREATE TABLE bin (
+    binset_id  SMALLINT NOT NULL REFERENCES binset(binset_id) ON DELETE CASCADE,
+    bin_number VARCHAR(8) NOT NULL,
+    PRIMARY KEY (binset_id, bin_number),
+    CONSTRAINT chk_bin_number_digits CHECK (bin_number SIMILAR TO '[0-9]{4,8}')
+);
+
+CREATE INDEX idx_bin_number ON bin(bin_number);
+
 CREATE TABLE customer (
     customer_id   BIGINT NOT NULL PRIMARY KEY,
     customer_code VARCHAR(30) NOT NULL UNIQUE,
     customer_name VARCHAR(100) NOT NULL,
+    gender        VARCHAR(1),
     phone         VARCHAR(30),
     email         VARCHAR(100),
-    is_active     BOOLEAN DEFAULT TRUE NOT NULL
+    is_active     BOOLEAN DEFAULT TRUE NOT NULL,
+    CONSTRAINT chk_customer_gender CHECK (gender IS NULL OR gender IN ('M', 'F'))
 );
 
 CREATE TABLE salesperson (

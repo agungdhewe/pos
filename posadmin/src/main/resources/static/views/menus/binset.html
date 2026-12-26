@@ -1,0 +1,158 @@
+<!-- Filter Bar BIN Set -->
+<template data-tpl="filter">
+    <div class="d-flex flex-wrap align-items-center gap-2 d-none" id="binsetFilterBar">
+        <input type="text" class="form-control form-control-sm" id="binsetSearch" placeholder="Cari nama binset atau kode BIN..." style="width: 250px;">
+        <select class="form-select form-select-sm" id="binsetActiveFilter" style="width: 140px;">
+            <option value="">Semua Status</option>
+            <option value="true">Aktif</option>
+            <option value="false">Nonaktif</option>
+        </select>
+        <button class="btn btn-primary btn-sm" id="binsetSearchBtn" type="button">Cari</button>
+        <button class="btn btn-outline-secondary btn-sm" id="binsetResetBtn" type="button">Reset</button>
+    </div>
+</template>
+
+<!-- Judul Kolom Grid (data-col = nama field pada endpoints.binset.cols di config.js) -->
+<template data-tpl="columns">
+    <th data-col="binsetId">ID</th>
+    <th data-col="binsetName">Nama BIN Set</th>
+    <th data-col="binsSummary">Daftar Kode BIN</th>
+    <th data-col="totalBins">Jumlah BIN</th>
+    <th data-col="isActive">Status</th>
+</template>
+
+<!-- Kolom Aksi Tabel -->
+<template data-tpl="actions">
+    <td class="text-nowrap">
+        <button class="btn btn-outline-info btn-sm me-1 view-binset-btn" data-idx="{{idx}}" title="Lihat Detail BIN Set">
+            <i class="bi bi-eye me-1"></i>View
+        </button>
+        {{#if editable}}
+        <button class="btn btn-outline-primary btn-sm me-1 edit-btn" data-idx="{{idx}}">Edit</button>
+        <button class="btn btn-outline-danger btn-sm del-btn" data-id="{{idVal}}" data-idx="{{idx}}">Hapus</button>
+        {{/if}}
+    </td>
+</template>
+
+<!-- Detail BIN Set Modal -->
+<template data-tpl="detail">
+    <div class="bg-body-tertiary rounded-3 p-3 mb-4">
+        <div class="row g-3 small">
+            <div class="col-6 col-md-2">
+                <div class="text-body-secondary">BIN Set ID</div>
+                <div class="fw-semibold">#{{binsetId}}</div>
+            </div>
+            <div class="col-12 col-md-6">
+                <div class="text-body-secondary">Nama Kelompok BIN (BIN Set)</div>
+                <div class="fw-semibold">{{binsetName}}</div>
+            </div>
+            <div class="col-6 col-md-2">
+                <div class="text-body-secondary">Total Kode BIN</div>
+                <div class="fw-semibold">{{totalBinsText}} BIN</div>
+            </div>
+            <div class="col-6 col-md-2">
+                <div class="text-body-secondary">Status</div>
+                <div class="mt-1">{{{statusBadge}}}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="fw-semibold mb-0">Daftar Kode BIN (Awalan 4–8 Digit Kartu)</h6>
+        <span class="badge text-bg-info">{{totalBinsText}} BIN</span>
+    </div>
+    <div class="table-responsive" style="max-height: 280px; overflow-y: auto;">
+        <table class="table table-sm table-bordered align-middle mb-0">
+            <thead>
+                <tr>
+                    <th style="width: 60px;">No</th>
+                    <th>Kode BIN</th>
+                    <th>Panjang Awalan</th>
+                </tr>
+            </thead>
+            <tbody>{{{binRowsHtml}}}</tbody>
+        </table>
+    </div>
+</template>
+
+<template data-tpl="detail-bin-row">
+    <tr>
+        <td class="text-body-secondary">{{seq}}</td>
+        <td><code class="fs-6 fw-semibold">{{binNumber}}</code></td>
+        <td class="small text-body-secondary">{{digitLen}} digit</td>
+    </tr>
+</template>
+
+<template data-tpl="detail-bin-empty">
+    <tr>
+        <td colspan="3" class="text-center text-muted py-3">Belum ada kode BIN pada kelompok ini.</td>
+    </tr>
+</template>
+
+<!-- Form Tambah / Edit BIN Set -->
+<template data-tpl="form">
+    <div class="row g-2 mb-3">
+        <div class="col-md-3">
+            <label class="form-label small">BIN Set ID</label>
+            {{#if isEdit}}
+            <input type="text" class="form-control form-control-sm bg-body-secondary" value="#{{binsetId}}" readonly tabindex="-1">
+            <input type="hidden" name="binsetId" value="{{binsetId}}">
+            {{else}}
+            <input type="text" class="form-control form-control-sm bg-body-secondary text-body-secondary" value="Otomatis" disabled tabindex="-1">
+            {{/if}}
+        </div>
+        <div class="col-md-9">
+            <label class="form-label small">Nama BIN Set <span class="text-body-secondary">(Maks. 60 karakter, unik)</span></label>
+            <input type="text" class="form-control form-control-sm" name="binsetName" maxlength="60" placeholder="Mis. BCA Credit Card (Visa &amp; Mastercard)" required>
+        </div>
+    </div>
+
+    <div class="p-3 rounded-3 border bg-body-tertiary mb-3">
+        <label class="form-label small fw-semibold mb-1">Tambah Kode BIN Kartu Kredit / Debit (4–8 Digit Angka)</label>
+        <div class="input-group input-group-sm mb-2">
+            <input type="text" class="form-control font-monospace" id="crudBinInput" placeholder="Ketik 4–8 digit BIN (bisa beberapa dipisah koma/spasi, mis: 455633, 542168)">
+            <button type="button" class="btn btn-success" id="crudAddBinBtn">
+                <i class="bi bi-plus-lg me-1"></i>Tambah BIN
+            </button>
+        </div>
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="small text-body-secondary">Daftar Kode BIN Terpilih: <strong class="text-body" id="crudBinCountBadge">0</strong> BIN</span>
+            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" id="crudClearBinsBtn">Kosongkan</button>
+        </div>
+        <div class="table-responsive bg-body rounded-2 border" style="max-height: 220px; overflow-y: auto;">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th style="width: 50px;">No</th>
+                        <th>Kode BIN</th>
+                        <th>Panjang</th>
+                        <th class="text-end" style="width: 90px;">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="crudBinRowsBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="form-check pt-2 border-top">
+        <input class="form-check-input" type="checkbox" name="isActive" id="crudActive" checked>
+        <label class="form-check-label small" for="crudActive">BIN Set Aktif</label>
+    </div>
+</template>
+
+<template data-tpl="form-bin-row">
+    <tr>
+        <td class="text-body-secondary small">{{seq}}</td>
+        <td><code class="fw-semibold">{{binNumber}}</code></td>
+        <td class="small text-body-secondary">{{digitLen}} digit</td>
+        <td class="text-end">
+            <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 del-form-bin-btn" data-idx="{{idx}}">Hapus</button>
+        </td>
+    </tr>
+</template>
+
+<template data-tpl="form-bin-empty">
+    <tr>
+        <td colspan="4" class="text-center text-muted small py-3">Belum ada kode BIN ditambahkan. Ketik 4–8 digit angka di atas lalu klik Tambah BIN.</td>
+    </tr>
+</template>
