@@ -59,7 +59,8 @@ export async function loadMenuTemplateFile(menuName) {
     templateStore.set(menuName, map);
 
     try {
-        const res = await fetch(`/views/menus/${encodeURIComponent(menuName)}.html`, {
+        const safePath = String(menuName).split('/').map(encodeURIComponent).join('/');
+        const res = await fetch(`/views/menus/${safePath}.html`, {
             credentials: 'same-origin'
         });
         if (!res.ok || (res.redirected && res.url.includes('/login'))) {
@@ -87,6 +88,27 @@ export function getRawTemplate(menuName, tplName) {
 }
 
 const columnLabelCache = new Map();
+const columnClassCache = new Map();
+
+function parseColumnsTemplate(menuName) {
+    if (columnLabelCache.has(menuName) && columnClassCache.has(menuName)) return;
+    const labelMap = new Map();
+    const classMap = new Map();
+    const raw = getRawTemplate(menuName, 'columns');
+    if (raw) {
+        const tpl = document.createElement('template');
+        tpl.innerHTML = `<table><thead><tr>${raw}</tr></thead></table>`;
+        tpl.content.querySelectorAll('[data-col]').forEach(el => {
+            const key = el.getAttribute('data-col');
+            if (!key) return;
+            labelMap.set(key, el.innerHTML.trim());
+            const cls = el.getAttribute('class')?.trim() || '';
+            if (cls) classMap.set(key, cls);
+        });
+    }
+    columnLabelCache.set(menuName, labelMap);
+    columnClassCache.set(menuName, classMap);
+}
 
 /**
  * Membaca judul kolom grid dari template view `<template data-tpl="columns">`
@@ -94,19 +116,17 @@ const columnLabelCache = new Map();
  * Mengembalikan Map: namaField -> innerHTML judul kolom.
  */
 export function getColumnLabels(menuName) {
-    if (columnLabelCache.has(menuName)) return columnLabelCache.get(menuName);
-    const map = new Map();
-    const raw = getRawTemplate(menuName, 'columns');
-    if (raw) {
-        const tpl = document.createElement('template');
-        tpl.innerHTML = `<table><thead><tr>${raw}</tr></thead></table>`;
-        tpl.content.querySelectorAll('[data-col]').forEach(el => {
-            const key = el.getAttribute('data-col');
-            if (key) map.set(key, el.innerHTML.trim());
-        });
-    }
-    columnLabelCache.set(menuName, map);
-    return map;
+    parseColumnsTemplate(menuName);
+    return columnLabelCache.get(menuName);
+}
+
+/**
+ * Membaca class CSS kolom grid (mis. `text-center`, `text-end`) dari `<th data-col="..." class="...">`.
+ * Mengembalikan Map: namaField -> className.
+ */
+export function getColumnClasses(menuName) {
+    parseColumnsTemplate(menuName);
+    return columnClassCache.get(menuName);
 }
 
 export function mountMenuShellTemplates(menuNames) {

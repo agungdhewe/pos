@@ -2,7 +2,7 @@ import { EDITABLE_TABS, FILTER_BAR_IDS, PAGINATED_LABELS, endpoints } from './co
 import { formatCell } from './format.js';
 import { getMenuHandler } from './registry.js';
 import { state } from './state.js';
-import { getColumnLabels, hasTemplate, renderTemplate } from './template.js';
+import { getColumnClasses, getColumnLabels, hasTemplate, renderTemplate } from './template.js';
 import { buildPaginationFooterHtml } from './ui.js';
 
 export function canEditTab(tab) {
@@ -93,10 +93,13 @@ export async function loadTab(tab) {
         const showActions = editable || hasCustomActions;
         const colWidths = handler.colWidths || {};
         const colLabels = getColumnLabels(tab);
+        const colClasses = getColumnClasses(tab);
+        const getColClass = c => colClasses.get(c) ?? (c === 'sellprice' ? 'text-end' : '');
         const headers = cfg.cols.map(c => {
             const w = colWidths[c] ? ` style="width:${colWidths[c]};"` : '';
             const label = colLabels.get(c) ?? c;
-            return `<th class="${c === 'sellprice' ? 'text-end' : ''}"${w}>${label}</th>`;
+            const cls = getColClass(c);
+            return `<th${cls ? ` class="${cls}"` : ''}${w}>${label}</th>`;
         }).join('') + (showActions ? '<th>Aksi</th>' : '');
 
         const idField = handler.idField;
@@ -114,7 +117,10 @@ export async function loadTab(tab) {
                    </td>`;
             }
             const trClass = handler.rowClass ? handler.rowClass(r) : '';
-            return `<tr${trClass ? ` class="${trClass}"` : ''}>${cfg.cols.map(c => `<td class="${c === 'sellprice' ? 'text-end' : ''}">${formatCell(c, r[c], r)}</td>`).join('')}${actions}</tr>`;
+            return `<tr${trClass ? ` class="${trClass}"` : ''}>${cfg.cols.map(c => {
+                const cls = getColClass(c);
+                return `<td${cls ? ` class="${cls}"` : ''}>${formatCell(c, r[c], r)}</td>`;
+            }).join('')}${actions}</tr>`;
         }).join('');
 
         const paginationHtml = (pageMeta && PAGINATED_LABELS[tab])

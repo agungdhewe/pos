@@ -329,6 +329,15 @@ export async function loadMe() {
         const res = await fetch('/api/admin/me');
         if (res.ok) {
             const me = await res.json();
+            const pendingRemember = sessionStorage.getItem('posadmin_pending_remember');
+            if (pendingRemember !== null) {
+                sessionStorage.removeItem('posadmin_pending_remember');
+                if (pendingRemember === '1' && me.username) {
+                    localStorage.setItem('posadmin_remembered_user', me.username);
+                } else {
+                    localStorage.removeItem('posadmin_remembered_user');
+                }
+            }
             state.isAdmin = Array.isArray(me.roles) && me.roles.includes('ROLE_ADMIN');
             state.allowedSiteIds = Array.isArray(me.allowedSiteIds) ? me.allowedSiteIds : [];
             state.allowedUnitIds = Array.isArray(me.allowedUnitIds) ? me.allowedUnitIds : [];

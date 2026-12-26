@@ -47,6 +47,40 @@ body.app-shell > footer {
     background-color: var(--bs-body-bg);
 }
 
+/* Dashboard Welcome Banner — Cool & Netral untuk Light dan Dark Mode */
+.dashboard-welcome-banner {
+    background: linear-gradient(135deg, #f0f6ff 0%, #e9f2fb 55%, #eef7f6 100%);
+    border: 1px solid #cfe0f5;
+    color: #16324f;
+}
+
+.dashboard-welcome-banner .dashboard-welcome-sub {
+    color: #46617d;
+}
+
+.dashboard-welcome-banner .dashboard-role-badge {
+    background-color: rgba(25, 76, 130, 0.1);
+    color: #184a7e;
+    border: 1px solid rgba(25, 76, 130, 0.22);
+    font-weight: 600;
+}
+
+[data-bs-theme="dark"] .dashboard-welcome-banner {
+    background: linear-gradient(135deg, #162233 0%, #19293d 55%, #162c31 100%);
+    border-color: #2a405c;
+    color: #e2edf8;
+}
+
+[data-bs-theme="dark"] .dashboard-welcome-banner .dashboard-welcome-sub {
+    color: #9cb4cd;
+}
+
+[data-bs-theme="dark"] .dashboard-welcome-banner .dashboard-role-badge {
+    background-color: rgba(110, 168, 254, 0.14);
+    color: #9ec5fe;
+    border-color: rgba(110, 168, 254, 0.28);
+}
+
 @media (max-width: 1199.98px) {
     .app-sidebar-col {
         width: 0 !important;

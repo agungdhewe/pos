@@ -1,0 +1,147 @@
+<!-- View Dashboard Khusus Role: PARTNER (Portal Konsinyasi) -->
+<template data-tpl="view">
+    <div class="p-3 p-lg-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-3 mb-4 rounded-3 dashboard-welcome-banner">
+            <div>
+                <div class="fw-bold"><i class="bi bi-briefcase-fill me-2"></i>Portal Partner Konsinyasi — {{partnerTitle}}</div>
+                <div class="small dashboard-welcome-sub">Selamat datang, <strong>{{fullName}}</strong>. Seluruh metrik di bawah ini khusus menampilkan performa item konsinyasi, brand, promo, dan SPG milik perusahaan Anda.</div>
+            </div>
+            <span class="badge dashboard-role-badge">ROLE: PARTNER</span>
+        </div>
+
+        <!-- 4 KPI Khusus Partner Konsinyasi -->
+        <div class="row g-3 mb-4">
+            <div class="col-sm-6 col-xl-3">
+                <div class="card border-0 shadow-sm h-100 bg-body-tertiary">
+                    <div class="card-body d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="text-body-secondary small fw-medium">Penjualan Konsinyasi Hari Ini</div>
+                            <div class="fs-4 fw-bold my-1 text-success">Rp {{partnerTodayAmount}}</div>
+                            <div class="small text-body-secondary">{{partnerTodayTxCount}} Struk • {{partnerTodayQty}} Pcs Terjual</div>
+                        </div>
+                        <div class="rounded-3 p-3 bg-success-subtle text-success fs-4"><i class="bi bi-cash-coin"></i></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <div class="card border-0 shadow-sm h-100 bg-body-tertiary">
+                    <div class="card-body d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="text-body-secondary small fw-medium">Penjualan Konsinyasi Bulan Ini</div>
+                            <div class="fs-4 fw-bold my-1 text-primary">Rp {{partnerMonthAmount}}</div>
+                            <div class="small text-body-secondary">{{partnerMonthTxCount}} Struk • {{partnerMonthQty}} Pcs (MTD)</div>
+                        </div>
+                        <div class="rounded-3 p-3 bg-primary-subtle text-primary fs-4"><i class="bi bi-graph-up"></i></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <div class="card border-0 shadow-sm h-100 bg-body-tertiary">
+                    <div class="card-body d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="text-body-secondary small fw-medium">Katalog Brand &amp; SKU Aktif</div>
+                            <div class="fs-5 fw-bold my-1">{{partnerBrandsCount}} Brand • {{partnerActiveSkusCount}} SKU</div>
+                            {{#if canOpenSku}}
+                            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none dash-nav" data-tab="sku">
+                                Kelola Master SKU <i class="bi bi-arrow-right"></i>
+                            </button>
+                            {{/if}}
+                        </div>
+                        <div class="rounded-3 p-3 bg-warning-subtle text-warning-emphasis fs-4"><i class="bi bi-box-seam"></i></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <div class="card border-0 shadow-sm h-100 bg-body-tertiary">
+                    <div class="card-body d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="text-body-secondary small fw-medium">Promo Running &amp; SPG</div>
+                            <div class="fs-5 fw-bold my-1">{{partnerRunningPromosCount}} Promo • {{partnerSalespersonsCount}} SPG</div>
+                            {{#if canOpenPromo}}
+                            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none dash-nav" data-tab="promo">
+                                Kelola Promo Partner <i class="bi bi-arrow-right"></i>
+                            </button>
+                            {{/if}}
+                        </div>
+                        <div class="rounded-3 p-3 bg-danger-subtle text-danger fs-4"><i class="bi bi-tags"></i></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2 Tabel Performa Konsinyasi Partner -->
+        <div class="row g-3">
+            <div class="col-lg-7">
+                <div class="card border shadow-sm h-100">
+                    <div class="card-header bg-body d-flex justify-content-between align-items-center py-2">
+                        <span class="fw-semibold small"><i class="bi bi-star-fill text-warning me-1"></i>Top SKU Konsinyasi Terlaris Bulan Ini</span>
+                        {{#if canOpenSku}}
+                        <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 dash-nav" data-tab="sku">Katalog SKU</button>
+                        {{/if}}
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Kode SKU</th>
+                                    <th>Nama Produk</th>
+                                    <th class="text-end">Qty Terjual</th>
+                                    <th class="text-end">Total Penjualan</th>
+                                </tr>
+                            </thead>
+                            <tbody>{{{topSkuRowsHtml}}}</tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="card border shadow-sm h-100">
+                    <div class="card-header bg-body d-flex justify-content-between align-items-center py-2">
+                        <span class="fw-semibold small"><i class="bi bi-shop me-1"></i>Penjualan Konsinyasi per Cabang (MTD)</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Cabang (Site)</th>
+                                    <th class="text-end">Struk</th>
+                                    <th class="text-end">Subtotal</th>
+                                </tr>
+                            </thead>
+                            <tbody>{{{siteSalesRowsHtml}}}</tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</template>
+
+<template data-tpl="sku-row">
+    <tr>
+        <td><code>{{skuCode}}</code></td>
+        <td class="fw-medium">{{skuName}}</td>
+        <td class="text-end">{{totalQtyText}}</td>
+        <td class="text-end fw-semibold text-success">Rp {{totalSubtotalText}}</td>
+    </tr>
+</template>
+
+<template data-tpl="sku-empty">
+    <tr>
+        <td colspan="4" class="text-center text-muted py-3">Belum ada transaksi item konsinyasi pada bulan ini.</td>
+    </tr>
+</template>
+
+<template data-tpl="site-row">
+    <tr>
+        <td><code>{{siteCode}}</code> <span class="small text-body-secondary">— {{siteName}}</span></td>
+        <td class="text-end">{{txCountText}}</td>
+        <td class="text-end fw-semibold">Rp {{salesAmountText}}</td>
+    </tr>
+</template>
+
+<template data-tpl="site-empty">
+    <tr>
+        <td colspan="3" class="text-center text-muted py-3">Belum ada penjualan per cabang pada bulan ini.</td>
+    </tr>
+</template>

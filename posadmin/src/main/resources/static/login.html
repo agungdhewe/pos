@@ -22,14 +22,18 @@
                 Anda telah berhasil logout.
             </div>
 
-            <form method="post" action="/login">
+            <form method="post" action="/login" id="loginForm">
                 <div class="mb-3">
                     <label for="username" class="form-label">Username</label>
-                    <input type="text" class="form-control" id="username" name="username" required autofocus>
+                    <input type="text" class="form-control" id="username" name="username" autocomplete="username" required>
                 </div>
-                <div class="mb-4">
+                <div class="mb-3">
                     <label for="password" class="form-label">Password</label>
-                    <input type="password" class="form-control" id="password" name="password" required>
+                    <input type="password" class="form-control" id="password" name="password" autocomplete="current-password" required>
+                </div>
+                <div class="form-check mb-4">
+                    <input class="form-check-input" type="checkbox" id="rememberMe">
+                    <label class="form-check-label small user-select-none" for="rememberMe">Remember me</label>
                 </div>
                 <button type="submit" class="btn btn-primary w-100">Masuk</button>
             </form>
@@ -37,9 +41,33 @@
     </div>
 
     <script>
+        const REMEMBER_USER_KEY = 'posadmin_remembered_user';
+        const PENDING_REMEMBER_KEY = 'posadmin_pending_remember';
+
         const params = new URLSearchParams(window.location.search);
         if (params.has('error')) document.getElementById('errorAlert').classList.remove('d-none');
         if (params.has('logout')) document.getElementById('logoutAlert').classList.remove('d-none');
+
+        // Bersihkan status percobaan login sebelumnya yang belum berhasil
+        sessionStorage.removeItem(PENDING_REMEMBER_KEY);
+
+        const usernameInput = document.getElementById('username');
+        const passwordInput = document.getElementById('password');
+        const rememberCheckbox = document.getElementById('rememberMe');
+        const rememberedUser = localStorage.getItem(REMEMBER_USER_KEY);
+
+        if (rememberedUser) {
+            usernameInput.value = rememberedUser;
+            rememberCheckbox.checked = true;
+            passwordInput.focus();
+        } else {
+            rememberCheckbox.checked = false;
+            usernameInput.focus();
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', () => {
+            sessionStorage.setItem(PENDING_REMEMBER_KEY, rememberCheckbox.checked ? '1' : '0');
+        });
 
         function applyTheme(theme) {
             document.documentElement.setAttribute('data-bs-theme', theme);

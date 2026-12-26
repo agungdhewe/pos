@@ -57,7 +57,7 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/login.html", "/styles.css", "/favicon.ico").permitAll()
-                        .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "SUPERVISOR", "PARTNER", "MANAGER")
+                        .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "SUPERVISOR", "PARTNER", "MANAGER", "CASHIER")
                         .anyRequest().authenticated()
                 )
                 .formLogin(form -> form
