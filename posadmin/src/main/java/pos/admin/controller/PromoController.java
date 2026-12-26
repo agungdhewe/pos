@@ -514,7 +514,7 @@ public class PromoController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'PARTNER')")
     @Transactional
     public ResponseEntity<?> save(@RequestBody PromoSaveRequest req) {
         Objects.requireNonNull(req);
@@ -648,7 +648,7 @@ public class PromoController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'PARTNER')")
     public ResponseEntity<String> delete(@PathVariable Long id) {
         try {
             promoRepository.deleteById(Objects.requireNonNull(id));
@@ -670,7 +670,7 @@ public class PromoController {
 
     @PostMapping("/{id}/items")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'PARTNER')")
     @Transactional
     public PromoItemDto addItem(@PathVariable Long id, @RequestBody PromoItemRequest req) {
         PromoEntity promo = promoRepository.findById(Objects.requireNonNull(id))
@@ -804,7 +804,7 @@ public class PromoController {
 
     @DeleteMapping("/{id}/items/{itemId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'PARTNER')")
     @Transactional
     public void deleteItem(@PathVariable Long id, @PathVariable Long itemId) {
         int deleted = jdbcTemplate.update(
@@ -818,7 +818,7 @@ public class PromoController {
     }
 
     @PutMapping("/{id}/sites")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'PARTNER')")
     @Transactional
     public List<Integer> updateSites(@PathVariable Long id, @RequestBody PromoSitesRequest req) {
         PromoEntity promo = promoRepository.findById(Objects.requireNonNull(id))
@@ -866,7 +866,7 @@ public class PromoController {
 
     @PostMapping("/{id}/tiers")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'PARTNER')")
     @Transactional
     public PromoTierDto addTier(@PathVariable Long id, @RequestBody PromoTierRequest req) {
         ensurePromoExists(id);
@@ -908,7 +908,7 @@ public class PromoController {
 
     @DeleteMapping("/{id}/tiers/{tierId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'PARTNER')")
     @Transactional
     public void deleteTier(@PathVariable Long id, @PathVariable Long tierId) {
         int deleted = jdbcTemplate.update(

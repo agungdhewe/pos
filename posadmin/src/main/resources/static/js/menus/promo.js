@@ -274,7 +274,12 @@ registerMenu('promo', {
         const brandScrollListEl = document.getElementById('promoBrandScrollList');
         const brandSummaryEl = document.getElementById('promoSelectedBrandsSummary');
 
-        populatePartnerSelectEl(pSel, p?.partnerId, 'Semua (Tanpa Batasan Partner)');
+        const isPartnerUser = state.userRoleCode === 'PARTNER' && state.userPartnerId != null;
+        populatePartnerSelectEl(pSel, isPartnerUser ? String(state.userPartnerId) : p?.partnerId, 'Semua (Tanpa Batasan Partner)');
+        if (isPartnerUser && pSel) {
+            pSel.value = String(state.userPartnerId);
+            pSel.disabled = true;
+        }
 
         if (p) {
             fillForm(body, {
@@ -1024,7 +1029,9 @@ registerMenu('promo', {
 
         payload.promoId = payload.promoId ? Number(payload.promoId) : null;
         payload.unitId = payload.unitId ? Number(payload.unitId) : null;
-        payload.partnerId = payload.partnerId ? Number(payload.partnerId) : null;
+        payload.partnerId = (state.userRoleCode === 'PARTNER' && state.userPartnerId != null)
+            ? Number(state.userPartnerId)
+            : (payload.partnerId ? Number(payload.partnerId) : null);
         payload.brandIds = Array.from(activeFormState.selectedBrandIds);
 
         payload.startAt = `${startDate}T00:00:00`;

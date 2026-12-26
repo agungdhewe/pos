@@ -5,7 +5,16 @@ export function refreshSkuBrandFilterDropdown() {
     const select = document.getElementById('brandFilter');
     if (!select) return;
     const unitVal = document.getElementById('skuUnitFilter')?.value || '';
-    const filtered = state.allBrandsCache.filter(b => !unitVal || String(b.unitId) === String(unitVal));
+    const partnerVal = document.getElementById('skuPartnerFilter')?.value || '';
+    const allowedUnitSet = Array.isArray(state.allowedUnitIds) && state.allowedUnitIds.length > 0
+        ? new Set(state.allowedUnitIds.map(Number))
+        : null;
+    const effectivePartnerVal = partnerVal
+        || (state.userRoleCode === 'PARTNER' && state.userPartnerId != null ? String(state.userPartnerId) : '');
+    const filtered = state.allBrandsCache.filter(b =>
+        (!unitVal ? (!allowedUnitSet || allowedUnitSet.has(Number(b.unitId))) : String(b.unitId) === String(unitVal))
+        && (!effectivePartnerVal || String(b.partnerId) === String(effectivePartnerVal))
+    );
     const current = filtered.some(b => String(b.brandId) === String(select.value)) ? select.value : '';
     populateBrandSelectEl(select, current, 'Semua Brand', {
         brandsList: filtered,
@@ -91,7 +100,7 @@ export async function loadUnits() {
         state.allUnitsCache = await res.json();
         const opts = '<option value="">Semua Unit</option>' +
             state.allUnitsCache.map(u => `<option value="${u.unitId}">${u.unitCode} - ${u.unitName}</option>`).join('');
-        ['skuUnitFilter', 'siteUnitFilter'].forEach(id => {
+        ['siteUnitFilter'].forEach(id => {
             const el = document.getElementById(id);
             if (el) {
                 const cur = el.value;
@@ -107,7 +116,7 @@ export async function loadUnits() {
             : state.allUnitsCache;
         const allowedUnitOpts = '<option value="">Semua Unit</option>' +
             allowedUnits.map(u => `<option value="${u.unitId}">${u.unitCode} - ${u.unitName}</option>`).join('');
-        ['brandFilterUnit', 'promoUnitFilter', 'spUnitFilter'].forEach(id => {
+        ['brandFilterUnit', 'promoUnitFilter', 'spUnitFilter', 'skuUnitFilter'].forEach(id => {
             const el = document.getElementById(id);
             if (el) {
                 const cur = el.value;
@@ -115,6 +124,7 @@ export async function loadUnits() {
                 el.value = allowedUnits.some(u => String(u.unitId) === String(cur)) ? cur : '';
             }
         });
+        refreshSkuBrandFilterDropdown();
         refreshPromoBrandFilterDropdown();
         refreshSpSiteFilterDropdown();
     } catch (_) {}
@@ -130,7 +140,7 @@ export async function loadPartners() {
         ['brandFilterPartner', 'skuPartnerFilter', 'promoPartnerFilter', 'spPartnerFilter', 'userFilterPartner'].forEach(id => {
             const el = document.getElementById(id);
             if (el) {
-                if ((id === 'brandFilterPartner' || id === 'promoPartnerFilter' || id === 'spPartnerFilter') && isPartnerLocked) {
+                if ((id === 'brandFilterPartner' || id === 'promoPartnerFilter' || id === 'spPartnerFilter' || id === 'skuPartnerFilter') && isPartnerLocked) {
                     el.disabled = true;
                     populatePartnerSelectEl(el, String(state.userPartnerId), 'Semua Partner', { isFilterBar: true });
                 } else {
@@ -139,7 +149,13 @@ export async function loadPartners() {
                 }
             }
         });
+        refreshSkuBrandFilterDropdown();
         refreshPromoBrandFilterDropdown();
+        const skuConsEl = document.getElementById('skuConsignmentFilter');
+        if (skuConsEl && isPartnerLocked) {
+            skuConsEl.value = 'true';
+            skuConsEl.disabled = true;
+        }
     } catch (_) {}
 }
 

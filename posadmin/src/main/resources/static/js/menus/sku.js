@@ -18,21 +18,18 @@ export async function showSkuDetail(sku) {
         if (res.ok) barcodes = await res.json();
     } catch (_) {}
 
-    const colSpan = state.isAdmin ? 5 : 4;
     const barcodeRowsHtml = renderList(
         'sku',
         'barcode-row',
         barcodes,
         b => ({
-            barcodeId: b.barcodeId,
             barcode: b.barcode,
             isPrimary: Boolean(b.isPrimary),
             isActive: Boolean(b.isActive),
-            syncVersion: b.syncVersion,
-            isAdmin: state.isAdmin
+            syncVersion: b.syncVersion
         }),
         'barcode-empty',
-        { colSpan }
+        { colSpan: 4 }
     );
 
     body.innerHTML = renderTemplate('sku', 'detail', {
@@ -51,45 +48,8 @@ export async function showSkuDetail(sku) {
         discvalue: sku.discvalue ?? 0,
         taxableText: sku.isTaxable ? 'Taxable' : 'Non-Tax',
         isDisabled: Boolean(sku.skuIsdisabled),
-        isAdmin: state.isAdmin,
         barcodeRowsHtml
     });
-
-    if (state.isAdmin) {
-        document.getElementById('addSkuBarcodeForm').addEventListener('submit', async ev => {
-            ev.preventDefault();
-            const bc = document.getElementById('newSkuBarcodeVal').value.trim();
-            const isPrimary = document.getElementById('newSkuBarcodePrimary').checked;
-            const res = await fetch(`/api/admin/skus/${sku.skuId}/barcodes`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ barcode: bc, isPrimary })
-            });
-            if (!res.ok) {
-                showNotice(`Gagal menambah barcode: ${await res.text()}`, 'danger');
-                return;
-            }
-            showNotice('Barcode berhasil ditambahkan.', 'success');
-            showSkuDetail(sku);
-        });
-        body.querySelectorAll('.del-sku-bc-btn').forEach(btn => {
-            btn.addEventListener('click', async () => {
-                const confirmed = await showConfirmDialog({
-                    title: 'Konfirmasi Hapus Barcode',
-                    message: 'Apakah Anda yakin ingin menghapus barcode berikut dari SKU ini?',
-                    itemLabel: `Barcode: ${btn.dataset.bcCode || btn.dataset.bcId} (SKU: ${sku.skuCode || sku.skuId})`
-                });
-                if (!confirmed) return;
-                const res = await fetch(`/api/admin/skus/${sku.skuId}/barcodes/${btn.dataset.bcId}`, { method: 'DELETE' });
-                if (!res.ok) {
-                    showNotice(`Gagal menghapus barcode: HTTP ${res.status}`, 'danger');
-                    return;
-                }
-                showNotice('Barcode berhasil dihapus.', 'success');
-                showSkuDetail(sku);
-            });
-        });
-    }
 }
 
 registerMenu('sku', {
@@ -127,10 +87,29 @@ registerMenu('sku', {
         const uSel = document.getElementById('crudSkuUnitSelect');
         const bSel = document.getElementById('crudSkuBrandSelect');
         const consChk = document.getElementById('crudSkuIsConsignment');
+        const isPartnerUser = state.userRoleCode === 'PARTNER' && state.userPartnerId != null;
         const partnerSel = document.getElementById('crudSkuPartnerSelect');
-        populatePartnerSelectEl(partnerSel, row?.partnerId ?? initialBrand?.partnerId, '-- Pilih Partner Pemilik SKU --');
+        populatePartnerSelectEl(
+            partnerSel,
+            isPartnerUser ? String(state.userPartnerId) : (row?.partnerId ?? initialBrand?.partnerId),
+            '-- Pilih Partner Pemilik SKU --'
+        );
+        if (isPartnerUser) {
+            consChk.checked = true;
+            consChk.disabled = true;
+            partnerSel.value = String(state.userPartnerId);
+            partnerSel.disabled = true;
+        }
 
         const syncConsignmentUi = () => {
+            if (isPartnerUser) {
+                consChk.checked = true;
+                consChk.disabled = true;
+                partnerSel.value = String(state.userPartnerId);
+                partnerSel.disabled = true;
+                partnerSel.required = true;
+                return;
+            }
             if (consChk.checked) {
                 partnerSel.disabled = false;
                 partnerSel.required = true;
@@ -143,7 +122,7 @@ registerMenu('sku', {
         consChk.addEventListener('change', syncConsignmentUi);
 
         const applyBrandConsignmentDefault = () => {
-            if (isEdit) return;
+            if (isEdit || isPartnerUser) return;
             const chosenBrand = state.allBrandsCache.find(b => String(b.brandId) === String(bSel.value));
             if (chosenBrand) {
                 consChk.checked = Boolean(chosenBrand.isConsignment);
@@ -205,13 +184,140 @@ registerMenu('sku', {
                 dvInp.disabled = false;
             }
         });
+
+        if (isEdit && row?.skuId) {
+            const bcValEl = document.getElementById('editSkuBarcodeVal');
+            const bcPrimaryEl = document.getElementById('editSkuBarcodePrimary');
+            const bcActiveEl = document.getElementById('editSkuBarcodeActive');
+            const bcSaveBtn = document.getElementById('saveSkuBarcodeBtn');
+            const bcCancelBtn = document.getElementById('cancelEditSkuBarcodeBtn');
+            const bcTbody = document.getElementById('editSkuBarcodeTbody');
+            let editingBarcodeId = null;
+            let currentBarcodes = [];
+
+            const resetBarcodeEditor = () => {
+                editingBarcodeId = null;
+                bcValEl.value = '';
+                bcPrimaryEl.checked = false;
+                bcActiveEl.checked = true;
+                bcSaveBtn.textContent = '+ Tambah Barcode';
+                bcSaveBtn.classList.remove('btn-primary');
+                bcSaveBtn.classList.add('btn-success');
+                bcCancelBtn.classList.add('d-none');
+            };
+
+            const loadAndRenderBarcodes = async () => {
+                currentBarcodes = [];
+                try {
+                    const res = await fetch(`/api/admin/skus/${row.skuId}/barcodes`);
+                    if (res.ok) currentBarcodes = await res.json();
+                } catch (_) {}
+
+                bcTbody.innerHTML = renderList(
+                    'sku',
+                    'edit-barcode-row',
+                    currentBarcodes,
+                    (b, idx) => ({
+                        idx,
+                        barcodeId: b.barcodeId,
+                        barcode: b.barcode,
+                        isPrimary: Boolean(b.isPrimary),
+                        isActive: Boolean(b.isActive),
+                        syncVersion: b.syncVersion
+                    }),
+                    'barcode-empty',
+                    { colSpan: 5 }
+                );
+
+                bcTbody.querySelectorAll('.edit-sku-bc-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const item = currentBarcodes[Number(btn.dataset.idx)];
+                        if (!item) return;
+                        editingBarcodeId = item.barcodeId;
+                        bcValEl.value = item.barcode || '';
+                        bcPrimaryEl.checked = Boolean(item.isPrimary);
+                        bcActiveEl.checked = Boolean(item.isActive);
+                        bcSaveBtn.textContent = 'Update';
+                        bcSaveBtn.classList.remove('btn-success');
+                        bcSaveBtn.classList.add('btn-primary');
+                        bcCancelBtn.classList.remove('d-none');
+                        bcValEl.focus();
+                    });
+                });
+
+                bcTbody.querySelectorAll('.del-sku-bc-btn').forEach(btn => {
+                    btn.addEventListener('click', async () => {
+                        const confirmed = await showConfirmDialog({
+                            title: 'Konfirmasi Hapus Barcode',
+                            message: 'Apakah Anda yakin ingin menghapus barcode berikut dari SKU ini?',
+                            itemLabel: `Barcode: ${btn.dataset.bcCode || btn.dataset.bcId} (SKU: ${row.skuCode || row.skuId})`
+                        });
+                        if (!confirmed) return;
+                        const res = await fetch(`/api/admin/skus/${row.skuId}/barcodes/${btn.dataset.bcId}`, { method: 'DELETE' });
+                        if (!res.ok) {
+                            showNotice(`Gagal menghapus barcode: HTTP ${res.status}`, 'danger');
+                            return;
+                        }
+                        if (String(editingBarcodeId) === String(btn.dataset.bcId)) {
+                            resetBarcodeEditor();
+                        }
+                        showNotice('Barcode berhasil dihapus.', 'success');
+                        await loadAndRenderBarcodes();
+                    });
+                });
+            };
+
+            const saveBarcode = async () => {
+                const bc = bcValEl.value.trim();
+                if (!bc) {
+                    showNotice('Masukkan kode barcode terlebih dahulu.', 'warning');
+                    bcValEl.focus();
+                    return;
+                }
+                const payload = {
+                    barcode: bc,
+                    isPrimary: bcPrimaryEl.checked,
+                    isActive: bcActiveEl.checked
+                };
+                const isUpdatingBc = editingBarcodeId != null;
+                const url = isUpdatingBc
+                    ? `/api/admin/skus/${row.skuId}/barcodes/${editingBarcodeId}`
+                    : `/api/admin/skus/${row.skuId}/barcodes`;
+                const res = await fetch(url, {
+                    method: isUpdatingBc ? 'PUT' : 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) {
+                    showNotice(`Gagal menyimpan barcode: ${await res.text()}`, 'danger');
+                    return;
+                }
+                showNotice(isUpdatingBc ? 'Barcode berhasil diperbarui.' : 'Barcode berhasil ditambahkan.', 'success');
+                resetBarcodeEditor();
+                await loadAndRenderBarcodes();
+            };
+
+            bcSaveBtn.addEventListener('click', saveBarcode);
+            bcCancelBtn.addEventListener('click', resetBarcodeEditor);
+            bcValEl.addEventListener('keydown', ev => {
+                if (ev.key === 'Enter') {
+                    ev.preventDefault();
+                    saveBarcode();
+                }
+            });
+
+            loadAndRenderBarcodes();
+        }
     },
     buildPayload(payload, formEl) {
         payload.skuId = payload.skuId ? Number(payload.skuId) : null;
         payload.brandId = Number(payload.brandId);
-        payload.isConsignment = Boolean(formEl.querySelector('[name="isConsignment"]')?.checked);
+        const isPartnerUser = state.userRoleCode === 'PARTNER' && state.userPartnerId != null;
+        payload.isConsignment = isPartnerUser ? true : Boolean(formEl.querySelector('[name="isConsignment"]')?.checked);
         const rawPartnerId = document.getElementById('crudSkuPartnerSelect')?.value || '';
-        payload.partnerId = payload.isConsignment && rawPartnerId ? Number(rawPartnerId) : null;
+        payload.partnerId = isPartnerUser
+            ? Number(state.userPartnerId)
+            : (payload.isConsignment && rawPartnerId ? Number(rawPartnerId) : null);
         if (payload.isConsignment && !payload.partnerId) {
             showNotice('Partner wajib dipilih apabila SKU berstatus Consignment.', 'warning');
             return false;
@@ -250,6 +356,7 @@ registerMenu('sku', {
             loadTab('sku');
         });
         document.getElementById('skuPartnerFilter').addEventListener('change', () => {
+            refreshSkuBrandFilterDropdown();
             resetTabPage('sku');
             loadTab('sku');
         });
@@ -262,10 +369,17 @@ registerMenu('sku', {
         document.getElementById('skuResetBtn').addEventListener('click', () => {
             document.getElementById('skuSearch').value = '';
             if (skuUnitFilterEl) skuUnitFilterEl.value = '';
+            const isPartnerUser = state.userRoleCode === 'PARTNER' && state.userPartnerId != null;
+            const partnerEl = document.getElementById('skuPartnerFilter');
+            if (partnerEl) {
+                partnerEl.value = isPartnerUser ? String(state.userPartnerId) : '';
+            }
             refreshSkuBrandFilterDropdown();
             document.getElementById('brandFilter').value = '';
-            document.getElementById('skuConsignmentFilter').value = '';
-            document.getElementById('skuPartnerFilter').value = '';
+            const consEl = document.getElementById('skuConsignmentFilter');
+            if (consEl) {
+                consEl.value = isPartnerUser ? 'true' : '';
+            }
             resetTabPage('sku');
             loadTab('sku');
         });

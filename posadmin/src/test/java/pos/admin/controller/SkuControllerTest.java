@@ -53,6 +53,16 @@ class SkuControllerTest {
                 .thenReturn(2128L);
         when(jdbcTemplate.query(anyString(), any(RowMapper.class), any(Object[].class)))
                 .thenReturn(List.of(row));
+        when(jdbcTemplate.query(
+                org.mockito.ArgumentMatchers.contains("SELECT partner_id FROM"),
+                any(RowMapper.class),
+                any(Object[].class)
+        )).thenReturn(List.of());
+        when(jdbcTemplate.query(
+                org.mockito.ArgumentMatchers.contains("FROM user_unit"),
+                any(RowMapper.class),
+                any(Object[].class)
+        )).thenReturn(List.of());
 
         mockMvc.perform(get("/api/admin/skus").param("page", "0").param("size", "25"))
                 .andExpect(status().isOk())

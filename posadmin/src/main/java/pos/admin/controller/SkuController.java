@@ -10,11 +10,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -113,6 +116,20 @@ public class SkuController {
             fromWhere.append(" AND s.partner_id = ?");
             filterParams.add(partnerId);
         }
+        UserSkuScope scope = resolveUserSkuScope();
+        if (scope.partnerId() != null) {
+            fromWhere.append(" AND s.partner_id = ?");
+            filterParams.add(scope.partnerId());
+        }
+        if (scope.allowedUnitIds() != null && !scope.allowedUnitIds().isEmpty()) {
+            fromWhere.append(" AND b.unit_id IN (");
+            for (int i = 0; i < scope.allowedUnitIds().size(); i++) {
+                if (i > 0) fromWhere.append(", ");
+                fromWhere.append("?");
+                filterParams.add(scope.allowedUnitIds().get(i));
+            }
+            fromWhere.append(")");
+        }
         if (q != null && !q.isBlank()) {
             String kw = "%" + q.trim() + "%";
             fromWhere.append("""
@@ -179,6 +196,33 @@ public class SkuController {
         return new SkuPageDto(rows, safePage, safeSize, totalElements, totalPages);
     }
 
+    private record UserSkuScope(Integer partnerId, List<Integer> allowedUnitIds) {}
+
+    private UserSkuScope resolveUserSkuScope() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || auth.getName() == null || auth.getName().isBlank()) {
+            return new UserSkuScope(null, List.of());
+        }
+        List<Integer> partnerRows = jdbcTemplate.query(
+                "SELECT partner_id FROM \"user\" WHERE LOWER(username) = LOWER(?)",
+                (rs, rowNum) -> rs.getObject("partner_id") != null ? rs.getInt("partner_id") : null,
+                auth.getName()
+        );
+        Integer partnerId = partnerRows.isEmpty() ? null : partnerRows.getFirst();
+        List<Integer> unitIds = jdbcTemplate.query(
+                """
+                SELECT uu.unit_id
+                FROM user_unit uu
+                JOIN "user" u ON u.user_id = uu.user_id
+                WHERE LOWER(u.username) = LOWER(?)
+                ORDER BY uu.unit_id ASC
+                """,
+                (rs, rowNum) -> rs.getInt("unit_id"),
+                auth.getName()
+        );
+        return new UserSkuScope(partnerId, unitIds);
+    }
+
     @GetMapping("/brands")
     public List<Integer> findBrands() {
         return skuRepository.findDistinctBrandIds();
@@ -190,7 +234,7 @@ public class SkuController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'PARTNER')")
     public ResponseEntity<?> save(@RequestBody SkuEntity sku) {
         Objects.requireNonNull(sku);
         if (sku.getSkuCode() == null || sku.getSkuCode().isBlank()
@@ -255,15 +299,20 @@ public class SkuController {
 
     @PostMapping("/{id}/barcodes")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'PARTNER')")
     @Transactional
     public ResponseEntity<?> addBarcode(@PathVariable Long id, @RequestBody BarcodeRequest req) {
         SkuEntity sku = skuRepository.findById(Objects.requireNonNull(id))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "SKU tidak ditemukan"));
+        UserSkuScope scope = resolveUserSkuScope();
+        if (scope.partnerId() != null && !Objects.equals(scope.partnerId(), sku.getPartnerId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Anda tidak memiliki akses ke SKU ini");
+        }
         if (req.barcode() == null || req.barcode().isBlank()) {
             return ResponseEntity.badRequest().body("Barcode wajib diisi.");
         }
         boolean isPrimary = Boolean.TRUE.equals(req.isPrimary());
+        boolean isActive = req.isActive() == null || Boolean.TRUE.equals(req.isActive());
         if (isPrimary) {
             jdbcTemplate.update("UPDATE sku_barcode SET is_primary = FALSE WHERE sku_id = ?", id);
         }
@@ -275,9 +324,50 @@ public class SkuController {
         try {
             jdbcTemplate.update("""
                     INSERT INTO sku_barcode (barcode_id, sku_id, brand_id, barcode, is_primary, sync_version, is_active)
-                    VALUES (?, ?, ?, ?, ?, ?, TRUE)
-                    """, barcodeId, id, sku.getBrandId(), req.barcode().trim(), isPrimary, syncVer);
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """, barcodeId, id, sku.getBrandId(), req.barcode().trim(), isPrimary, syncVer, isActive);
             return ResponseEntity.status(HttpStatus.CREATED).build();
+        } catch (DataIntegrityViolationException ex) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body("Barcode sudah terdaftar pada Brand yang sama.");
+        }
+    }
+
+    @PutMapping("/{id}/barcodes/{barcodeId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'PARTNER')")
+    @Transactional
+    public ResponseEntity<?> updateBarcode(
+            @PathVariable Long id,
+            @PathVariable Long barcodeId,
+            @RequestBody BarcodeRequest req
+    ) {
+        SkuEntity sku = skuRepository.findById(Objects.requireNonNull(id))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "SKU tidak ditemukan"));
+        UserSkuScope scope = resolveUserSkuScope();
+        if (scope.partnerId() != null && !Objects.equals(scope.partnerId(), sku.getPartnerId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Anda tidak memiliki akses ke SKU ini");
+        }
+        if (req.barcode() == null || req.barcode().isBlank()) {
+            return ResponseEntity.badRequest().body("Barcode wajib diisi.");
+        }
+        boolean isPrimary = Boolean.TRUE.equals(req.isPrimary());
+        boolean isActive = req.isActive() == null || Boolean.TRUE.equals(req.isActive());
+        if (isPrimary) {
+            jdbcTemplate.update("UPDATE sku_barcode SET is_primary = FALSE WHERE sku_id = ? AND barcode_id <> ?", id, barcodeId);
+        }
+        Long nextSync = jdbcTemplate.queryForObject("SELECT GREATEST(nextval('sku_sync_version_seq'), COALESCE((SELECT MAX(sync_version) + 1 FROM sku_barcode), 1))", Long.class);
+        long syncVer = nextSync != null ? nextSync : 1L;
+
+        try {
+            int updated = jdbcTemplate.update("""
+                    UPDATE sku_barcode
+                    SET barcode = ?, brand_id = ?, is_primary = ?, is_active = ?, sync_version = ?
+                    WHERE sku_id = ? AND barcode_id = ?
+                    """, req.barcode().trim(), sku.getBrandId(), isPrimary, isActive, syncVer, id, barcodeId);
+            if (updated == 0) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Barcode tidak ditemukan");
+            }
+            return ResponseEntity.ok().build();
         } catch (DataIntegrityViolationException ex) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body("Barcode sudah terdaftar pada Brand yang sama.");
@@ -286,8 +376,14 @@ public class SkuController {
 
     @DeleteMapping("/{id}/barcodes/{barcodeId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'PARTNER')")
     public void deleteBarcode(@PathVariable Long id, @PathVariable Long barcodeId) {
+        SkuEntity sku = skuRepository.findById(Objects.requireNonNull(id))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "SKU tidak ditemukan"));
+        UserSkuScope scope = resolveUserSkuScope();
+        if (scope.partnerId() != null && !Objects.equals(scope.partnerId(), sku.getPartnerId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Anda tidak memiliki akses ke SKU ini");
+        }
         int deleted = jdbcTemplate.update("DELETE FROM sku_barcode WHERE sku_id = ? AND barcode_id = ?", id, barcodeId);
         if (deleted == 0) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Barcode tidak ditemukan");
@@ -295,7 +391,7 @@ public class SkuController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'PARTNER')")
     @Transactional
     public ResponseEntity<String> delete(@PathVariable Long id) {
         Long txRef = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM sales_tx_item WHERE sku_id = ?", Long.class, id);
@@ -352,5 +448,5 @@ public class SkuController {
             int totalPages
     ) {}
 
-    public record BarcodeRequest(String barcode, Boolean isPrimary) {}
+    public record BarcodeRequest(String barcode, Boolean isPrimary, Boolean isActive) {}
 }

@@ -6,7 +6,9 @@ import { getColumnLabels, hasTemplate, renderTemplate } from './template.js';
 import { buildPaginationFooterHtml } from './ui.js';
 
 export function canEditTab(tab) {
-    return state.isAdmin && EDITABLE_TABS.includes(tab);
+    if (!EDITABLE_TABS.includes(tab)) return false;
+    if (state.isAdmin) return true;
+    return state.userRoleCode === 'PARTNER' && (tab === 'sku' || tab === 'promo');
 }
 
 let crudActionHandler = null;
