@@ -340,7 +340,8 @@ INSERT INTO role (role_id, role_code, role_name) VALUES
 (1, 'ADMIN', 'Administrator'),
 (2, 'SUPERVISOR', 'Supervisor'),
 (3, 'CASHIER', 'Kasir'),
-(4, 'PARTNER', 'Partner')
+(4, 'PARTNER', 'Partner'),
+(5, 'MANAGER', 'Manager')
 ON CONFLICT (role_id) DO UPDATE
 SET role_code = EXCLUDED.role_code,
     role_name = EXCLUDED.role_name;

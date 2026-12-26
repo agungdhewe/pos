@@ -106,7 +106,8 @@ registerMenu('user', {
                 { roleId: 1, roleCode: 'ADMIN', roleName: 'Administrator' },
                 { roleId: 2, roleCode: 'SUPERVISOR', roleName: 'Supervisor' },
                 { roleId: 3, roleCode: 'CASHIER', roleName: 'Kasir' },
-                { roleId: 4, roleCode: 'PARTNER', roleName: 'Partner' }
+                { roleId: 4, roleCode: 'PARTNER', roleName: 'Partner' },
+                { roleId: 5, roleCode: 'MANAGER', roleName: 'Manager' }
             ];
         body.innerHTML = renderTemplate('user', 'form', {
             isEdit,
@@ -209,7 +210,7 @@ registerMenu('user', {
                     return { unitId: uid, label: u ? u.unitCode : `Unit ${uid}` };
                 },
                 'chip-empty',
-                { message: 'Belum ada unit dipilih.' }
+                { message: 'Semua Unit (mengelola seluruh unit bisnis).' }
             );
 
             chipsEl.querySelectorAll('.remove-unit-chip').forEach(btn => {
@@ -292,7 +293,7 @@ registerMenu('user', {
                     return { siteId: sid, label: s ? s.siteCode : `Site ${sid}` };
                 },
                 'chip-empty',
-                { message: 'Belum ada cabang dipilih.' }
+                { message: 'Semua Site (mengelola seluruh cabang).' }
             );
 
             siteChipsEl.querySelectorAll('.remove-user-site-chip').forEach(btn => {
@@ -358,7 +359,7 @@ registerMenu('user', {
         payload.email = payload.email && payload.email.trim() ? payload.email.trim() : null;
         const roleCode = chosenRole
             ? String(chosenRole.roleCode || '').toUpperCase()
-            : (payload.roleId === 4 ? 'PARTNER' : (payload.roleId === 2 ? 'SUPERVISOR' : (payload.roleId === 3 ? 'CASHIER' : 'ADMIN')));
+            : (payload.roleId === 4 ? 'PARTNER' : (payload.roleId === 2 ? 'SUPERVISOR' : (payload.roleId === 3 ? 'CASHIER' : (payload.roleId === 5 ? 'MANAGER' : 'ADMIN'))));
         const isPosRole = roleCode === 'CASHIER' || roleCode === 'SUPERVISOR';
 
         if (!payload.passwordHash) delete payload.passwordHash;

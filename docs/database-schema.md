@@ -198,7 +198,7 @@ Menyimpan **snapshot** harga, diskon, dan status pajak saat transaksi terjadi ag
          );
          ```
 11. **`role`**
-    - `role_id` (`int2`, PK), `role_code` (`varchar(20)`, unique — `'ADMIN'`, `'SUPERVISOR'`, `'CASHIER'`, `'PARTNER'`), `role_name` (`varchar(50)`).
+    - `role_id` (`int2`, PK), `role_code` (`varchar(20)`, unique — `'ADMIN'`, `'SUPERVISOR'`, `'CASHIER'`, `'PARTNER'`, `'MANAGER'`), `role_name` (`varchar(50)`).
 12. **`user`, `user_unit`, & `user_site`**
     - `user`: `user_id` (`int8`, PK, auto-increment via `user_id_seq` & tidak dapat diubah), `username` (`varchar(50)`, unique), `full_name` (`varchar(100)`), `email` (`varchar(100)`, nullable, unique case-insensitive bila diisi), `role_id` (`int2`, FK ke `role`), `partner_id` (`int4`, nullable, FK ke `partner.partner_id`), `password_hash` (`varchar(255)`, nullable, khusus `posadmin`), `pin_hash` (`varchar(255)`, nullable, untuk kasir/supervisor di `pos-desktop`), `last_login_at` (`timestamp`, nullable, waktu login terakhir), `created_at` (`timestamp`), `updated_at` (`timestamp`), `sync_version` (`int8`, default `1`), `is_active` (`bool`).
     - `user_unit`: `user_id` (`int8`, FK ke `user.user_id`), `unit_id` (`int4`, FK ke `unit.unit_id`), dengan `PRIMARY KEY (user_id, unit_id)`.

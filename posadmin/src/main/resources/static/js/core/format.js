@@ -252,8 +252,12 @@ export function formatCell(col, val, row) {
         return `<span class="badge text-bg-${color}">${escapeHtml(row.roleCode || row.roleId)}</span>`;
     }
     if (col === 'managedUnits' && row) {
+        const roleCode = String(row.roleCode || '').toUpperCase();
+        if (roleCode === 'CASHIER' || roleCode === 'SUPERVISOR') {
+            return '<span class="text-body-secondary small">-</span>';
+        }
         const list = row.units || [];
-        if (!list.length) return '<span class="text-body-secondary small">Belum diatur</span>';
+        if (!list.length) return '<span class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle">Semua Unit</span>';
         const maxShow = 3;
         const shown = list.slice(0, maxShow)
             .map(u => `<span class="badge text-bg-light border text-dark me-1" title="${u.unitName}">${u.unitCode}</span>`)
@@ -265,7 +269,7 @@ export function formatCell(col, val, row) {
     }
     if (col === 'managedSites' && row) {
         const list = row.sites || [];
-        if (!list.length) return '<span class="text-body-secondary small">Belum diatur</span>';
+        if (!list.length) return '<span class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle">Semua Site</span>';
         const maxShow = 3;
         const shown = list.slice(0, maxShow)
             .map(s => `<span class="badge text-bg-info-subtle text-info-emphasis border me-1" title="${s.siteName}">${s.siteCode}</span>`)

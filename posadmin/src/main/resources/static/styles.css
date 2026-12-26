@@ -243,8 +243,8 @@ body.app-shell > footer {
 
 #crudModalDialog.modal-lg:not(.modal-user-resized):not(.modal-maximized) > .modal-content,
 #crudModalDialog.modal-xl:not(.modal-user-resized):not(.modal-maximized) > .modal-content {
-    height: min(88dvh, 830px);
-    min-height: min(88dvh, 830px);
+    height: min(88dvh, 930px);
+    min-height: min(88dvh, 930px);
 }
 
 #skuDetailModal .modal-dialog {
