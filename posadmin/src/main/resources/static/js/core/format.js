@@ -355,6 +355,37 @@ export function formatCell(col, val, row) {
         const info = formatRelativeLogin(val);
         return `<div class="small text-nowrap">${info.exact}<div>${info.badge}</div></div>`;
     }
+    if (col === 'promoInfo' && row) {
+        const codeHtml = `<div class="font-monospace text-body-secondary lh-sm" style="font-size: 0.78rem;">${escapeHtml(row.promoCode || '-')}</div>`;
+        const nameHtml = `<div class="fw-semibold lh-sm mt-1">${escapeHtml(row.promoName || '-')}</div>`;
+        const uBadge = row.unitId
+            ? `<span class="badge text-bg-light border text-dark" title="${escapeHtml(row.unitName || '')}"><i class="bi bi-diagram-3 me-1"></i>${escapeHtml(row.unitCode || ('Unit ' + row.unitId))}</span>`
+            : '<span class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle"><i class="bi bi-diagram-3 me-1"></i>Semua Unit</span>';
+        const brands = Array.isArray(row.brands) ? row.brands : [];
+        let bBadge;
+        if (brands.length > 0) {
+            const maxShow = 2;
+            const shown = brands.slice(0, maxShow)
+                .map(b => `<span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle" title="${escapeHtml(b.brandName || '')}">${escapeHtml(b.brandCode || ('#' + b.brandId))}</span>`)
+                .join('');
+            const extra = brands.length > maxShow
+                ? `<span class="badge text-bg-secondary" title="${escapeHtml(brands.slice(maxShow).map(b => b.brandCode).join(', '))}">+${brands.length - maxShow}</span>`
+                : '';
+            bBadge = `${shown}${extra}`;
+        } else {
+            bBadge = `<span class="badge bg-success-subtle text-success-emphasis border border-success-subtle">${row.unitId ? 'Semua Barang Unit' : 'Semua Brand'}</span>`;
+        }
+        const pBadge = row.partnerId
+            ? `<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">${escapeHtml(row.partnerName || ('#' + row.partnerId))}</span>`
+            : '';
+        return `<div>${codeHtml}${nameHtml}<div class="d-flex flex-wrap align-items-center gap-1 mt-1">${uBadge}${bBadge}${pBadge}</div></div>`;
+    }
+    if (col === 'promoTypeScope' && row) {
+        return `<div><div>${formatCell('promoType', row.promoType, row)}</div><div class="mt-1">${formatCell('promoScope', null, row)}</div></div>`;
+    }
+    if (col === 'promoSchedulePeriod' && row) {
+        return `<div><div>${formatCell('scheduleStatus', row.scheduleStatus, row)}</div><div class="mt-1">${formatCell('promoPeriod', null, row)}</div></div>`;
+    }
     if (col === 'promoUnitBrand' && row) {
         const uBadge = row.unitId
             ? `<span class="badge text-bg-light border text-dark" title="${escapeHtml(row.unitName || '')}"><i class="bi bi-diagram-3 me-1"></i>${escapeHtml(row.unitCode || ('Unit ' + row.unitId))}</span>`

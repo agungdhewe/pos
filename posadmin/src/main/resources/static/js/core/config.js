@@ -17,7 +17,7 @@ export const endpoints = {
     salesperson: { title: 'Sales Person (SPG)', url: '/api/admin/salespersons', cols: ['salespersonId', 'salespersonCode', 'salespersonName', 'siteLabel', 'partnerLabel', 'managedUnits', 'totalTxCount', 'totalSalesAmount', 'isActive'] },
     customer: { title: 'Customer', url: '/api/admin/customers', cols: ['customerId', 'customerCode', 'customerName', 'gender', 'phone', 'email', 'totalTxCount', 'totalSalesAmount', 'isActive'] },
     role: { title: 'Role', url: '/api/admin/roles', cols: ['roleId', 'roleCode', 'roleName', 'allowWebLogin', 'allowViewItemCost', 'roleMenusSummary'] },
-    promo: { title: 'Promo', url: '/api/admin/promos', cols: ['promoId', 'promoCode', 'promoName', 'promoUnitBrand', 'promoType', 'promoBenefit', 'promoPeriod', 'scheduleStatus', 'promoScope', 'priority', 'isActive'] },
+    promo: { title: 'Promo', url: '/api/admin/promos', cols: ['promoId', 'promoInfo', 'promoTypeScope', 'promoBenefit', 'promoSchedulePeriod', 'priority', 'isActive'] },
     sitePrice: { title: 'Harga per Site', url: '/api/admin/branch-prices', cols: ['siteCode', 'skuCode', 'skuName', 'sellprice', 'disctype', 'discvalue', 'effectiveFrom', 'effectiveTo'] },
     report: { title: 'Laporan Penjualan & Shift', url: '/api/admin/reports/summary' },
     auditLog: { title: 'Audit Log', url: '/api/admin/audit-logs', cols: ['auditId', 'siteCode', 'terminalCode', 'username', 'action', 'entityName', 'entityId', 'reason', 'createdAt'] }
