@@ -12,6 +12,19 @@
     </div>
 </template>
 
+<!-- Judul Kolom Grid (data-col = nama field pada endpoints.partner.cols di config.js) -->
+<template data-tpl="columns">
+    <th data-col="partnerId">ID</th>
+    <th data-col="partnerName">Name</th>
+    <th data-col="totalBrands">Brands</th>
+    <th data-col="totalSkus">SKUs</th>
+    <th data-col="totalPromos">Promos</th>
+    <th data-col="totalSalespersons">Sales Persons</th>
+    <th data-col="totalUsers">Users</th>
+    <th data-col="isActive">Status</th>
+</template>
+
+
 <!-- Kolom Aksi Tabel -->
 <template data-tpl="actions">
     <td class="text-nowrap">

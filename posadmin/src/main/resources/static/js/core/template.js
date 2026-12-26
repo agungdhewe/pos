@@ -86,6 +86,29 @@ export function getRawTemplate(menuName, tplName) {
     return templateStore.get(menuName)?.get(tplName) ?? '';
 }
 
+const columnLabelCache = new Map();
+
+/**
+ * Membaca judul kolom grid dari template view `<template data-tpl="columns">`
+ * berisi elemen `<th data-col="namaField">Judul</th>`.
+ * Mengembalikan Map: namaField -> innerHTML judul kolom.
+ */
+export function getColumnLabels(menuName) {
+    if (columnLabelCache.has(menuName)) return columnLabelCache.get(menuName);
+    const map = new Map();
+    const raw = getRawTemplate(menuName, 'columns');
+    if (raw) {
+        const tpl = document.createElement('template');
+        tpl.innerHTML = `<table><thead><tr>${raw}</tr></thead></table>`;
+        tpl.content.querySelectorAll('[data-col]').forEach(el => {
+            const key = el.getAttribute('data-col');
+            if (key) map.set(key, el.innerHTML.trim());
+        });
+    }
+    columnLabelCache.set(menuName, map);
+    return map;
+}
+
 export function mountMenuShellTemplates(menuNames) {
     const filterContainer = document.getElementById('filterBarContainer');
     menuNames.forEach(menu => {

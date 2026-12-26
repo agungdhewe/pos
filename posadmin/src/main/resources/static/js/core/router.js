@@ -2,7 +2,7 @@ import { EDITABLE_TABS, FILTER_BAR_IDS, PAGINATED_LABELS, endpoints } from './co
 import { formatCell } from './format.js';
 import { getMenuHandler } from './registry.js';
 import { state } from './state.js';
-import { hasTemplate, renderTemplate } from './template.js';
+import { getColumnLabels, hasTemplate, renderTemplate } from './template.js';
 import { buildPaginationFooterHtml } from './ui.js';
 
 export function canEditTab(tab) {
@@ -90,9 +90,11 @@ export async function loadTab(tab) {
         const hasCustomActions = Boolean(handler.renderActions) || hasActionsTemplate;
         const showActions = editable || hasCustomActions;
         const colWidths = handler.colWidths || {};
+        const colLabels = getColumnLabels(tab);
         const headers = cfg.cols.map(c => {
             const w = colWidths[c] ? ` style="width:${colWidths[c]};"` : '';
-            return `<th class="${c === 'sellprice' ? 'text-end' : ''}"${w}>${c}</th>`;
+            const label = colLabels.get(c) ?? c;
+            return `<th class="${c === 'sellprice' ? 'text-end' : ''}"${w}>${label}</th>`;
         }).join('') + (showActions ? '<th>Aksi</th>' : '');
 
         const idField = handler.idField;
