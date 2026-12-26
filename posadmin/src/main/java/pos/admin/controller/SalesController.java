@@ -6,12 +6,16 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 import pos.admin.dto.PageResponse;
 
 @RestController
@@ -161,7 +165,36 @@ public class SalesController {
             sql.append(" AND st.txstatus_id = ?");
             params.add(txstatusId);
         }
+        List<Integer> allowedSiteIds = resolveAllowedSiteIds();
+        if (allowedSiteIds != null && !allowedSiteIds.isEmpty()) {
+            sql.append(" AND st.site_id IN (");
+            for (int i = 0; i < allowedSiteIds.size(); i++) {
+                if (i > 0) sql.append(", ");
+                sql.append("?");
+                params.add(allowedSiteIds.get(i));
+            }
+            sql.append(")");
+        }
         return sql.toString();
+    }
+
+    private List<Integer> resolveAllowedSiteIds() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || auth.getName() == null || auth.getName().isBlank()) {
+            return null;
+        }
+        List<Integer> siteIds = jdbcTemplate.query(
+                """
+                SELECT us.site_id
+                FROM user_site us
+                JOIN "user" u ON u.user_id = us.user_id
+                WHERE LOWER(u.username) = LOWER(?)
+                ORDER BY us.site_id ASC
+                """,
+                (rs, rowNum) -> rs.getInt("site_id"),
+                auth.getName()
+        );
+        return siteIds.isEmpty() ? null : siteIds;
     }
 
     private List<SalesTxSummaryDto> querySales(String sql, Object[] args) {
@@ -192,6 +225,17 @@ public class SalesController {
 
     @GetMapping("/{txId}")
     public Map<String, Object> findDetail(@PathVariable Long txId) {
+        List<Integer> allowedSiteIds = resolveAllowedSiteIds();
+        if (allowedSiteIds != null && !allowedSiteIds.isEmpty()) {
+            List<Integer> txSites = jdbcTemplate.query(
+                    "SELECT site_id FROM sales_tx WHERE tx_id = ?",
+                    (rs, rowNum) -> rs.getInt("site_id"),
+                    txId
+            );
+            if (!txSites.isEmpty() && !allowedSiteIds.contains(txSites.getFirst())) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Anda tidak memiliki akses ke transaksi cabang ini.");
+            }
+        }
         List<SalesItemDto> items = jdbcTemplate.query(
                 SALES_ITEMS_SQL,
                 (rs, rowNum) -> new SalesItemDto(

@@ -160,8 +160,23 @@ export async function loadSites() {
         }
         const salesSelect = document.getElementById('salesSiteFilter');
         if (salesSelect) {
+            if (!Array.isArray(state.allowedSiteIds)) {
+                try {
+                    const meRes = await fetch('/api/admin/me');
+                    if (meRes.ok) {
+                        const meData = await meRes.json();
+                        state.allowedSiteIds = Array.isArray(meData.allowedSiteIds) ? meData.allowedSiteIds : [];
+                    }
+                } catch (_) {}
+            }
+            const allowedSet = Array.isArray(state.allowedSiteIds) && state.allowedSiteIds.length > 0
+                ? new Set(state.allowedSiteIds.map(Number))
+                : null;
+            const allowedSites = allowedSet ? sites.filter(s => allowedSet.has(Number(s.siteId))) : sites;
+            const salesOptionsHtml = '<option value="">Semua Site</option>' +
+                allowedSites.map(s => `<option value="${s.siteId}">${s.siteCode} - ${s.siteName}</option>`).join('');
             const sc = salesSelect.value;
-            salesSelect.innerHTML = optionsHtml;
+            salesSelect.innerHTML = salesOptionsHtml;
             salesSelect.value = sc;
         }
         const userSiteSelect = document.getElementById('userFilterSite');

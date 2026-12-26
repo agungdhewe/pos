@@ -12,6 +12,7 @@ import java.util.Properties;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.info.BuildProperties;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
@@ -27,7 +28,7 @@ class AuthControllerTest {
         ObjectProvider<BuildProperties> provider = mock(ObjectProvider.class);
         when(provider.getIfAvailable()).thenReturn(buildProperties);
 
-        AuthController controller = new AuthController(provider, "Metro Indonesia &copy;2024");
+        AuthController controller = new AuthController(provider, mock(JdbcTemplate.class), "Metro Indonesia &copy;2024");
         var auth = new TestingAuthenticationToken("admin", "pw", List.of(new SimpleGrantedAuthority("ROLE_ADMIN")));
 
         Map<String, Object> result = controller.me(auth);
