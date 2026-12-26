@@ -43,18 +43,24 @@ public class PromoController {
                 p.unit_id,
                 u.unit_code,
                 u.unit_name,
-                p.brand_id,
-                b.brand_code,
-                b.brand_name,
                 p.partner_id,
                 prt.partner_name,
                 p.start_at,
                 p.end_at,
+                CASE
+                    WHEN p.end_at < CURRENT_TIMESTAMP THEN 'FINISH'
+                    WHEN p.start_at > CURRENT_TIMESTAMP THEN 'PENDING'
+                    ELSE 'RUNNING'
+                END AS schedule_status,
                 p.priority,
                 p.is_combinable,
                 p.min_tx_amount,
+                p.item_match_mode,
+                p.trigger_qty,
+                p.reward_qty,
                 p.discount_type,
                 p.discount_value,
+                p.bundle_price,
                 p.max_discount_amount,
                 p.valid_days,
                 p.valid_time_from,
@@ -66,12 +72,24 @@ public class PromoController {
                 COALESCE(tc.tier_count, 0) AS tier_count
             FROM promo p
             LEFT JOIN unit u ON u.unit_id = p.unit_id
-            LEFT JOIN brand b ON b.brand_id = p.brand_id
             LEFT JOIN partner prt ON prt.partner_id = p.partner_id
             LEFT JOIN (SELECT promo_id, COUNT(*) AS item_count FROM promo_item GROUP BY promo_id) ic ON ic.promo_id = p.promo_id
             LEFT JOIN (SELECT promo_id, COUNT(*) AS site_count FROM promo_site GROUP BY promo_id) sc ON sc.promo_id = p.promo_id
             LEFT JOIN (SELECT promo_id, COUNT(*) AS tier_count FROM promo_tier GROUP BY promo_id) tc ON tc.promo_id = p.promo_id
             WHERE 1=1
+            """;
+
+    private static final String PROMO_ORDER_BY_SQL = """
+             ORDER BY
+                CASE
+                    WHEN p.end_at < CURRENT_TIMESTAMP THEN 3
+                    WHEN p.start_at > CURRENT_TIMESTAMP THEN 2
+                    ELSE 1
+                END ASC,
+                CASE WHEN p.end_at < CURRENT_TIMESTAMP THEN NULL ELSE p.start_at END ASC,
+                p.end_at DESC,
+                p.priority ASC,
+                p.promo_id ASC
             """;
 
     private final PromoRepository promoRepository;
@@ -89,12 +107,13 @@ public class PromoController {
             @RequestParam(required = false) Integer brandId,
             @RequestParam(required = false) Integer partnerId,
             @RequestParam(required = false) String promoType,
+            @RequestParam(required = false) String scheduleStatus,
             @RequestParam(required = false) Boolean isActive
     ) {
         List<Object> params = new ArrayList<>();
-        String filterSql = buildFilterSql(q, unitId, brandId, partnerId, promoType, isActive, params);
+        String filterSql = buildFilterSql(q, unitId, brandId, partnerId, promoType, scheduleStatus, isActive, params);
         return queryPromos(
-                BASE_PROMO_LIST_SQL + filterSql + " ORDER BY p.priority ASC, p.promo_id ASC",
+                BASE_PROMO_LIST_SQL + filterSql + PROMO_ORDER_BY_SQL,
                 params.toArray()
         );
     }
@@ -106,13 +125,14 @@ public class PromoController {
             @RequestParam(required = false) Integer brandId,
             @RequestParam(required = false) Integer partnerId,
             @RequestParam(required = false) String promoType,
+            @RequestParam(required = false) String scheduleStatus,
             @RequestParam(required = false) Boolean isActive,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "15") int size
     ) {
         int safeSize = PageResponse.clampSize(size);
         List<Object> filterParams = new ArrayList<>();
-        String filterSql = buildFilterSql(q, unitId, brandId, partnerId, promoType, isActive, filterParams);
+        String filterSql = buildFilterSql(q, unitId, brandId, partnerId, promoType, scheduleStatus, isActive, filterParams);
 
         Long countRes = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM promo p LEFT JOIN unit u ON u.unit_id = p.unit_id WHERE 1=1" + filterSql,
@@ -129,7 +149,7 @@ public class PromoController {
         dataParams.add(offset);
 
         List<PromoRowDto> rows = queryPromos(
-                BASE_PROMO_LIST_SQL + filterSql + " ORDER BY p.priority ASC, p.promo_id ASC LIMIT ? OFFSET ?",
+                BASE_PROMO_LIST_SQL + filterSql + PROMO_ORDER_BY_SQL + " LIMIT ? OFFSET ?",
                 dataParams.toArray()
         );
         return new PageResponse<>(rows, safePage, safeSize, totalElements, totalPages);
@@ -141,6 +161,7 @@ public class PromoController {
             Integer brandId,
             Integer partnerId,
             String promoType,
+            String scheduleStatus,
             Boolean isActive,
             List<Object> params
     ) {
@@ -156,7 +177,7 @@ public class PromoController {
             params.add(unitId);
         }
         if (brandId != null) {
-            sql.append(" AND p.brand_id = ?");
+            sql.append(" AND EXISTS (SELECT 1 FROM promo_brand pb WHERE pb.promo_id = p.promo_id AND pb.brand_id = ?)");
             params.add(brandId);
         }
         if (partnerId != null) {
@@ -167,6 +188,14 @@ public class PromoController {
             sql.append(" AND p.promo_type = ?");
             params.add(promoType.trim());
         }
+        if (scheduleStatus != null && !scheduleStatus.isBlank()) {
+            switch (scheduleStatus.trim().toUpperCase()) {
+                case "RUNNING" -> sql.append(" AND p.start_at <= CURRENT_TIMESTAMP AND p.end_at >= CURRENT_TIMESTAMP");
+                case "PENDING" -> sql.append(" AND p.start_at > CURRENT_TIMESTAMP");
+                case "FINISH" -> sql.append(" AND p.end_at < CURRENT_TIMESTAMP");
+                default -> { }
+            }
+        }
         if (isActive != null) {
             sql.append(" AND p.is_active = ?");
             params.add(isActive);
@@ -174,30 +203,63 @@ public class PromoController {
         return sql.toString();
     }
 
+    private Map<Long, List<PromoBrandDto>> loadAllPromoBrands() {
+        Map<Long, List<PromoBrandDto>> map = new HashMap<>();
+        jdbcTemplate.query("""
+                SELECT pb.promo_id, b.brand_id, b.brand_code, b.brand_name
+                FROM promo_brand pb
+                JOIN brand b ON b.brand_id = pb.brand_id
+                ORDER BY LOWER(b.brand_code) ASC, b.brand_id ASC
+                """, rs -> {
+            long pid = rs.getLong("promo_id");
+            map.computeIfAbsent(pid, k -> new ArrayList<>())
+                    .add(new PromoBrandDto(
+                            rs.getInt("brand_id"),
+                            rs.getString("brand_code"),
+                            rs.getString("brand_name")
+                    ));
+        });
+        return map;
+    }
+
     private List<PromoRowDto> queryPromos(String sql, Object[] args) {
+        Map<Long, List<PromoBrandDto>> brandsByPromo = loadAllPromoBrands();
         return jdbcTemplate.query(sql, (rs, rowNum) -> {
+            long promoId = rs.getLong("promo_id");
+            List<PromoBrandDto> brands = brandsByPromo.getOrDefault(promoId, List.of());
+            List<Integer> brandIds = brands.stream().map(PromoBrandDto::brandId).toList();
             Time timeFrom = rs.getTime("valid_time_from");
             Time timeTo = rs.getTime("valid_time_to");
+            LocalDateTime startAt = rs.getTimestamp("start_at").toLocalDateTime();
+            LocalDateTime endAt = rs.getTimestamp("end_at").toLocalDateTime();
+            String sched = rs.getString("schedule_status");
+            if (sched == null || sched.isBlank()) {
+                sched = computeScheduleStatus(startAt, endAt);
+            }
             return new PromoRowDto(
-                    rs.getLong("promo_id"),
+                    promoId,
                     rs.getString("promo_code"),
                     rs.getString("promo_name"),
                     rs.getString("promo_type"),
                     rs.getObject("unit_id") != null ? rs.getInt("unit_id") : null,
                     rs.getString("unit_code"),
                     rs.getString("unit_name"),
-                    rs.getObject("brand_id") != null ? rs.getInt("brand_id") : null,
-                    rs.getString("brand_code"),
-                    rs.getString("brand_name"),
+                    brandIds,
+                    brands,
                     rs.getObject("partner_id") != null ? rs.getInt("partner_id") : null,
                     rs.getString("partner_name"),
-                    rs.getTimestamp("start_at").toLocalDateTime(),
-                    rs.getTimestamp("end_at").toLocalDateTime(),
+                    startAt,
+                    endAt,
+                    sched,
                     rs.getInt("priority"),
                     rs.getBoolean("is_combinable"),
                     rs.getBigDecimal("min_tx_amount"),
+                    rs.getString("item_match_mode"),
+                    rs.getBigDecimal("trigger_qty"),
+                    rs.getBigDecimal("reward_qty"),
                     rs.getString("discount_type"),
                     rs.getBigDecimal("discount_value"),
+                    rs.getBigDecimal("bundle_price"),
                     rs.getBigDecimal("max_discount_amount"),
                     rs.getString("valid_days"),
                     timeFrom != null ? timeFrom.toLocalTime() : null,
@@ -209,6 +271,17 @@ public class PromoController {
                     rs.getLong("tier_count")
             );
         }, args);
+    }
+
+    static String computeScheduleStatus(LocalDateTime startAt, LocalDateTime endAt) {
+        LocalDateTime now = LocalDateTime.now();
+        if (endAt != null && endAt.isBefore(now)) {
+            return "FINISH";
+        }
+        if (startAt != null && startAt.isAfter(now)) {
+            return "PENDING";
+        }
+        return "RUNNING";
     }
 
     @GetMapping("/target-options")
@@ -260,7 +333,7 @@ public class PromoController {
                 SELECT brand_id, brand_code, brand_name, unit_id, is_consignment, partner_id
                 FROM brand
                 WHERE is_active = TRUE
-                ORDER BY brand_id ASC
+                ORDER BY LOWER(brand_code) ASC, brand_id ASC
                 """, (rs, rowNum) -> new BrandOptionDto(
                 rs.getInt("brand_id"),
                 rs.getString("brand_code"),
@@ -309,6 +382,18 @@ public class PromoController {
     public PromoDetailDto getDetails(@PathVariable Long id) {
         PromoEntity promo = promoRepository.findById(Objects.requireNonNull(id))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Promo tidak ditemukan"));
+
+        List<PromoBrandDto> brands = jdbcTemplate.query("""
+                SELECT b.brand_id, b.brand_code, b.brand_name
+                FROM promo_brand pb
+                JOIN brand b ON b.brand_id = pb.brand_id
+                WHERE pb.promo_id = ?
+                ORDER BY LOWER(b.brand_code) ASC, b.brand_id ASC
+                """, (rs, rowNum) -> new PromoBrandDto(
+                rs.getInt("brand_id"),
+                rs.getString("brand_code"),
+                rs.getString("brand_name")
+        ), id);
 
         List<PromoSiteDto> sites = jdbcTemplate.query("""
                 SELECT ps.site_id, s.site_code, s.site_name
@@ -373,60 +458,138 @@ public class PromoController {
                 rs.getBigDecimal("discount_value")
         ), id);
 
-        return new PromoDetailDto(promo, sites, items, tiers);
+        String scheduleStatus = computeScheduleStatus(promo.getStartAt(), promo.getEndAt());
+        return new PromoDetailDto(promo, scheduleStatus, brands, sites, items, tiers);
     }
 
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> save(@RequestBody PromoEntity promo) {
-        Objects.requireNonNull(promo);
-        if (promo.getPromoCode() == null || promo.getPromoCode().isBlank()
-                || promo.getPromoName() == null || promo.getPromoName().isBlank()) {
+    @Transactional
+    public ResponseEntity<?> save(@RequestBody PromoSaveRequest req) {
+        Objects.requireNonNull(req);
+        if (req.promoCode() == null || req.promoCode().isBlank()
+                || req.promoName() == null || req.promoName().isBlank()) {
             return ResponseEntity.badRequest().body("Kode promo dan nama promo wajib diisi.");
         }
-        if (promo.getBrandId() != null) {
-            List<Integer> brandUnits = jdbcTemplate.query(
-                    "SELECT unit_id FROM brand WHERE brand_id = ?",
-                    (rs, r) -> rs.getInt("unit_id"),
-                    promo.getBrandId()
-            );
-            if (brandUnits.isEmpty()) {
-                return ResponseEntity.badRequest().body("Brand yang dipilih tidak valid.");
-            }
-            if (promo.getUnitId() != null && !Objects.equals(brandUnits.get(0), promo.getUnitId())) {
-                return ResponseEntity.badRequest().body("Brand yang dipilih tidak termasuk dalam Unit promo tersebut.");
-            }
-            if (promo.getPartnerId() != null) {
-                List<Integer> brandPartners = jdbcTemplate.query(
-                        "SELECT partner_id FROM brand WHERE brand_id = ?",
-                        (rs, r) -> rs.getObject("partner_id") != null ? rs.getInt("partner_id") : null,
-                        promo.getBrandId()
-                );
-                if (brandPartners.isEmpty() || !Objects.equals(brandPartners.get(0), promo.getPartnerId())) {
-                    return ResponseEntity.badRequest().body("Brand yang dipilih tidak termasuk dalam irisan Unit dan Partner promo tersebut.");
-                }
-            }
-        }
-        if (promo.getStartAt() == null || promo.getEndAt() == null || promo.getEndAt().isBefore(promo.getStartAt())) {
+        if (req.startAt() == null || req.endAt() == null || req.endAt().isBefore(req.startAt())) {
             return ResponseEntity.badRequest().body("Periode selesai tidak boleh lebih awal dari periode mulai.");
         }
-        if (promo.getPromoId() == null) {
-            Long nextId = jdbcTemplate.queryForObject("SELECT COALESCE(MAX(promo_id), 0) + 1 FROM promo", Long.class);
-            promo.setPromoId(nextId != null ? nextId : 1L);
-        }
-        if (promo.getPriority() == null) promo.setPriority(100);
-        if (promo.getIsCombinable() == null) promo.setIsCombinable(false);
-        if (promo.getMinTxAmount() == null) promo.setMinTxAmount(BigDecimal.ZERO);
-        if (promo.getDiscountType() == null || promo.getDiscountType().isBlank()) promo.setDiscountType("NONE");
-        if (promo.getDiscountValue() == null) promo.setDiscountValue(BigDecimal.ZERO);
-        if (promo.getIsActive() == null) promo.setIsActive(true);
-        if (promo.getValidDays() != null && promo.getValidDays().isBlank()) promo.setValidDays(null);
 
+        List<Integer> brandIds = req.brandIds() != null
+                ? req.brandIds().stream().filter(Objects::nonNull).distinct().toList()
+                : List.of();
+
+        for (Integer brandId : brandIds) {
+            List<BrandScopeRow> rows = jdbcTemplate.query(
+                    "SELECT brand_id, unit_id, partner_id FROM brand WHERE brand_id = ?",
+                    (rs, r) -> new BrandScopeRow(
+                            rs.getInt("brand_id"),
+                            rs.getInt("unit_id"),
+                            rs.getObject("partner_id") != null ? rs.getInt("partner_id") : null
+                    ),
+                    brandId
+            );
+            if (rows.isEmpty()) {
+                return ResponseEntity.badRequest().body("Brand yang dipilih tidak valid: #" + brandId);
+            }
+            BrandScopeRow b = rows.getFirst();
+            if (req.unitId() != null && !Objects.equals(b.unitId(), req.unitId())) {
+                return ResponseEntity.badRequest().body("Brand yang dipilih tidak termasuk dalam Unit promo tersebut.");
+            }
+            if (req.partnerId() != null && !Objects.equals(b.partnerId(), req.partnerId())) {
+                return ResponseEntity.badRequest().body("Brand yang dipilih tidak termasuk dalam irisan Unit dan Partner promo tersebut.");
+            }
+        }
+
+        String promoType = (req.promoType() != null && !req.promoType().isBlank())
+                ? req.promoType().trim().toUpperCase()
+                : "ITEM_DISC";
+        boolean isBundle = "BUNDLE".equals(promoType);
+        String discountType = (req.discountType() != null && !req.discountType().isBlank())
+                ? req.discountType().trim().toUpperCase()
+                : (isBundle ? "BUNDLE_PRICE" : "NONE");
+
+        BigDecimal bundlePrice = isBundle ? req.bundlePrice() : null;
+        if (isBundle && "BUNDLE_PRICE".equals(discountType)) {
+            if (bundlePrice == null || bundlePrice.compareTo(BigDecimal.ZERO) <= 0) {
+                return ResponseEntity.badRequest().body("Harga paket bundling wajib diisi lebih dari Rp 0.");
+            }
+        }
+
+        String itemMatchMode = (req.itemMatchMode() != null && !req.itemMatchMode().isBlank())
+                ? req.itemMatchMode().trim().toUpperCase()
+                : "MIX_MATCH";
+        if (!List.of("MIX_MATCH", "ALL_REQUIRED").contains(itemMatchMode)) {
+            return ResponseEntity.badRequest().body("Mode pencocokan item tidak valid (gunakan MIX_MATCH atau ALL_REQUIRED).");
+        }
+
+        BigDecimal minTxAmount = req.minTxAmount() != null ? req.minTxAmount() : BigDecimal.ZERO;
+        BigDecimal triggerQty = req.triggerQty() != null ? req.triggerQty() : BigDecimal.ONE;
+        BigDecimal rewardQty = req.rewardQty() != null ? req.rewardQty() : BigDecimal.ZERO;
+        if (triggerQty.compareTo(BigDecimal.ZERO) < 0 || rewardQty.compareTo(BigDecimal.ZERO) < 0) {
+            return ResponseEntity.badRequest().body("Kuota Qty Trigger dan Qty Reward tidak boleh bernilai negatif.");
+        }
+        if ("MIX_MATCH".equals(itemMatchMode)
+                && !"TX_DISC".equals(promoType)
+                && triggerQty.compareTo(BigDecimal.ZERO) == 0
+                && minTxAmount.compareTo(BigDecimal.ZERO) <= 0) {
+            return ResponseEntity.badRequest().body("Pada mode Mix & Match, Total Qty Trigger wajib lebih dari 0 (kecuali syarat menggunakan Min. Belanja Transaksi).");
+        }
+
+        PromoEntity promo = new PromoEntity();
+        Long promoId = req.promoId();
+        if (promoId == null) {
+            Long nextId = jdbcTemplate.queryForObject("SELECT COALESCE(MAX(promo_id), 0) + 1 FROM promo", Long.class);
+            promoId = nextId != null ? nextId : 1L;
+        }
+        promo.setPromoId(promoId);
+        promo.setPromoCode(req.promoCode().trim());
+        promo.setPromoName(req.promoName().trim());
+        promo.setPromoType(promoType);
+        promo.setUnitId(req.unitId());
+        promo.setPartnerId(req.partnerId());
+        promo.setStartAt(req.startAt());
+        promo.setEndAt(req.endAt());
+        promo.setPriority(req.priority() != null ? req.priority() : 100);
+        promo.setIsCombinable(Boolean.TRUE.equals(req.isCombinable()));
+        promo.setMinTxAmount(minTxAmount);
+        promo.setItemMatchMode(itemMatchMode);
+        promo.setTriggerQty(triggerQty);
+        promo.setRewardQty(rewardQty);
+        promo.setDiscountType(discountType);
+        promo.setDiscountValue("BUNDLE_PRICE".equals(discountType)
+                ? BigDecimal.ZERO
+                : (req.discountValue() != null ? req.discountValue() : BigDecimal.ZERO));
+        promo.setBundlePrice(bundlePrice);
+        promo.setMaxDiscountAmount(req.maxDiscountAmount());
+        promo.setValidDays((req.validDays() != null && !req.validDays().isBlank()) ? req.validDays().trim() : null);
+        promo.setValidTimeFrom(req.validTimeFrom());
+        promo.setValidTimeTo(req.validTimeTo());
+        promo.setIsActive(req.isActive() == null || req.isActive());
         promo.setSyncVersion(nextPromoSyncVersion());
+
         try {
             PromoEntity saved = promoRepository.save(promo);
             promoRepository.flush();
+
+            jdbcTemplate.update("DELETE FROM promo_brand WHERE promo_id = ?", promoId);
+            for (Integer brandId : brandIds) {
+                jdbcTemplate.update("INSERT INTO promo_brand (promo_id, brand_id) VALUES (?, ?)", promoId, brandId);
+            }
+
+            if (req.siteIds() != null) {
+                applySitesInternal(saved, brandIds, req.siteIds());
+            }
+            if (req.items() != null) {
+                replaceItemsInternal(saved, brandIds, req.items());
+            }
+            if (req.tiers() != null) {
+                replaceTiersInternal(promoId, req.tiers());
+            }
+
             return ResponseEntity.ok(saved);
+        } catch (ResponseStatusException ex) {
+            return ResponseEntity.status(ex.getStatusCode()).body(ex.getReason());
         } catch (DataIntegrityViolationException ex) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body("Kode promo sudah digunakan atau referensi Unit/Brand/Partner tidak valid.");
@@ -446,6 +609,14 @@ public class PromoController {
         }
     }
 
+    private List<Integer> loadPromoBrandIds(Long promoId) {
+        return jdbcTemplate.query(
+                "SELECT brand_id FROM promo_brand WHERE promo_id = ? ORDER BY brand_id ASC",
+                (rs, r) -> rs.getInt("brand_id"),
+                promoId
+        );
+    }
+
     @PostMapping("/{id}/items")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('ADMIN')")
@@ -453,6 +624,22 @@ public class PromoController {
     public PromoItemDto addItem(@PathVariable Long id, @RequestBody PromoItemRequest req) {
         PromoEntity promo = promoRepository.findById(Objects.requireNonNull(id))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Promo tidak ditemukan"));
+        List<Integer> promoBrandIds = loadPromoBrandIds(id);
+        PromoItemDto added = insertSingleItem(promo, promoBrandIds, req);
+        bumpPromoSyncVersion(id);
+        return added;
+    }
+
+    private void replaceItemsInternal(PromoEntity promo, List<Integer> promoBrandIds, List<PromoItemRequest> items) {
+        jdbcTemplate.update("DELETE FROM promo_item WHERE promo_id = ?", promo.getPromoId());
+        for (PromoItemRequest itemReq : items) {
+            if (itemReq != null) {
+                insertSingleItem(promo, promoBrandIds, itemReq);
+            }
+        }
+    }
+
+    private PromoItemDto insertSingleItem(PromoEntity promo, List<Integer> promoBrandIds, PromoItemRequest req) {
         if (req.targetType() == null || req.targetCode() == null || req.targetCode().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Target tipe dan kode wajib diisi");
         }
@@ -461,7 +648,7 @@ public class PromoController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Target tipe tidak valid");
         }
         String code = req.targetCode().trim();
-        validateItemAgainstPromoScope(promo, type, code);
+        validateItemAgainstPromoScope(promo, promoBrandIds, type, code);
 
         String role = (req.itemRole() != null && !req.itemRole().isBlank()) ? req.itemRole().trim().toUpperCase() : "TRIGGER";
         if (!List.of("TRIGGER", "REWARD").contains(role)) {
@@ -477,16 +664,20 @@ public class PromoController {
         jdbcTemplate.update("""
                 INSERT INTO promo_item (promo_item_id, promo_id, target_type, target_code, min_qty, item_role)
                 VALUES (?, ?, ?, ?, ?, ?)
-                """, itemId, id, type, code, minQty, role);
-        bumpPromoSyncVersion(id);
-        return new PromoItemDto(itemId, id, type, code, code, minQty, role);
+                """, itemId, promo.getPromoId(), type, code, minQty, role);
+        return new PromoItemDto(itemId, promo.getPromoId(), type, code, code, minQty, role);
     }
 
-    private void validateItemAgainstPromoScope(PromoEntity promo, String type, String code) {
+    private void validateItemAgainstPromoScope(
+            PromoEntity promo,
+            List<Integer> promoBrandIds,
+            String type,
+            String code
+    ) {
         if ("UNIT".equals(type)) {
-            if (promo.getBrandId() != null) {
+            if (!promoBrandIds.isEmpty()) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                        "Promo ini dibatasi untuk 1 Brand spesifik, tidak dapat menargetkan seluruh Unit.");
+                        "Promo ini dibatasi untuk Brand spesifik, tidak dapat menargetkan seluruh Unit.");
             }
             List<Integer> matchedUnits = jdbcTemplate.query(
                     "SELECT unit_id FROM unit WHERE unit_code = ? OR CAST(unit_id AS VARCHAR) = ?",
@@ -513,9 +704,9 @@ public class PromoController {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                             "Brand target berada di Unit yang berbeda dengan Unit promo.");
                 }
-                if (promo.getBrandId() != null && !Objects.equals(b.brandId(), promo.getBrandId())) {
+                if (!promoBrandIds.isEmpty() && !promoBrandIds.contains(b.brandId())) {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                            "Promo ini khusus untuk 1 Brand dan tidak dapat menambahkan Brand lain.");
+                            "Brand target tidak termasuk dalam cakupan Brand promo yang dipilih.");
                 }
                 if (promo.getPartnerId() != null && !Objects.equals(b.partnerId(), promo.getPartnerId())) {
                     Long partnerSkuInBrand = jdbcTemplate.queryForObject(
@@ -548,9 +739,9 @@ public class PromoController {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                             "SKU berada di Unit yang berbeda dengan Unit promo.");
                 }
-                if (promo.getBrandId() != null && !Objects.equals(sc.brandId(), promo.getBrandId())) {
+                if (!promoBrandIds.isEmpty() && !promoBrandIds.contains(sc.brandId())) {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                            "SKU bukan berasal dari Brand promo yang dipilih.");
+                            "SKU bukan berasal dari cakupan Brand promo yang dipilih.");
                 }
                 if (promo.getPartnerId() != null && !Objects.equals(sc.partnerId(), promo.getPartnerId())) {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -581,8 +772,15 @@ public class PromoController {
     public List<Integer> updateSites(@PathVariable Long id, @RequestBody PromoSitesRequest req) {
         PromoEntity promo = promoRepository.findById(Objects.requireNonNull(id))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Promo tidak ditemukan"));
-        List<Integer> siteIds = req.siteIds() != null
-                ? req.siteIds().stream().filter(Objects::nonNull).distinct().toList()
+        List<Integer> promoBrandIds = loadPromoBrandIds(id);
+        List<Integer> savedSites = applySitesInternal(promo, promoBrandIds, req.siteIds());
+        bumpPromoSyncVersion(id);
+        return savedSites;
+    }
+
+    private List<Integer> applySitesInternal(PromoEntity promo, List<Integer> promoBrandIds, List<Integer> rawSiteIds) {
+        List<Integer> siteIds = rawSiteIds != null
+                ? rawSiteIds.stream().filter(Objects::nonNull).distinct().toList()
                 : List.of();
         for (Integer siteId : siteIds) {
             if (promo.getUnitId() != null) {
@@ -596,23 +794,22 @@ public class PromoController {
                             "Cabang yang dipilih tidak memiliki Unit promo ini.");
                 }
             }
-            if (promo.getBrandId() != null) {
+            if (!promoBrandIds.isEmpty()) {
                 List<Integer> siteBrands = jdbcTemplate.query(
                         "SELECT brand_id FROM site_brand WHERE site_id = ?",
                         (rs, r) -> rs.getInt("brand_id"),
                         siteId
                 );
-                if (!siteBrands.isEmpty() && !siteBrands.contains(promo.getBrandId())) {
+                if (!siteBrands.isEmpty() && siteBrands.stream().noneMatch(promoBrandIds::contains)) {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                            "Cabang yang dipilih tidak menjual Brand promo ini.");
+                            "Cabang yang dipilih tidak menjual satu pun Brand dari promo ini.");
                 }
             }
         }
-        jdbcTemplate.update("DELETE FROM promo_site WHERE promo_id = ?", id);
+        jdbcTemplate.update("DELETE FROM promo_site WHERE promo_id = ?", promo.getPromoId());
         for (Integer siteId : siteIds) {
-            jdbcTemplate.update("INSERT INTO promo_site (promo_id, site_id) VALUES (?, ?)", id, siteId);
+            jdbcTemplate.update("INSERT INTO promo_site (promo_id, site_id) VALUES (?, ?)", promo.getPromoId(), siteId);
         }
-        bumpPromoSyncVersion(id);
         return siteIds;
     }
 
@@ -622,6 +819,21 @@ public class PromoController {
     @Transactional
     public PromoTierDto addTier(@PathVariable Long id, @RequestBody PromoTierRequest req) {
         ensurePromoExists(id);
+        PromoTierDto added = insertSingleTier(id, req);
+        bumpPromoSyncVersion(id);
+        return added;
+    }
+
+    private void replaceTiersInternal(Long promoId, List<PromoTierRequest> tiers) {
+        jdbcTemplate.update("DELETE FROM promo_tier WHERE promo_id = ?", promoId);
+        for (PromoTierRequest tierReq : tiers) {
+            if (tierReq != null) {
+                insertSingleTier(promoId, tierReq);
+            }
+        }
+    }
+
+    private PromoTierDto insertSingleTier(Long promoId, PromoTierRequest req) {
         BigDecimal minQty = (req.minQty() != null && req.minQty().compareTo(BigDecimal.ZERO) > 0)
                 ? req.minQty()
                 : BigDecimal.ONE;
@@ -639,9 +851,8 @@ public class PromoController {
         jdbcTemplate.update("""
                 INSERT INTO promo_tier (promo_tier_id, promo_id, min_qty, customer_tier, discount_type, discount_value)
                 VALUES (?, ?, ?, ?, ?, ?)
-                """, tierId, id, minQty, customerTier, discountType, discountValue);
-        bumpPromoSyncVersion(id);
-        return new PromoTierDto(tierId, id, minQty, customerTier, discountType, discountValue);
+                """, tierId, promoId, minQty, customerTier, discountType, discountValue);
+        return new PromoTierDto(tierId, promoId, minQty, customerTier, discountType, discountValue);
     }
 
     @DeleteMapping("/{id}/tiers/{tierId}")
@@ -677,6 +888,8 @@ public class PromoController {
 
     record BrandScopeRow(Integer brandId, Integer unitId, Integer partnerId) {}
 
+    public record PromoBrandDto(Integer brandId, String brandCode, String brandName) {}
+
     public record PromoRowDto(
             Long promoId,
             String promoCode,
@@ -685,18 +898,22 @@ public class PromoController {
             Integer unitId,
             String unitCode,
             String unitName,
-            Integer brandId,
-            String brandCode,
-            String brandName,
+            List<Integer> brandIds,
+            List<PromoBrandDto> brands,
             Integer partnerId,
             String partnerName,
             LocalDateTime startAt,
             LocalDateTime endAt,
+            String scheduleStatus,
             Integer priority,
             boolean isCombinable,
             BigDecimal minTxAmount,
+            String itemMatchMode,
+            BigDecimal triggerQty,
+            BigDecimal rewardQty,
             String discountType,
             BigDecimal discountValue,
+            BigDecimal bundlePrice,
             BigDecimal maxDiscountAmount,
             String validDays,
             LocalTime validTimeFrom,
@@ -731,9 +948,40 @@ public class PromoController {
 
     public record PromoDetailDto(
             PromoEntity promo,
+            String scheduleStatus,
+            List<PromoBrandDto> brands,
             List<PromoSiteDto> sites,
             List<PromoItemDto> items,
             List<PromoTierDto> tiers
+    ) {}
+
+    public record PromoSaveRequest(
+            Long promoId,
+            String promoCode,
+            String promoName,
+            String promoType,
+            Integer unitId,
+            Integer partnerId,
+            List<Integer> brandIds,
+            LocalDateTime startAt,
+            LocalDateTime endAt,
+            Integer priority,
+            Boolean isCombinable,
+            BigDecimal minTxAmount,
+            String itemMatchMode,
+            BigDecimal triggerQty,
+            BigDecimal rewardQty,
+            String discountType,
+            BigDecimal discountValue,
+            BigDecimal bundlePrice,
+            BigDecimal maxDiscountAmount,
+            String validDays,
+            LocalTime validTimeFrom,
+            LocalTime validTimeTo,
+            Boolean isActive,
+            List<Integer> siteIds,
+            List<PromoItemRequest> items,
+            List<PromoTierRequest> tiers
     ) {}
 
     public record PromoItemRequest(String targetType, String targetCode, BigDecimal minQty, String itemRole) {}

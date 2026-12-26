@@ -19,7 +19,10 @@ export async function openCrudModal(tab, row = null) {
     const handler = getMenuHandler(tab);
     document.getElementById('crudModalTitle').textContent = `${isEdit ? 'Edit' : 'Tambah'} ${handler.modalTitle || endpoints[tab]?.title || tab}`;
     const dialog = document.getElementById('crudModalDialog');
-    if (dialog) dialog.classList.toggle('modal-lg', Boolean(handler.largeModal));
+    if (dialog) {
+        dialog.classList.toggle('modal-xl', Boolean(handler.xlModal));
+        dialog.classList.toggle('modal-lg', Boolean(handler.largeModal) && !handler.xlModal);
+    }
     const body = document.getElementById('crudModalBody');
 
     if (handler.renderForm) {
@@ -77,7 +80,6 @@ export function initCrudForm() {
             if (valid === false) return;
         }
 
-        const openRulesNext = tab === 'promo' && !state.editingCrudMode && Boolean(document.getElementById('openRulesAfterSave')?.checked);
         const baseUrl = endpoints[tab].url.split('?')[0];
         const res = await fetch(baseUrl, {
             method: 'POST',
@@ -89,16 +91,11 @@ export function initCrudForm() {
             showNotice(`Gagal menyimpan: ${msg || ('HTTP ' + res.status)}`, 'danger');
             return;
         }
-        let saved = null;
-        try { saved = await res.json(); } catch (_) {}
         bootstrap.Modal.getOrCreateInstance(document.getElementById('crudModal')).hide();
         showNotice('Data berhasil disimpan.', 'success');
-        if (['unit', 'brand', 'site', 'sitetype', 'sitegrade'].includes(tab)) {
-            await Promise.all([loadUnits(), loadBrands(), loadSites(), loadSitetypes(), loadSitegrades()]);
+        if (['unit', 'partner', 'brand', 'site', 'sitetype', 'sitegrade'].includes(tab)) {
+            await Promise.all([loadUnits(), loadPartners(), loadBrands(), loadSites(), loadSitetypes(), loadSitegrades()]);
         }
         await loadTab(tab);
-        if (openRulesNext && saved?.promoId && handler.afterCreate) {
-            handler.afterCreate(saved);
-        }
     });
 }

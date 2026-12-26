@@ -106,12 +106,13 @@ export async function loadTab(tab) {
             } else if (hasActionsTemplate) {
                 actions = renderTemplate(tab, 'actions', { idx, editable, idVal });
             } else if (editable) {
-                actions = `<td class="text-nowrap">
+                actions = `<td class="text-nowrap row-actions-cell">
                     <button class="btn btn-outline-primary btn-sm me-1 edit-btn" data-idx="${idx}">Edit</button>
                     <button class="btn btn-outline-danger btn-sm del-btn" data-id="${idVal}" data-idx="${idx}">Hapus</button>
                    </td>`;
             }
-            return `<tr>${cfg.cols.map(c => `<td class="${c === 'sellprice' ? 'text-end' : ''}">${formatCell(c, r[c], r)}</td>`).join('')}${actions}</tr>`;
+            const trClass = handler.rowClass ? handler.rowClass(r) : '';
+            return `<tr${trClass ? ` class="${trClass}"` : ''}>${cfg.cols.map(c => `<td class="${c === 'sellprice' ? 'text-end' : ''}">${formatCell(c, r[c], r)}</td>`).join('')}${actions}</tr>`;
         }).join('');
 
         const paginationHtml = (pageMeta && PAGINATED_LABELS[tab])

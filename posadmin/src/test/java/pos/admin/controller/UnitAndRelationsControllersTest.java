@@ -481,7 +481,7 @@ class UnitAndRelationsControllersTest {
         assertEquals(2, termPage.totalPages());
 
         PromoController promoCtrl = new PromoController(mock(pos.admin.repository.PromoRepository.class), jdbc);
-        pos.admin.dto.PageResponse<PromoController.PromoRowDto> promoPage = promoCtrl.findPaged(null, null, null, null, null, null, 0, 10);
+        pos.admin.dto.PageResponse<PromoController.PromoRowDto> promoPage = promoCtrl.findPaged(null, null, null, null, null, null, null, 0, 10);
         assertEquals(15L, promoPage.totalElements());
         assertEquals(2, promoPage.totalPages());
 

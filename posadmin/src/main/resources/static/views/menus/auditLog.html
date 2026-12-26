@@ -1,2 +1,16 @@
 <!-- Template HTML Menu Audit Log -->
 <!-- Tambahkan <template data-tpl="filter">, <template data-tpl="actions">, atau <template data-tpl="detail"> di sini bila diperlukan. -->
+
+
+<!-- Judul Kolom Grid (data-col = nama field pada endpoints.auditlog.cols di config.js) -->
+<template data-tpl="columns">
+    <th data-col="auditId">ID</th>
+    <th data-col="siteCode">Site Code</th>
+    <th data-col="terminalCode">Terminal</th>
+    <th data-col="username">Username</th>
+    <th data-col="action">Action</th>
+    <th data-col="entityName">Entity Name</th>
+    <th data-col="entityId">Entity ID</th>
+    <th data-col="reason">Reason</th>
+    <th data-col="createdAt">Created</th>
+</template>         

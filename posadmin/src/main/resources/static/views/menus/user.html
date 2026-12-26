@@ -22,6 +22,20 @@
     </div>
 </template>
 
+<!-- Judul Kolom Grid (data-col = nama field pada endpoints.user.cols di config.js) -->
+<template data-tpl="columns">
+    <th data-col="userId">ID</th>
+    <th data-col="username">Username</th>
+    <th data-col="fullName">Nama Lengkap</th>
+    <th data-col="email">Email</th>
+    <th data-col="roleLabel">Role</th>
+    <th data-col="partnerLabel">Partner</th>
+    <th data-col="managedUnits">Units</th>
+    <th data-col="managedSites">Sites</th>
+    <th data-col="lastLoginAt">Last Login</th>
+    <th data-col="isActive">Status</th>
+</template>
+
 <!-- Kolom Aksi Tabel -->
 <template data-tpl="actions">
     <td class="text-nowrap">

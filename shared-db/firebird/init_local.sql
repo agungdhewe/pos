@@ -171,21 +171,30 @@ CREATE TABLE promo (
     promo_name          VARCHAR(100) NOT NULL,
     promo_type          VARCHAR(30) NOT NULL,
     unit_id             INTEGER REFERENCES unit(unit_id),
-    brand_id            INTEGER REFERENCES brand(brand_id),
     partner_id          INTEGER REFERENCES partner(partner_id),
     start_at            TIMESTAMP NOT NULL,
     end_at              TIMESTAMP NOT NULL,
     priority            INTEGER DEFAULT 100 NOT NULL,
     is_combinable       BOOLEAN DEFAULT FALSE NOT NULL,
     min_tx_amount       DECIMAL(15, 2) DEFAULT 0 NOT NULL,
+    item_match_mode     VARCHAR(20) DEFAULT 'MIX_MATCH' NOT NULL,
+    trigger_qty         DECIMAL(12, 3) DEFAULT 1 NOT NULL,
+    reward_qty          DECIMAL(12, 3) DEFAULT 0 NOT NULL,
     discount_type       VARCHAR(15) DEFAULT 'NONE' NOT NULL,
     discount_value      DECIMAL(15, 2) DEFAULT 0 NOT NULL,
+    bundle_price        DECIMAL(15, 2),
     max_discount_amount DECIMAL(15, 2),
     valid_days          VARCHAR(20),
     valid_time_from     TIME,
     valid_time_to       TIME,
     sync_version        BIGINT DEFAULT 1 NOT NULL,
     is_active           BOOLEAN DEFAULT TRUE NOT NULL
+);
+
+CREATE TABLE promo_brand (
+    promo_id BIGINT NOT NULL REFERENCES promo(promo_id),
+    brand_id INTEGER NOT NULL REFERENCES brand(brand_id),
+    PRIMARY KEY (promo_id, brand_id)
 );
 
 CREATE TABLE promo_site (

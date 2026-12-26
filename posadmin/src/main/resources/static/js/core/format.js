@@ -147,6 +147,12 @@ export function formatCell(col, val, row) {
         return `<span class="badge text-bg-${colorMap[val] || 'secondary'}">${val ?? '-'}</span>`;
     }
     if (col === 'promoBenefit' && row) {
+        if (row.discountType === 'BUNDLE_PRICE' || (row.promoType === 'BUNDLE' && row.bundlePrice != null && Number(row.bundlePrice) > 0)) {
+            return `<span class="fw-semibold text-primary-emphasis">Paket Rp ${formatNumberComma(row.bundlePrice)}</span>`;
+        }
+        if (row.discountType === 'SPECIAL_PRICE') {
+            return `<span class="fw-semibold text-info-emphasis">Tebus Rp ${formatNumberComma(row.discountValue)}</span>`;
+        }
         if (row.discountType === 'RATE') {
             const cap = row.maxDiscountAmount != null ? ` <span class="text-body-secondary small">(maks Rp ${formatNumberComma(row.maxDiscountAmount)})</span>` : '';
             return `<span class="fw-semibold">${Number(row.discountValue ?? 0)}%</span>${cap}`;
@@ -159,17 +165,42 @@ export function formatCell(col, val, row) {
         }
         return '<span class="text-body-secondary">-</span>';
     }
+    if (col === 'scheduleStatus') {
+        const st = String(val || row?.scheduleStatus || '').toUpperCase();
+        if (st === 'RUNNING') {
+            return '<span class="badge text-bg-success"><i class="bi bi-play-circle-fill me-1"></i>Running</span>';
+        }
+        if (st === 'PENDING') {
+            return '<span class="badge text-bg-warning text-dark"><i class="bi bi-clock-fill me-1"></i>Pending</span>';
+        }
+        if (st === 'FINISH') {
+            return '<span class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle"><i class="bi bi-check2-circle me-1"></i>Finish</span>';
+        }
+        return escapeHtml(val ?? '-');
+    }
     if (col === 'promoPeriod' && row) {
         const s = row.startAt ? row.startAt.replace('T', ' ').slice(0, 16) : '-';
         const e = row.endAt ? row.endAt.replace('T', ' ').slice(0, 16) : '-';
         return `<div class="small text-nowrap">${s}<br><span class="text-body-secondary">s/d ${e}</span></div>`;
     }
     if (col === 'promoScope' && row) {
+        let modeBadge = '';
+        if ((row.itemCount ?? 0) > 0) {
+            const tQty = Number(row.triggerQty ?? 1);
+            const rQty = Number(row.rewardQty ?? 0);
+            if (row.itemMatchMode === 'ALL_REQUIRED') {
+                modeBadge = '<span class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle me-1" title="Wajib beli seluruh komponen item">Wajib Semua</span>';
+            } else if (rQty > 0) {
+                modeBadge = `<span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle me-1" title="Mix &amp; Match: ${tQty} Trigger &rarr; ${rQty} Reward">Mix ${tQty}&rarr;${rQty}</span>`;
+            } else if (tQty > 1) {
+                modeBadge = `<span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle me-1" title="Mix &amp; Match minimal beli ${tQty} item">Mix &ge;${tQty}</span>`;
+            }
+        }
         const itemBadge = `<span class="badge text-bg-light border text-dark me-1"><i class="bi bi-box-seam me-1"></i>${row.itemCount ?? 0} Item</span>`;
         const siteLabel = (row.siteCount ?? 0) > 0 ? `${row.siteCount} Cabang` : 'Semua Cabang';
         const siteBadge = `<span class="badge text-bg-light border text-dark me-1"><i class="bi bi-shop me-1"></i>${siteLabel}</span>`;
         const tierBadge = (row.tierCount ?? 0) > 0 ? `<span class="badge text-bg-light border text-dark"><i class="bi bi-layers me-1"></i>${row.tierCount} Tier</span>` : '';
-        return `<div class="text-nowrap">${itemBadge}${siteBadge}${tierBadge}</div>`;
+        return `<div class="text-nowrap">${modeBadge}${itemBadge}${siteBadge}${tierBadge}</div>`;
     }
     if (col === 'priority' && row && row.promoCode !== undefined) {
         const combo = row.isCombinable ? ' <span class="badge text-bg-info ms-1" title="Dapat digabung promo lain">Combo</span>' : '';
@@ -268,11 +299,22 @@ export function formatCell(col, val, row) {
         const uBadge = row.unitId
             ? `<span class="badge text-bg-light border text-dark" title="${escapeHtml(row.unitName || '')}"><i class="bi bi-diagram-3 me-1"></i>${escapeHtml(row.unitCode || ('Unit ' + row.unitId))}</span>`
             : '<span class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle"><i class="bi bi-diagram-3 me-1"></i>Semua Unit</span>';
-        const bBadge = row.brandId
-            ? `<div class="small mt-1"><span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle">Brand: ${escapeHtml(row.brandCode || row.brandId)}</span></div>`
-            : `<div class="small mt-1"><span class="badge bg-success-subtle text-success-emphasis border border-success-subtle">${row.unitId ? 'Semua Barang Unit' : 'Semua Brand'}</span></div>`;
+        const brands = Array.isArray(row.brands) ? row.brands : [];
+        let bBadge;
+        if (brands.length > 0) {
+            const maxShow = 2;
+            const shown = brands.slice(0, maxShow)
+                .map(b => `<span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle me-1" title="${escapeHtml(b.brandName || '')}">${escapeHtml(b.brandCode || ('#' + b.brandId))}</span>`)
+                .join('');
+            const extra = brands.length > maxShow
+                ? `<span class="badge text-bg-secondary" title="${escapeHtml(brands.slice(maxShow).map(b => b.brandCode).join(', '))}">+${brands.length - maxShow}</span>`
+                : '';
+            bBadge = `<div class="small mt-1 text-nowrap">${shown}${extra}</div>`;
+        } else {
+            bBadge = `<div class="small mt-1"><span class="badge bg-success-subtle text-success-emphasis border border-success-subtle">${row.unitId ? 'Semua Barang Unit' : 'Semua Brand'}</span></div>`;
+        }
         const pBadge = row.partnerId
-            ? `<div class="small mt-1"><span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">Khusus Partner: ${escapeHtml(row.partnerName || ('#' + row.partnerId))}</span></div>`
+            ? `<div class="small mt-1"><span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">${escapeHtml(row.partnerName || ('#' + row.partnerId))}</span></div>`
             : '';
         return `<div>${uBadge}${bBadge}${pBadge}</div>`;
     }

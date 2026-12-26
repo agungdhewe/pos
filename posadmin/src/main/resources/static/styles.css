@@ -235,6 +235,17 @@ body.app-shell > footer {
     max-width: 96vw;
 }
 
+#crudModalDialog.modal-xl {
+    --bs-modal-width: min(1320px, 95vw);
+    width: var(--bs-modal-width);
+    max-width: 96vw;
+}
+
+#crudModalDialog.modal-xl:not(.modal-user-resized):not(.modal-maximized) > .modal-content {
+    height: min(88dvh, 830px);
+    min-height: min(88dvh, 830px);
+}
+
 #skuDetailModal .modal-dialog {
     --bs-modal-width: min(1120px, 94vw);
     width: var(--bs-modal-width);
@@ -344,10 +355,14 @@ body.app-shell > footer {
 .modal-dialog.modal-maximized #siteBrandScrollList,
 .modal-dialog.modal-maximized #userUnitScrollList,
 .modal-dialog.modal-maximized #userSiteScrollList,
+.modal-dialog.modal-maximized #promoBrandScrollList,
+.modal-dialog.modal-maximized #promoMultiSkuList,
 .modal-dialog.modal-user-resized #siteUnitScrollList,
 .modal-dialog.modal-user-resized #siteBrandScrollList,
 .modal-dialog.modal-user-resized #userUnitScrollList,
-.modal-dialog.modal-user-resized #userSiteScrollList {
+.modal-dialog.modal-user-resized #userSiteScrollList,
+.modal-dialog.modal-user-resized #promoBrandScrollList,
+.modal-dialog.modal-user-resized #promoMultiSkuList {
     max-height: 26dvh !important;
 }
 
@@ -537,4 +552,18 @@ body.modal-resizing {
     background-color: var(--bs-primary-bg-subtle);
     color: var(--bs-primary-text-emphasis);
     font-weight: 600;
+}
+
+/* Baris Promo yang Sudah Lewat (FINISH): Greyed kecuali kolom Aksi */
+.table > tbody > tr.promo-row-finished > td:not(.row-actions-cell) {
+    --bs-table-bg-type: transparent;
+    --bs-table-accent-bg: transparent;
+    background-color: var(--bs-secondary-bg) !important;
+    color: var(--bs-secondary-color) !important;
+    opacity: 0.56;
+    filter: grayscale(85%);
+}
+
+.flatpickr-calendar {
+    z-index: 1095 !important;
 }

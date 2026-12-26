@@ -198,7 +198,12 @@ public class BrandController {
                     b.is_active,
                     (SELECT COUNT(*) FROM sku s WHERE s.brand_id = b.brand_id) AS total_skus,
                     (SELECT COUNT(*) FROM sku s WHERE s.brand_id = b.brand_id AND NOT s.sku_isdisabled) AS active_skus,
-                    (SELECT COUNT(*) FROM promo p WHERE p.brand_id = b.brand_id OR ((p.unit_id = b.unit_id OR p.unit_id IS NULL) AND p.brand_id IS NULL AND (p.partner_id IS NULL OR p.partner_id = b.partner_id))) AS total_promos
+                    (SELECT COUNT(*) FROM promo p
+                     WHERE EXISTS (SELECT 1 FROM promo_brand pb WHERE pb.promo_id = p.promo_id AND pb.brand_id = b.brand_id)
+                        OR (NOT EXISTS (SELECT 1 FROM promo_brand pb0 WHERE pb0.promo_id = p.promo_id)
+                            AND (p.unit_id = b.unit_id OR p.unit_id IS NULL)
+                            AND (p.partner_id IS NULL OR p.partner_id = b.partner_id))
+                    ) AS total_promos
                 FROM brand b
                 JOIN unit u ON u.unit_id = b.unit_id
                 LEFT JOIN partner prt ON prt.partner_id = b.partner_id
@@ -311,8 +316,12 @@ public class BrandController {
             }
             Integer oldUnitId = existingUnits.getFirst();
             if (!Objects.equals(oldUnitId, req.unitId())) {
-                Long promoRef = jdbcTemplate.queryForObject(
-                        "SELECT COUNT(*) FROM promo WHERE brand_id = ? AND unit_id <> ?",
+                Long promoRef = jdbcTemplate.queryForObject("""
+                        SELECT COUNT(*)
+                        FROM promo_brand pb
+                        JOIN promo p ON p.promo_id = pb.promo_id
+                        WHERE pb.brand_id = ? AND p.unit_id IS NOT NULL AND p.unit_id <> ?
+                        """,
                         Long.class, id, req.unitId()
                 );
                 if (promoRef != null && promoRef > 0) {

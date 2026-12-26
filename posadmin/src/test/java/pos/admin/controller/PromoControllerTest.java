@@ -2,6 +2,7 @@ package pos.admin.controller;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -27,100 +28,237 @@ class PromoControllerTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void findAllFiltersAndReturnsRows() {
+    void findAllFiltersByScheduleStatusAndReturnsRows() {
         PromoRepository repo = mock(PromoRepository.class);
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         when(jdbc.query(anyString(), any(RowMapper.class), any(Object[].class))).thenReturn(List.of());
 
         PromoController controller = new PromoController(repo, jdbc);
-        List<PromoController.PromoRowDto> rows = controller.findAll("DISC", 1, 101, 1, "ITEM_DISC", true);
+        List<PromoController.PromoRowDto> rows = controller.findAll("DISC", 1, 101, 1, "ITEM_DISC", "RUNNING", true);
         assertEquals(0, rows.size());
     }
 
     @Test
-    void saveAutoGeneratesIdAndSyncVersionForUnitWidePromo() {
+    @SuppressWarnings("unchecked")
+    void saveSupportsMultiBrandMixMatchGroupQtyAndBundlePrice() {
         PromoRepository repo = mock(PromoRepository.class);
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         when(jdbc.queryForObject(anyString(), eq(Long.class))).thenReturn(5L, 12L);
         when(repo.save(any(PromoEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(jdbc.query(anyString(), any(RowMapper.class), eq(102)))
+                .thenReturn(List.of(new PromoController.BrandScopeRow(102, 1, 1)));
+        when(jdbc.query(anyString(), any(RowMapper.class), eq(117)))
+                .thenReturn(List.of(new PromoController.BrandScopeRow(117, 1, 1)));
 
         PromoController controller = new PromoController(repo, jdbc);
-        PromoEntity promo = new PromoEntity();
-        promo.setPromoCode("PROMO-UNIT");
-        promo.setPromoName("Promo Semua Barang Unit 1");
-        promo.setPromoType("ITEM_DISC");
-        promo.setUnitId(1);
-        promo.setBrandId(null);
-        promo.setStartAt(LocalDateTime.of(2026, 1, 1, 0, 0));
-        promo.setEndAt(LocalDateTime.of(2026, 12, 31, 23, 59));
 
-        ResponseEntity<?> res = controller.save(promo);
+        // 1. Multi-brand Mix & Match 3 Trigger -> 2 Reward within (Unit 1, Partner 1) intersection
+        PromoController.PromoSaveRequest multiBrandReq = new PromoController.PromoSaveRequest(
+                null,
+                "PROMO-MULTI-BRAND",
+                "Promo Multi Brand Konsinyasi 3 Dapat 2",
+                "BUY_X_GET_Y",
+                1,
+                1,
+                List.of(102, 117),
+                LocalDateTime.of(2026, 1, 1, 0, 0),
+                LocalDateTime.of(2026, 12, 31, 23, 59),
+                10,
+                true,
+                BigDecimal.ZERO,
+                "MIX_MATCH",
+                BigDecimal.valueOf(3),
+                BigDecimal.valueOf(2),
+                "SPECIAL_PRICE",
+                BigDecimal.valueOf(99000),
+                null,
+                null,
+                null,
+                null,
+                null,
+                true,
+                null,
+                null,
+                null
+        );
+
+        ResponseEntity<?> res = controller.save(multiBrandReq);
         assertEquals(HttpStatus.OK, res.getStatusCode());
         PromoEntity saved = (PromoEntity) res.getBody();
         assertNotNull(saved);
         assertEquals(5L, saved.getPromoId());
         assertEquals(12L, saved.getSyncVersion());
-        assertEquals(1, saved.getUnitId());
+        assertEquals("MIX_MATCH", saved.getItemMatchMode());
+        assertEquals(BigDecimal.valueOf(3), saved.getTriggerQty());
+        assertEquals(BigDecimal.valueOf(2), saved.getRewardQty());
+        verify(jdbc).update("INSERT INTO promo_brand (promo_id, brand_id) VALUES (?, ?)", 5L, 102);
+        verify(jdbc).update("INSERT INTO promo_brand (promo_id, brand_id) VALUES (?, ?)", 5L, 117);
 
-        // Also supports null unitId (Semua Unit / Lintas Unit)
+        // 2. Rejects invalid itemMatchMode or MIX_MATCH with triggerQty == 0 and minTxAmount == 0
+        PromoController.PromoSaveRequest invalidModeReq = new PromoController.PromoSaveRequest(
+                null, "BAD-MODE", "Bad Mode", "BUNDLE", 1, null, List.of(),
+                LocalDateTime.of(2026, 1, 1, 0, 0), LocalDateTime.of(2026, 12, 31, 23, 59),
+                20, false, BigDecimal.ZERO, "UNKNOWN_MODE", BigDecimal.valueOf(3), BigDecimal.ZERO,
+                "BUNDLE_PRICE", BigDecimal.ZERO, BigDecimal.valueOf(299000), null, null, null, null, true, null, null, null
+        );
+        assertEquals(HttpStatus.BAD_REQUEST, controller.save(invalidModeReq).getStatusCode());
+
+        PromoController.PromoSaveRequest zeroTriggerMixMatch = new PromoController.PromoSaveRequest(
+                null, "ZERO-TRIG", "Zero Trigger", "BUNDLE", 1, null, List.of(),
+                LocalDateTime.of(2026, 1, 1, 0, 0), LocalDateTime.of(2026, 12, 31, 23, 59),
+                20, false, BigDecimal.ZERO, "MIX_MATCH", BigDecimal.ZERO, BigDecimal.ZERO,
+                "BUNDLE_PRICE", BigDecimal.ZERO, BigDecimal.valueOf(299000), null, null, null, null, true, null, null, null
+        );
+        assertEquals(HttpStatus.BAD_REQUEST, controller.save(zeroTriggerMixMatch).getStatusCode());
+
+        // 3. BUNDLE with BUNDLE_PRICE requires bundlePrice > 0
+        PromoController.PromoSaveRequest missingBundlePrice = new PromoController.PromoSaveRequest(
+                null,
+                "BUNDLE-NO-PRICE",
+                "Paket Tanpa Harga",
+                "BUNDLE",
+                1,
+                null,
+                List.of(),
+                LocalDateTime.of(2026, 1, 1, 0, 0),
+                LocalDateTime.of(2026, 12, 31, 23, 59),
+                20,
+                false,
+                BigDecimal.ZERO,
+                "MIX_MATCH",
+                BigDecimal.valueOf(3),
+                BigDecimal.ZERO,
+                "BUNDLE_PRICE",
+                BigDecimal.ZERO,
+                null,
+                null,
+                null,
+                null,
+                null,
+                true,
+                null,
+                null,
+                null
+        );
+        assertEquals(HttpStatus.BAD_REQUEST, controller.save(missingBundlePrice).getStatusCode());
+
+        // 4. Valid Mix & Match Member Bundling (min 3 items across SKUs, null unitId)
         when(jdbc.queryForObject(anyString(), eq(Long.class))).thenReturn(6L, 13L);
-        PromoEntity allUnitsPromo = new PromoEntity();
-        allUnitsPromo.setPromoCode("PROMO-ALL-UNITS");
-        allUnitsPromo.setPromoName("Promo Lintas Semua Unit");
-        allUnitsPromo.setPromoType("TX_DISC");
-        allUnitsPromo.setUnitId(null);
-        allUnitsPromo.setPartnerId(1);
-        allUnitsPromo.setBrandId(null);
-        allUnitsPromo.setStartAt(LocalDateTime.of(2026, 1, 1, 0, 0));
-        allUnitsPromo.setEndAt(LocalDateTime.of(2026, 12, 31, 23, 59));
-
-        ResponseEntity<?> allUnitsRes = controller.save(allUnitsPromo);
-        assertEquals(HttpStatus.OK, allUnitsRes.getStatusCode());
-        PromoEntity savedAllUnits = (PromoEntity) allUnitsRes.getBody();
-        assertNotNull(savedAllUnits);
-        assertEquals(null, savedAllUnits.getUnitId());
-        assertEquals(1, savedAllUnits.getPartnerId());
+        PromoController.PromoSaveRequest validBundleReq = new PromoController.PromoSaveRequest(
+                null,
+                "BUNDLE-MIX3-ALL-UNITS",
+                "Mix & Match Beli 3 Rp 3.899.000",
+                "BUNDLE",
+                null,
+                1,
+                List.of(),
+                LocalDateTime.of(2026, 1, 1, 0, 0),
+                LocalDateTime.of(2026, 12, 31, 23, 59),
+                20,
+                false,
+                BigDecimal.ZERO,
+                "MIX_MATCH",
+                BigDecimal.valueOf(3),
+                BigDecimal.ZERO,
+                "BUNDLE_PRICE",
+                BigDecimal.ZERO,
+                BigDecimal.valueOf(3899000),
+                null,
+                null,
+                null,
+                null,
+                true,
+                null,
+                null,
+                null
+        );
+        ResponseEntity<?> validBundleRes = controller.save(validBundleReq);
+        assertEquals(HttpStatus.OK, validBundleRes.getStatusCode());
+        PromoEntity savedBundle = (PromoEntity) validBundleRes.getBody();
+        assertNotNull(savedBundle);
+        assertNull(savedBundle.getUnitId());
+        assertEquals(1, savedBundle.getPartnerId());
+        assertEquals("MIX_MATCH", savedBundle.getItemMatchMode());
+        assertEquals(BigDecimal.valueOf(3), savedBundle.getTriggerQty());
+        assertEquals("BUNDLE_PRICE", savedBundle.getDiscountType());
+        assertEquals(BigDecimal.valueOf(3899000), savedBundle.getBundlePrice());
     }
 
     @Test
     @SuppressWarnings("unchecked")
-    void saveRejectsBrandOutsidePromoUnit() {
+    void saveRejectsBrandOutsidePromoUnitOrPartnerIntersection() {
         PromoRepository repo = mock(PromoRepository.class);
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
-        when(jdbc.query(anyString(), any(RowMapper.class), eq(201))).thenReturn(List.of(2));
+        when(jdbc.query(anyString(), any(RowMapper.class), eq(201)))
+                .thenReturn(List.of(new PromoController.BrandScopeRow(201, 2, null)));
 
         PromoController controller = new PromoController(repo, jdbc);
-        PromoEntity promo = new PromoEntity();
-        promo.setPromoCode("PROMO-MISMATCH");
-        promo.setPromoName("Promo Salah Unit");
-        promo.setPromoType("ITEM_DISC");
-        promo.setUnitId(1);
-        promo.setBrandId(201); // Brand 201 belongs to Unit 2
-        promo.setStartAt(LocalDateTime.of(2026, 1, 1, 0, 0));
-        promo.setEndAt(LocalDateTime.of(2026, 12, 31, 23, 59));
+        PromoController.PromoSaveRequest wrongUnitReq = new PromoController.PromoSaveRequest(
+                null,
+                "PROMO-MISMATCH",
+                "Promo Salah Unit",
+                "ITEM_DISC",
+                1,
+                null,
+                List.of(201),
+                LocalDateTime.of(2026, 1, 1, 0, 0),
+                LocalDateTime.of(2026, 12, 31, 23, 59),
+                100,
+                false,
+                BigDecimal.ZERO,
+                "MIX_MATCH",
+                BigDecimal.ONE,
+                BigDecimal.ZERO,
+                "RATE",
+                BigDecimal.TEN,
+                null,
+                null,
+                null,
+                null,
+                null,
+                true,
+                null,
+                null,
+                null
+        );
+        assertEquals(HttpStatus.BAD_REQUEST, controller.save(wrongUnitReq).getStatusCode());
 
-        ResponseEntity<?> res = controller.save(promo);
-        assertEquals(HttpStatus.BAD_REQUEST, res.getStatusCode());
-
-        // Brand in same Unit (1) but not belonging to selected Partner (1) -> rejected 400
         when(jdbc.query(anyString(), any(RowMapper.class), eq(101)))
-                .thenReturn(List.of(1))
-                .thenReturn(java.util.Collections.singletonList(null));
-        PromoEntity nonIntersectingBrand = new PromoEntity();
-        nonIntersectingBrand.setPromoCode("PROMO-PARTNER-MISMATCH");
-        nonIntersectingBrand.setPromoName("Promo Brand Bukan Milik Partner");
-        nonIntersectingBrand.setPromoType("ITEM_DISC");
-        nonIntersectingBrand.setUnitId(1);
-        nonIntersectingBrand.setPartnerId(1);
-        nonIntersectingBrand.setBrandId(101); // GEOX is regular (partner_id = null), outside (unit=1, partner=1) intersection
-        nonIntersectingBrand.setStartAt(LocalDateTime.of(2026, 1, 1, 0, 0));
-        nonIntersectingBrand.setEndAt(LocalDateTime.of(2026, 12, 31, 23, 59));
-        assertEquals(HttpStatus.BAD_REQUEST, controller.save(nonIntersectingBrand).getStatusCode());
+                .thenReturn(List.of(new PromoController.BrandScopeRow(101, 1, null)));
+        PromoController.PromoSaveRequest wrongPartnerReq = new PromoController.PromoSaveRequest(
+                null,
+                "PROMO-PARTNER-MISMATCH",
+                "Promo Brand Bukan Milik Partner",
+                "ITEM_DISC",
+                1,
+                1,
+                List.of(101),
+                LocalDateTime.of(2026, 1, 1, 0, 0),
+                LocalDateTime.of(2026, 12, 31, 23, 59),
+                100,
+                false,
+                BigDecimal.ZERO,
+                "MIX_MATCH",
+                BigDecimal.ONE,
+                BigDecimal.ZERO,
+                "RATE",
+                BigDecimal.TEN,
+                null,
+                null,
+                null,
+                null,
+                null,
+                true,
+                null,
+                null,
+                null
+        );
+        assertEquals(HttpStatus.BAD_REQUEST, controller.save(wrongPartnerReq).getStatusCode());
     }
 
     @Test
     @SuppressWarnings("unchecked")
-    void manageItemsSitesAndTiersBumpsSyncVersion() {
+    void manageItemsSitesAndTiersBumpsSyncVersionAndComputesScheduleStatus() {
         PromoRepository repo = mock(PromoRepository.class);
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         when(repo.existsById(1L)).thenReturn(true);
@@ -130,7 +268,8 @@ class PromoControllerTest {
         entity.setPromoId(1L);
         entity.setPromoCode("P1");
         entity.setUnitId(1);
-        entity.setBrandId(null);
+        entity.setStartAt(LocalDateTime.now().minusDays(2));
+        entity.setEndAt(LocalDateTime.now().plusDays(5));
         when(repo.findById(1L)).thenReturn(Optional.of(entity));
         when(jdbc.query(anyString(), any(RowMapper.class), eq(1L))).thenReturn(List.of());
         when(jdbc.query(anyString(), any(RowMapper.class), eq("UNIT-FSH"), eq("UNIT-FSH"))).thenReturn(List.of(1));
@@ -141,6 +280,7 @@ class PromoControllerTest {
 
         PromoController.PromoDetailDto details = controller.getDetails(1L);
         assertEquals("P1", details.promo().getPromoCode());
+        assertEquals("RUNNING", details.scheduleStatus());
 
         PromoController.PromoItemDto addedItem = controller.addItem(
                 1L,
@@ -162,7 +302,7 @@ class PromoControllerTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void partnerScopedPromoRestrictsTargetSkuToThatPartnerOnly() {
+    void partnerAndMultiBrandScopedPromoRestrictsTargetSkuAccordingly() {
         PromoRepository repo = mock(PromoRepository.class);
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         when(jdbc.queryForObject(anyString(), eq(Long.class))).thenReturn(15L);
@@ -171,9 +311,9 @@ class PromoControllerTest {
         partnerPromo.setPromoId(11L);
         partnerPromo.setPromoCode("PARTNER1-ONLY");
         partnerPromo.setUnitId(1);
-        partnerPromo.setBrandId(null);
         partnerPromo.setPartnerId(1);
         when(repo.findById(11L)).thenReturn(Optional.of(partnerPromo));
+        when(jdbc.query(anyString(), any(RowMapper.class), eq(11L))).thenReturn(List.of(102, 117));
 
         PromoController controller = new PromoController(repo, jdbc);
 
@@ -183,10 +323,10 @@ class PromoControllerTest {
                 controller.addItem(11L, new PromoController.PromoItemRequest("SKU", "GEOX-SP-001", BigDecimal.ONE, "TRIGGER"))
         );
 
-        when(jdbc.query(anyString(), any(RowMapper.class), eq("OTHER-PARTNER-SKU")))
-                .thenReturn(List.of(new PromoController.BrandScopeRow(405, 1, 2)));
+        when(jdbc.query(anyString(), any(RowMapper.class), eq("FURLA-BG-001")))
+                .thenReturn(List.of(new PromoController.BrandScopeRow(116, 1, 1)));
         assertThrows(ResponseStatusException.class, () ->
-                controller.addItem(11L, new PromoController.PromoItemRequest("SKU", "OTHER-PARTNER-SKU", BigDecimal.ONE, "TRIGGER"))
+                controller.addItem(11L, new PromoController.PromoItemRequest("SKU", "FURLA-BG-001", BigDecimal.ONE, "TRIGGER"))
         );
 
         when(jdbc.query(anyString(), any(RowMapper.class), eq("CLK-SP-001")))

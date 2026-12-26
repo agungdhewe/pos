@@ -627,27 +627,50 @@ INSERT INTO siteevent (siteevent_id, site_id, event_code, event_name, start_at, 
 ON CONFLICT (siteevent_id) DO NOTHING;
 
 -- ============================================================================
--- 9. Promos (12 Promo Lintas Unit, Brand & Partner) + Rules (promo_item, promo_site, promo_tier)
+-- 9. Promos (15 Promo Lintas Unit, Multi-Brand, Partner, Mix & Match & Jadwal) + Rules (promo_brand, promo_item, promo_site, promo_tier)
 -- ============================================================================
 INSERT INTO promo (
-    promo_id, promo_code, promo_name, promo_type, unit_id, brand_id, partner_id,
+    promo_id, promo_code, promo_name, promo_type, unit_id, partner_id,
     start_at, end_at, priority, is_combinable, min_tx_amount,
-    discount_type, discount_value, max_discount_amount, valid_days, sync_version, is_active
+    item_match_mode, trigger_qty, reward_qty,
+    discount_type, discount_value, bundle_price, max_discount_amount, valid_days, sync_version, is_active
 ) VALUES
-(1,  'DISC10-FOOTWEAR',   'Diskon 10% Sepatu GEOX Pilihan',                  'ITEM_DISC',   1, 101,  NULL, '2026-01-01 00:00:00', '2026-12-31 23:59:59', 10, TRUE,  0.00,       'RATE',      10.00,     500000.00, NULL,            1,  TRUE),
-(2,  'YE-CASHBACK-100K',  'Potongan Belanja Fashion Rp 100.000',             'TX_DISC',     1, NULL, NULL, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 20, FALSE, 2000000.00, 'VALUE',     100000.00, NULL,      NULL,            2,  TRUE),
-(3,  'BUY2-SANDAL',       'Beli 2 Sandal GEOX Gratis 1',                     'BUY_X_GET_Y', 1, 101,  NULL, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 30, FALSE, 0.00,       'FREE_ITEM', 1.00,      NULL,      '1,2,3,4,5,6,7', 3,  TRUE),
-(4,  'BUNDLE-TAS-SEPATU', 'Paket Bundling Sepatu + Tas GEOX',                'BUNDLE',      1, 101,  NULL, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 40, FALSE, 0.00,       'VALUE',     300000.00, NULL,      NULL,            4,  FALSE),
-(5,  'ALL-FSH-5PCT',      'Diskon 5% Semua Barang Unit Fashion',             'ITEM_DISC',   1, NULL, NULL, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 50, TRUE,  0.00,       'RATE',      5.00,      250000.00, NULL,            5,  TRUE),
-(6,  'SAM-TRAVEL-150K',   'Potongan Rp 150.000 Produk Samsonite',            'ITEM_DISC',   2, 201,  NULL, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 15, FALSE, 1500000.00, 'VALUE',     150000.00, NULL,      NULL,            6,  TRUE),
-(7,  'BTY-GLOW-10PCT',    'Diskon 10% Semua Produk Beauty',                  'ITEM_DISC',   4, NULL, NULL, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 25, TRUE,  1000000.00, 'RATE',      10.00,     400000.00, '5,6,7',         7,  TRUE),
-(8,  'LEGO-HOLIDAY-200K', 'Potongan Rp 200.000 Koleksi LEGO',                'ITEM_DISC',   5, 501,  NULL, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 18, FALSE, 1500000.00, 'VALUE',     200000.00, NULL,      NULL,            8,  TRUE),
-(9,  'HOME-YEAREND-250K', 'Cashback Rp 250.000 Home & Living',               'TX_DISC',     6, NULL, NULL, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 22, FALSE, 3000000.00, 'VALUE',     250000.00, NULL,      NULL,            9,  TRUE),
-(10, 'LANCOME-VIP-15PCT', 'Diskon Spesial 15% Lancome Paris',                'ITEM_DISC',   4, 401,  NULL, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 12, FALSE, 0.00,       'RATE',      15.00,     500000.00, NULL,            10, TRUE),
-(11, 'MITRAMODE-10PCT',   'Diskon 10% Koleksi Konsinyasi Mitra Mode',        'ITEM_DISC',   1, NULL, 1,    '2026-01-01 00:00:00', '2026-12-31 23:59:59', 14, TRUE,  0.00,       'RATE',      10.00,     350000.00, NULL,            11, TRUE),
-(12, 'PRESTIGE-BTY-150K', 'Potongan Rp 150.000 Kosmetik Prestige Konsinyasi','ITEM_DISC',   4, NULL, 2,    '2026-12-01 00:00:00', '2026-12-31 23:59:59', 16, FALSE, 1500000.00, 'VALUE',     150000.00, NULL,      NULL,            12, TRUE)
+(1,  'DISC10-FOOTWEAR',   'Diskon 10% Sepatu GEOX Pilihan',                  'ITEM_DISC',   1, NULL, '2026-01-01 00:00:00', '2026-12-31 23:59:59', 10, TRUE,  0.00,       'MIX_MATCH',    1.000, 0.000, 'RATE',         10.00,     NULL,       500000.00, NULL,            1,  TRUE),
+(2,  'YE-CASHBACK-100K',  'Potongan Belanja Fashion Rp 100.000',             'TX_DISC',     1, NULL, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 20, FALSE, 2000000.00, 'MIX_MATCH',    1.000, 0.000, 'VALUE',        100000.00, NULL,       NULL,      NULL,            2,  TRUE),
+(3,  'BUY2-SANDAL',       'Beli 2 Sandal GEOX Gratis 1',                     'BUY_X_GET_Y', 1, NULL, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 30, FALSE, 0.00,       'MIX_MATCH',    2.000, 1.000, 'FREE_ITEM',    1.00,      NULL,       NULL,      '1,2,3,4,5,6,7', 3,  TRUE),
+(4,  'BUNDLE-TAS-SEPATU', 'Paket Bundling Sepatu + Tas GEOX',                'BUNDLE',      1, NULL, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 40, FALSE, 0.00,       'ALL_REQUIRED', 2.000, 0.000, 'BUNDLE_PRICE', 0.00,      3899000.00, NULL,      NULL,            4,  FALSE),
+(5,  'ALL-FSH-5PCT',      'Diskon 5% Semua Barang Unit Fashion',             'ITEM_DISC',   1, NULL, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 50, TRUE,  0.00,       'MIX_MATCH',    1.000, 0.000, 'RATE',         5.00,      NULL,       250000.00, NULL,            5,  TRUE),
+(6,  'SAM-TRAVEL-150K',   'Potongan Rp 150.000 Produk Samsonite',            'ITEM_DISC',   2, NULL, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 15, FALSE, 1500000.00, 'MIX_MATCH',    1.000, 0.000, 'VALUE',        150000.00, NULL,       NULL,      NULL,            6,  TRUE),
+(7,  'BTY-GLOW-10PCT',    'Diskon 10% Semua Produk Beauty',                  'ITEM_DISC',   4, NULL, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 25, TRUE,  1000000.00, 'MIX_MATCH',    1.000, 0.000, 'RATE',         10.00,     NULL,       400000.00, '5,6,7',         7,  TRUE),
+(8,  'LEGO-HOLIDAY-200K', 'Potongan Rp 200.000 Koleksi LEGO',                'ITEM_DISC',   5, NULL, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 18, FALSE, 1500000.00, 'MIX_MATCH',    1.000, 0.000, 'VALUE',        200000.00, NULL,       NULL,      NULL,            8,  TRUE),
+(9,  'HOME-YEAREND-250K', 'Cashback Rp 250.000 Home & Living',               'TX_DISC',     6, NULL, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 22, FALSE, 3000000.00, 'MIX_MATCH',    1.000, 0.000, 'VALUE',        250000.00, NULL,       NULL,      NULL,            9,  TRUE),
+(10, 'LANCOME-VIP-15PCT', 'Diskon Spesial 15% Lancome Paris',                'ITEM_DISC',   4, NULL, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 12, FALSE, 0.00,       'MIX_MATCH',    1.000, 0.000, 'RATE',         15.00,     NULL,       500000.00, NULL,            10, TRUE),
+(11, 'MITRAMODE-10PCT',   'Diskon 10% Koleksi Konsinyasi Mitra Mode',        'ITEM_DISC',   1, 1,    '2026-01-01 00:00:00', '2026-12-31 23:59:59', 14, TRUE,  0.00,       'MIX_MATCH',    1.000, 0.000, 'RATE',         10.00,     NULL,       350000.00, NULL,            11, TRUE),
+(12, 'PRESTIGE-BTY-150K', 'Potongan Rp 150.000 Kosmetik Prestige Konsinyasi','ITEM_DISC',   4, 2,    '2026-12-01 00:00:00', '2026-12-31 23:59:59', 16, FALSE, 1500000.00, 'MIX_MATCH',    1.000, 0.000, 'VALUE',        150000.00, NULL,       NULL,      NULL,            12, TRUE),
+(13, 'NOV-FOOTWEAR-FEST', 'Festival Sepatu November (Berakhir)',             'ITEM_DISC',   1, NULL, (CURRENT_DATE - INTERVAL '40 days')::timestamp, (CURRENT_DATE - INTERVAL '10 days') + TIME '23:59:59', 30, FALSE, 0.00, 'MIX_MATCH', 1.000, 0.000, 'RATE', 15.00, NULL, 300000.00, NULL, 13, TRUE),
+(14, 'NEXTMONTH-BUNDLE',  'Paket Bundling Koleksi Baru (Terjadwal)',         'BUNDLE',      1, 1,    (CURRENT_DATE + INTERVAL '10 days')::timestamp, (CURRENT_DATE + INTERVAL '40 days') + TIME '23:59:59', 25, FALSE, 0.00, 'ALL_REQUIRED', 2.000, 0.000, 'BUNDLE_PRICE', 0.00, 4250000.00, NULL, NULL, 14, TRUE),
+(15, 'MIX3-FOOTWEAR-SET', 'Mix & Match Beli 3 Koleksi Pilihan Rp 4.499.000', 'BUNDLE',      1, NULL, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 19, FALSE, 0.00,       'MIX_MATCH',    3.000, 0.000, 'BUNDLE_PRICE', 0.00,      4499000.00, NULL,      NULL,            15, TRUE)
 ON CONFLICT (promo_id) DO UPDATE
-SET partner_id = EXCLUDED.partner_id;
+SET partner_id      = EXCLUDED.partner_id,
+    item_match_mode = EXCLUDED.item_match_mode,
+    trigger_qty     = EXCLUDED.trigger_qty,
+    reward_qty      = EXCLUDED.reward_qty,
+    discount_type   = EXCLUDED.discount_type,
+    discount_value  = EXCLUDED.discount_value,
+    bundle_price    = EXCLUDED.bundle_price;
+
+INSERT INTO promo_brand (promo_id, brand_id) VALUES
+(1,  101),
+(3,  101),
+(4,  101),
+(6,  201),
+(8,  501),
+(10, 401),
+(11, 102), (11, 116), (11, 117),
+(13, 101), (13, 103),
+(14, 102), (14, 117),
+(15, 101), (15, 103), (15, 104), (15, 105)
+ON CONFLICT (promo_id, brand_id) DO NOTHING;
 
 INSERT INTO promo_item (promo_item_id, promo_id, target_type, target_code, min_qty, item_role) VALUES
 (1,  1,  'CATEGORY', 'SEPATU',      1.000, 'TRIGGER'),
@@ -664,7 +687,13 @@ INSERT INTO promo_item (promo_item_id, promo_id, target_type, target_code, min_q
 (12, 11, 'SKU',      'CLK-SP-001',  1.000, 'TRIGGER'),
 (13, 11, 'SKU',      'COH-TS-001',  1.000, 'TRIGGER'),
 (14, 12, 'SKU',      'SKI-SK-001',  1.000, 'TRIGGER'),
-(15, 12, 'SKU',      'DIO-FR-001',  1.000, 'TRIGGER')
+(15, 12, 'SKU',      'DIO-FR-001',  1.000, 'TRIGGER'),
+(16, 15, 'SKU',      'GEOX-SP-001', 1.000, 'TRIGGER'),
+(17, 15, 'SKU',      'GEOX-SD-001', 1.000, 'TRIGGER'),
+(18, 15, 'SKU',      'GEOX-TS-001', 1.000, 'TRIGGER'),
+(19, 15, 'SKU',      'ECCO-SP-001', 1.000, 'TRIGGER'),
+(20, 15, 'SKU',      'HP-SP-001',   1.000, 'TRIGGER'),
+(21, 15, 'SKU',      'PDR-TS-001',  1.000, 'TRIGGER')
 ON CONFLICT (promo_item_id) DO NOTHING;
 
 INSERT INTO promo_site (promo_id, site_id) VALUES
