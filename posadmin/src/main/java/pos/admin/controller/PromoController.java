@@ -33,15 +33,15 @@ import pos.admin.entity.PromoEntity;
 import pos.admin.repository.PromoRepository;
 
 @RestController
-@RequestMapping("/api/admin/promos")
+@RequestMapping({"/api/admin/promoitems", "/api/admin/promos"})
 public class PromoController {
 
     private static final String BASE_PROMO_LIST_SQL = """
             SELECT
-                p.promo_id,
-                p.promo_code,
-                p.promo_name,
-                p.promo_type,
+                p.promoitem_id,
+                p.promoitem_code,
+                p.promoitem_name,
+                p.promoitem_type,
                 p.unit_id,
                 u.unit_code,
                 u.unit_name,
@@ -72,12 +72,12 @@ public class PromoController {
                 COALESCE(ic.item_count, 0) AS item_count,
                 COALESCE(sc.site_count, 0) AS site_count,
                 COALESCE(tc.tier_count, 0) AS tier_count
-            FROM promo p
+            FROM promoitem p
             LEFT JOIN unit u ON u.unit_id = p.unit_id
             LEFT JOIN partner prt ON prt.partner_id = p.partner_id
-            LEFT JOIN (SELECT promo_id, COUNT(*) AS item_count FROM promo_item GROUP BY promo_id) ic ON ic.promo_id = p.promo_id
-            LEFT JOIN (SELECT promo_id, COUNT(*) AS site_count FROM promo_site GROUP BY promo_id) sc ON sc.promo_id = p.promo_id
-            LEFT JOIN (SELECT promo_id, COUNT(*) AS tier_count FROM promo_tier GROUP BY promo_id) tc ON tc.promo_id = p.promo_id
+            LEFT JOIN (SELECT promoitem_id, COUNT(*) AS item_count FROM promoitem_target GROUP BY promoitem_id) ic ON ic.promoitem_id = p.promoitem_id
+            LEFT JOIN (SELECT promoitem_id, COUNT(*) AS site_count FROM promoitem_site GROUP BY promoitem_id) sc ON sc.promoitem_id = p.promoitem_id
+            LEFT JOIN (SELECT promoitem_id, COUNT(*) AS tier_count FROM promoitem_tier GROUP BY promoitem_id) tc ON tc.promoitem_id = p.promoitem_id
             WHERE 1=1
             """;
 
@@ -91,7 +91,7 @@ public class PromoController {
                 CASE WHEN p.end_at < CURRENT_TIMESTAMP THEN NULL ELSE p.start_at END ASC,
                 p.end_at DESC,
                 p.priority ASC,
-                p.promo_id ASC
+                p.promoitem_id ASC
             """;
 
     private final PromoRepository promoRepository;
@@ -137,7 +137,7 @@ public class PromoController {
         String filterSql = buildFilterSql(q, unitId, brandId, partnerId, promoType, scheduleStatus, isActive, filterParams);
 
         Long countRes = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM promo p LEFT JOIN unit u ON u.unit_id = p.unit_id WHERE 1=1" + filterSql,
+                "SELECT COUNT(*) FROM promoitem p LEFT JOIN unit u ON u.unit_id = p.unit_id WHERE 1=1" + filterSql,
                 Long.class,
                 filterParams.toArray()
         );
@@ -169,7 +169,7 @@ public class PromoController {
     ) {
         StringBuilder sql = new StringBuilder();
         if (q != null && !q.isBlank()) {
-            sql.append(" AND (LOWER(p.promo_code) LIKE LOWER(?) OR LOWER(p.promo_name) LIKE LOWER(?))");
+            sql.append(" AND (LOWER(p.promoitem_code) LIKE LOWER(?) OR LOWER(p.promoitem_name) LIKE LOWER(?))");
             String pattern = "%" + q.trim() + "%";
             params.add(pattern);
             params.add(pattern);
@@ -179,7 +179,7 @@ public class PromoController {
             params.add(unitId);
         }
         if (brandId != null) {
-            sql.append(" AND EXISTS (SELECT 1 FROM promo_brand pb WHERE pb.promo_id = p.promo_id AND pb.brand_id = ?)");
+            sql.append(" AND EXISTS (SELECT 1 FROM promoitem_brand pb WHERE pb.promoitem_id = p.promoitem_id AND pb.brand_id = ?)");
             params.add(brandId);
         }
         if (partnerId != null) {
@@ -187,7 +187,7 @@ public class PromoController {
             params.add(partnerId);
         }
         if (promoType != null && !promoType.isBlank()) {
-            sql.append(" AND p.promo_type = ?");
+            sql.append(" AND p.promoitem_type = ?");
             params.add(promoType.trim());
         }
         if (scheduleStatus != null && !scheduleStatus.isBlank()) {
@@ -249,12 +249,12 @@ public class PromoController {
     private Map<Long, List<PromoBrandDto>> loadAllPromoBrands() {
         Map<Long, List<PromoBrandDto>> map = new HashMap<>();
         jdbcTemplate.query("""
-                SELECT pb.promo_id, b.brand_id, b.brand_code, b.brand_name
-                FROM promo_brand pb
+                SELECT pb.promoitem_id, b.brand_id, b.brand_code, b.brand_name
+                FROM promoitem_brand pb
                 JOIN brand b ON b.brand_id = pb.brand_id
                 ORDER BY LOWER(b.brand_code) ASC, b.brand_id ASC
                 """, rs -> {
-            long pid = rs.getLong("promo_id");
+            long pid = rs.getLong("promoitem_id");
             map.computeIfAbsent(pid, k -> new ArrayList<>())
                     .add(new PromoBrandDto(
                             rs.getInt("brand_id"),
@@ -268,7 +268,7 @@ public class PromoController {
     private List<PromoRowDto> queryPromos(String sql, Object[] args) {
         Map<Long, List<PromoBrandDto>> brandsByPromo = loadAllPromoBrands();
         return jdbcTemplate.query(sql, (rs, rowNum) -> {
-            long promoId = rs.getLong("promo_id");
+            long promoId = rs.getLong("promoitem_id");
             List<PromoBrandDto> brands = brandsByPromo.getOrDefault(promoId, List.of());
             List<Integer> brandIds = brands.stream().map(PromoBrandDto::brandId).toList();
             Time timeFrom = rs.getTime("valid_time_from");
@@ -281,9 +281,9 @@ public class PromoController {
             }
             return new PromoRowDto(
                     promoId,
-                    rs.getString("promo_code"),
-                    rs.getString("promo_name"),
-                    rs.getString("promo_type"),
+                    rs.getString("promoitem_code"),
+                    rs.getString("promoitem_name"),
+                    rs.getString("promoitem_type"),
                     rs.getObject("unit_id") != null ? rs.getInt("unit_id") : null,
                     rs.getString("unit_code"),
                     rs.getString("unit_name"),
@@ -436,9 +436,9 @@ public class PromoController {
 
         List<PromoBrandDto> brands = jdbcTemplate.query("""
                 SELECT b.brand_id, b.brand_code, b.brand_name
-                FROM promo_brand pb
+                FROM promoitem_brand pb
                 JOIN brand b ON b.brand_id = pb.brand_id
-                WHERE pb.promo_id = ?
+                WHERE pb.promoitem_id = ?
                 ORDER BY LOWER(b.brand_code) ASC, b.brand_id ASC
                 """, (rs, rowNum) -> new PromoBrandDto(
                 rs.getInt("brand_id"),
@@ -448,9 +448,9 @@ public class PromoController {
 
         List<PromoSiteDto> sites = jdbcTemplate.query("""
                 SELECT ps.site_id, s.site_code, s.site_name
-                FROM promo_site ps
+                FROM promoitem_site ps
                 JOIN site s ON s.site_id = ps.site_id
-                WHERE ps.promo_id = ?
+                WHERE ps.promoitem_id = ?
                 ORDER BY ps.site_id ASC
                 """, (rs, rowNum) -> new PromoSiteDto(
                 rs.getInt("site_id"),
@@ -460,8 +460,8 @@ public class PromoController {
 
         List<PromoItemDto> items = jdbcTemplate.query("""
                 SELECT
-                    pi.promo_item_id,
-                    pi.promo_id,
+                    pi.promoitem_target_id,
+                    pi.promoitem_id,
                     pi.target_type,
                     pi.target_code,
                     pi.min_qty,
@@ -469,12 +469,12 @@ public class PromoController {
                     sk.sku_name,
                     b.brand_name,
                     un.unit_name
-                FROM promo_item pi
+                FROM promoitem_target pi
                 LEFT JOIN sku sk ON pi.target_type = 'SKU' AND sk.sku_code = pi.target_code
                 LEFT JOIN brand b ON pi.target_type = 'BRAND' AND (b.brand_code = pi.target_code OR CAST(b.brand_id AS VARCHAR) = pi.target_code)
                 LEFT JOIN unit un ON pi.target_type = 'UNIT' AND (un.unit_code = pi.target_code OR CAST(un.unit_id AS VARCHAR) = pi.target_code)
-                WHERE pi.promo_id = ?
-                ORDER BY pi.item_role DESC, pi.promo_item_id ASC
+                WHERE pi.promoitem_id = ?
+                ORDER BY pi.item_role DESC, pi.promoitem_target_id ASC
                 """, (rs, rowNum) -> {
             String type = rs.getString("target_type");
             String code = rs.getString("target_code");
@@ -485,8 +485,8 @@ public class PromoController {
                 default -> "Kategori " + code;
             };
             return new PromoItemDto(
-                    rs.getLong("promo_item_id"),
-                    rs.getLong("promo_id"),
+                    rs.getLong("promoitem_target_id"),
+                    rs.getLong("promoitem_id"),
                     type,
                     code,
                     label,
@@ -496,13 +496,13 @@ public class PromoController {
         }, id);
 
         List<PromoTierDto> tiers = jdbcTemplate.query("""
-                SELECT promo_tier_id, promo_id, min_qty, customer_tier, discount_type, discount_value
-                FROM promo_tier
-                WHERE promo_id = ?
-                ORDER BY min_qty ASC, promo_tier_id ASC
+                SELECT promoitem_tier_id, promoitem_id, min_qty, customer_tier, discount_type, discount_value
+                FROM promoitem_tier
+                WHERE promoitem_id = ?
+                ORDER BY min_qty ASC, promoitem_tier_id ASC
                 """, (rs, rowNum) -> new PromoTierDto(
-                rs.getLong("promo_tier_id"),
-                rs.getLong("promo_id"),
+                rs.getLong("promoitem_tier_id"),
+                rs.getLong("promoitem_id"),
                 rs.getBigDecimal("min_qty"),
                 rs.getString("customer_tier"),
                 rs.getString("discount_type"),
@@ -590,7 +590,7 @@ public class PromoController {
         PromoEntity promo = new PromoEntity();
         Long promoId = req.promoId();
         if (promoId == null) {
-            Long nextId = jdbcTemplate.queryForObject("SELECT COALESCE(MAX(promo_id), 0) + 1 FROM promo", Long.class);
+            Long nextId = jdbcTemplate.queryForObject("SELECT COALESCE(MAX(promoitem_id), 0) + 1 FROM promoitem", Long.class);
             promoId = nextId != null ? nextId : 1L;
         }
         promo.setPromoId(promoId);
@@ -623,9 +623,9 @@ public class PromoController {
             PromoEntity saved = promoRepository.save(promo);
             promoRepository.flush();
 
-            jdbcTemplate.update("DELETE FROM promo_brand WHERE promo_id = ?", promoId);
+            jdbcTemplate.update("DELETE FROM promoitem_brand WHERE promoitem_id = ?", promoId);
             for (Integer brandId : brandIds) {
-                jdbcTemplate.update("INSERT INTO promo_brand (promo_id, brand_id) VALUES (?, ?)", promoId, brandId);
+                jdbcTemplate.update("INSERT INTO promoitem_brand (promoitem_id, brand_id) VALUES (?, ?)", promoId, brandId);
             }
 
             if (req.siteIds() != null) {
@@ -662,7 +662,7 @@ public class PromoController {
 
     private List<Integer> loadPromoBrandIds(Long promoId) {
         return jdbcTemplate.query(
-                "SELECT brand_id FROM promo_brand WHERE promo_id = ? ORDER BY brand_id ASC",
+                "SELECT brand_id FROM promoitem_brand WHERE promoitem_id = ? ORDER BY brand_id ASC",
                 (rs, r) -> rs.getInt("brand_id"),
                 promoId
         );
@@ -682,7 +682,7 @@ public class PromoController {
     }
 
     private void replaceItemsInternal(PromoEntity promo, List<Integer> promoBrandIds, List<PromoItemRequest> items) {
-        jdbcTemplate.update("DELETE FROM promo_item WHERE promo_id = ?", promo.getPromoId());
+        jdbcTemplate.update("DELETE FROM promoitem_target WHERE promoitem_id = ?", promo.getPromoId());
         for (PromoItemRequest itemReq : items) {
             if (itemReq != null) {
                 insertSingleItem(promo, promoBrandIds, itemReq);
@@ -709,11 +709,11 @@ public class PromoController {
                 ? req.minQty()
                 : BigDecimal.ONE;
 
-        Long nextItemId = jdbcTemplate.queryForObject("SELECT COALESCE(MAX(promo_item_id), 0) + 1 FROM promo_item", Long.class);
+        Long nextItemId = jdbcTemplate.queryForObject("SELECT COALESCE(MAX(promoitem_target_id), 0) + 1 FROM promoitem_target", Long.class);
         long itemId = nextItemId != null ? nextItemId : 1L;
 
         jdbcTemplate.update("""
-                INSERT INTO promo_item (promo_item_id, promo_id, target_type, target_code, min_qty, item_role)
+                INSERT INTO promoitem_target (promoitem_target_id, promoitem_id, target_type, target_code, min_qty, item_role)
                 VALUES (?, ?, ?, ?, ?, ?)
                 """, itemId, promo.getPromoId(), type, code, minQty, role);
         return new PromoItemDto(itemId, promo.getPromoId(), type, code, code, minQty, role);
@@ -808,7 +808,7 @@ public class PromoController {
     @Transactional
     public void deleteItem(@PathVariable Long id, @PathVariable Long itemId) {
         int deleted = jdbcTemplate.update(
-                "DELETE FROM promo_item WHERE promo_id = ? AND promo_item_id = ?",
+                "DELETE FROM promoitem_target WHERE promoitem_id = ? AND promoitem_target_id = ?",
                 id, itemId
         );
         if (deleted == 0) {
@@ -857,9 +857,9 @@ public class PromoController {
                 }
             }
         }
-        jdbcTemplate.update("DELETE FROM promo_site WHERE promo_id = ?", promo.getPromoId());
+        jdbcTemplate.update("DELETE FROM promoitem_site WHERE promoitem_id = ?", promo.getPromoId());
         for (Integer siteId : siteIds) {
-            jdbcTemplate.update("INSERT INTO promo_site (promo_id, site_id) VALUES (?, ?)", promo.getPromoId(), siteId);
+            jdbcTemplate.update("INSERT INTO promoitem_site (promoitem_id, site_id) VALUES (?, ?)", promo.getPromoId(), siteId);
         }
         return siteIds;
     }
@@ -876,7 +876,7 @@ public class PromoController {
     }
 
     private void replaceTiersInternal(Long promoId, List<PromoTierRequest> tiers) {
-        jdbcTemplate.update("DELETE FROM promo_tier WHERE promo_id = ?", promoId);
+        jdbcTemplate.update("DELETE FROM promoitem_tier WHERE promoitem_id = ?", promoId);
         for (PromoTierRequest tierReq : tiers) {
             if (tierReq != null) {
                 insertSingleTier(promoId, tierReq);
@@ -896,11 +896,11 @@ public class PromoController {
                 : "RATE";
         BigDecimal discountValue = req.discountValue() != null ? req.discountValue() : BigDecimal.ZERO;
 
-        Long nextTierId = jdbcTemplate.queryForObject("SELECT COALESCE(MAX(promo_tier_id), 0) + 1 FROM promo_tier", Long.class);
+        Long nextTierId = jdbcTemplate.queryForObject("SELECT COALESCE(MAX(promoitem_tier_id), 0) + 1 FROM promoitem_tier", Long.class);
         long tierId = nextTierId != null ? nextTierId : 1L;
 
         jdbcTemplate.update("""
-                INSERT INTO promo_tier (promo_tier_id, promo_id, min_qty, customer_tier, discount_type, discount_value)
+                INSERT INTO promoitem_tier (promoitem_tier_id, promoitem_id, min_qty, customer_tier, discount_type, discount_value)
                 VALUES (?, ?, ?, ?, ?, ?)
                 """, tierId, promoId, minQty, customerTier, discountType, discountValue);
         return new PromoTierDto(tierId, promoId, minQty, customerTier, discountType, discountValue);
@@ -912,7 +912,7 @@ public class PromoController {
     @Transactional
     public void deleteTier(@PathVariable Long id, @PathVariable Long tierId) {
         int deleted = jdbcTemplate.update(
-                "DELETE FROM promo_tier WHERE promo_id = ? AND promo_tier_id = ?",
+                "DELETE FROM promoitem_tier WHERE promoitem_id = ? AND promoitem_tier_id = ?",
                 id, tierId
         );
         if (deleted == 0) {
@@ -928,13 +928,13 @@ public class PromoController {
     }
 
     private long nextPromoSyncVersion() {
-        Long next = jdbcTemplate.queryForObject("SELECT COALESCE(MAX(sync_version), 0) + 1 FROM promo", Long.class);
+        Long next = jdbcTemplate.queryForObject("SELECT COALESCE(MAX(sync_version), 0) + 1 FROM promoitem", Long.class);
         return next != null ? next : 1L;
     }
 
     private void bumpPromoSyncVersion(Long promoId) {
         long next = nextPromoSyncVersion();
-        jdbcTemplate.update("UPDATE promo SET sync_version = ? WHERE promo_id = ?", next, promoId);
+        jdbcTemplate.update("UPDATE promoitem SET sync_version = ? WHERE promoitem_id = ?", next, promoId);
     }
 
     record BrandScopeRow(Integer brandId, Integer unitId, Integer partnerId) {}

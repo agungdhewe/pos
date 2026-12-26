@@ -103,7 +103,7 @@ public class UnitController {
                     (SELECT COUNT(*) FROM brand b WHERE b.unit_id = u.unit_id) AS total_brands,
                     (SELECT COUNT(*) FROM site_unit su WHERE su.unit_id = u.unit_id) AS total_sites,
                     (SELECT COUNT(*) FROM user_unit uu WHERE uu.unit_id = u.unit_id) AS total_users,
-                    (SELECT COUNT(*) FROM promo p WHERE p.unit_id = u.unit_id) AS total_promos
+                    (SELECT COUNT(*) FROM promoitem p WHERE p.unit_id = u.unit_id) AS total_promos
                 FROM unit u
                 WHERE u.unit_id = ?
                 """, (rs, rowNum) -> {

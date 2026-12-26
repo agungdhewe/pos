@@ -8,7 +8,7 @@ import { buildPaginationFooterHtml } from './ui.js';
 export function canEditTab(tab) {
     if (!EDITABLE_TABS.includes(tab)) return false;
     if (state.isAdmin) return true;
-    return state.userRoleCode === 'PARTNER' && (tab === 'sku' || tab === 'promo');
+    return state.userRoleCode === 'PARTNER' && (tab === 'sku' || tab === 'promoitem');
 }
 
 let crudActionHandler = null;

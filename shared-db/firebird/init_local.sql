@@ -182,11 +182,11 @@ CREATE TABLE siteevent (
     is_active    BOOLEAN DEFAULT TRUE NOT NULL
 );
 
-CREATE TABLE promo (
-    promo_id            BIGINT NOT NULL PRIMARY KEY,
-    promo_code          VARCHAR(30) NOT NULL UNIQUE,
-    promo_name          VARCHAR(100) NOT NULL,
-    promo_type          VARCHAR(30) NOT NULL,
+CREATE TABLE promoitem (
+    promoitem_id        BIGINT NOT NULL PRIMARY KEY,
+    promoitem_code      VARCHAR(30) NOT NULL UNIQUE,
+    promoitem_name      VARCHAR(100) NOT NULL,
+    promoitem_type      VARCHAR(30) NOT NULL,
     unit_id             INTEGER REFERENCES unit(unit_id),
     partner_id          INTEGER REFERENCES partner(partner_id),
     start_at            TIMESTAMP NOT NULL,
@@ -208,36 +208,36 @@ CREATE TABLE promo (
     is_active           BOOLEAN DEFAULT TRUE NOT NULL
 );
 
-CREATE TABLE promo_brand (
-    promo_id BIGINT NOT NULL REFERENCES promo(promo_id),
-    brand_id INTEGER NOT NULL REFERENCES brand(brand_id),
-    PRIMARY KEY (promo_id, brand_id)
+CREATE TABLE promoitem_brand (
+    promoitem_id BIGINT NOT NULL REFERENCES promoitem(promoitem_id),
+    brand_id     INTEGER NOT NULL REFERENCES brand(brand_id),
+    PRIMARY KEY (promoitem_id, brand_id)
 );
 
-CREATE TABLE promo_site (
-    promo_id BIGINT NOT NULL REFERENCES promo(promo_id),
-    site_id  INTEGER NOT NULL REFERENCES site(site_id),
-    PRIMARY KEY (promo_id, site_id)
+CREATE TABLE promoitem_site (
+    promoitem_id BIGINT NOT NULL REFERENCES promoitem(promoitem_id),
+    site_id      INTEGER NOT NULL REFERENCES site(site_id),
+    PRIMARY KEY (promoitem_id, site_id)
 );
 
-CREATE TABLE promo_item (
-    promo_item_id BIGINT NOT NULL PRIMARY KEY,
-    promo_id      BIGINT NOT NULL REFERENCES promo(promo_id),
-    target_type   VARCHAR(20) NOT NULL,
-    target_code   VARCHAR(100) NOT NULL,
-    min_qty       DECIMAL(12, 3) DEFAULT 1 NOT NULL,
-    item_role     VARCHAR(15) DEFAULT 'TRIGGER' NOT NULL,
-    CONSTRAINT chk_promo_item_target CHECK (target_type IN ('UNIT', 'BRAND', 'CATEGORY', 'SKU')),
-    CONSTRAINT chk_promo_item_role CHECK (item_role IN ('TRIGGER', 'REWARD'))
+CREATE TABLE promoitem_target (
+    promoitem_target_id BIGINT NOT NULL PRIMARY KEY,
+    promoitem_id        BIGINT NOT NULL REFERENCES promoitem(promoitem_id),
+    target_type         VARCHAR(20) NOT NULL,
+    target_code         VARCHAR(100) NOT NULL,
+    min_qty             DECIMAL(12, 3) DEFAULT 1 NOT NULL,
+    item_role           VARCHAR(15) DEFAULT 'TRIGGER' NOT NULL,
+    CONSTRAINT chk_promoitem_target_type CHECK (target_type IN ('UNIT', 'BRAND', 'CATEGORY', 'SKU')),
+    CONSTRAINT chk_promoitem_target_role CHECK (item_role IN ('TRIGGER', 'REWARD'))
 );
 
-CREATE TABLE promo_tier (
-    promo_tier_id  BIGINT NOT NULL PRIMARY KEY,
-    promo_id       BIGINT NOT NULL REFERENCES promo(promo_id),
-    min_qty        DECIMAL(12, 3) DEFAULT 1 NOT NULL,
-    customer_tier  VARCHAR(30) DEFAULT 'ALL' NOT NULL,
-    discount_type  VARCHAR(15) DEFAULT 'RATE' NOT NULL,
-    discount_value DECIMAL(15, 2) DEFAULT 0 NOT NULL
+CREATE TABLE promoitem_tier (
+    promoitem_tier_id BIGINT NOT NULL PRIMARY KEY,
+    promoitem_id      BIGINT NOT NULL REFERENCES promoitem(promoitem_id),
+    min_qty           DECIMAL(12, 3) DEFAULT 1 NOT NULL,
+    customer_tier     VARCHAR(30) DEFAULT 'ALL' NOT NULL,
+    discount_type     VARCHAR(15) DEFAULT 'RATE' NOT NULL,
+    discount_value    DECIMAL(15, 2) DEFAULT 0 NOT NULL
 );
 
 -- 2. Local Resolved SKU Table

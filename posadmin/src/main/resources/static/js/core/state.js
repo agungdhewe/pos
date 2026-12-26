@@ -32,7 +32,7 @@ export const state = {
         salesperson: { page: 0, size: 15 },
         customer: { page: 0, size: 15 },
         role: { page: 0, size: 15 },
-        promo: { page: 0, size: 15 },
+        promoitem: { page: 0, size: 15 },
         sitePrice: { page: 0, size: 15 },
         sales: { page: 0, size: 15 },
         shift: { page: 0, size: 15 },

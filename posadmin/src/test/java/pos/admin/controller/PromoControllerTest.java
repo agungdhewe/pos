@@ -93,8 +93,8 @@ class PromoControllerTest {
         assertEquals("MIX_MATCH", saved.getItemMatchMode());
         assertEquals(BigDecimal.valueOf(3), saved.getTriggerQty());
         assertEquals(BigDecimal.valueOf(2), saved.getRewardQty());
-        verify(jdbc).update("INSERT INTO promo_brand (promo_id, brand_id) VALUES (?, ?)", 5L, 102);
-        verify(jdbc).update("INSERT INTO promo_brand (promo_id, brand_id) VALUES (?, ?)", 5L, 117);
+        verify(jdbc).update("INSERT INTO promoitem_brand (promoitem_id, brand_id) VALUES (?, ?)", 5L, 102);
+        verify(jdbc).update("INSERT INTO promoitem_brand (promoitem_id, brand_id) VALUES (?, ?)", 5L, 117);
 
         // 2. Rejects invalid itemMatchMode or MIX_MATCH with triggerQty == 0 and minTxAmount == 0
         PromoController.PromoSaveRequest invalidModeReq = new PromoController.PromoSaveRequest(

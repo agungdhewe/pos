@@ -654,10 +654,10 @@ INSERT INTO siteevent (siteevent_id, site_id, event_code, event_name, start_at, 
 ON CONFLICT (siteevent_id) DO NOTHING;
 
 -- ============================================================================
--- 9. Promos (15 Promo Lintas Unit, Multi-Brand, Partner, Mix & Match & Jadwal) + Rules (promo_brand, promo_item, promo_site, promo_tier)
+-- 9. Promo Items (15 Promo Item Lintas Unit, Multi-Brand, Partner, Mix & Match & Jadwal) + Rules (promoitem_brand, promoitem_target, promoitem_site, promoitem_tier)
 -- ============================================================================
-INSERT INTO promo (
-    promo_id, promo_code, promo_name, promo_type, unit_id, partner_id,
+INSERT INTO promoitem (
+    promoitem_id, promoitem_code, promoitem_name, promoitem_type, unit_id, partner_id,
     start_at, end_at, priority, is_combinable, min_tx_amount,
     item_match_mode, trigger_qty, reward_qty,
     discount_type, discount_value, bundle_price, max_discount_amount, valid_days, sync_version, is_active
@@ -677,7 +677,7 @@ INSERT INTO promo (
 (13, 'NOV-FOOTWEAR-FEST', 'Festival Sepatu November (Berakhir)',             'ITEM_DISC',   1, NULL, (CURRENT_DATE - INTERVAL '40 days')::timestamp, (CURRENT_DATE - INTERVAL '10 days') + TIME '23:59:59', 30, FALSE, 0.00, 'MIX_MATCH', 1.000, 0.000, 'RATE', 15.00, NULL, 300000.00, NULL, 13, TRUE),
 (14, 'NEXTMONTH-BUNDLE',  'Paket Bundling Koleksi Baru (Terjadwal)',         'BUNDLE',      1, 1,    (CURRENT_DATE + INTERVAL '10 days')::timestamp, (CURRENT_DATE + INTERVAL '40 days') + TIME '23:59:59', 25, FALSE, 0.00, 'ALL_REQUIRED', 2.000, 0.000, 'BUNDLE_PRICE', 0.00, 4250000.00, NULL, NULL, 14, TRUE),
 (15, 'MIX3-FOOTWEAR-SET', 'Mix & Match Beli 3 Koleksi Pilihan Rp 4.499.000', 'BUNDLE',      1, NULL, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 19, FALSE, 0.00,       'MIX_MATCH',    3.000, 0.000, 'BUNDLE_PRICE', 0.00,      4499000.00, NULL,      NULL,            15, TRUE)
-ON CONFLICT (promo_id) DO UPDATE
+ON CONFLICT (promoitem_id) DO UPDATE
 SET partner_id      = EXCLUDED.partner_id,
     item_match_mode = EXCLUDED.item_match_mode,
     trigger_qty     = EXCLUDED.trigger_qty,
@@ -686,7 +686,7 @@ SET partner_id      = EXCLUDED.partner_id,
     discount_value  = EXCLUDED.discount_value,
     bundle_price    = EXCLUDED.bundle_price;
 
-INSERT INTO promo_brand (promo_id, brand_id) VALUES
+INSERT INTO promoitem_brand (promoitem_id, brand_id) VALUES
 (1,  101),
 (3,  101),
 (4,  101),
@@ -697,9 +697,9 @@ INSERT INTO promo_brand (promo_id, brand_id) VALUES
 (13, 101), (13, 103),
 (14, 102), (14, 117),
 (15, 101), (15, 103), (15, 104), (15, 105)
-ON CONFLICT (promo_id, brand_id) DO NOTHING;
+ON CONFLICT (promoitem_id, brand_id) DO NOTHING;
 
-INSERT INTO promo_item (promo_item_id, promo_id, target_type, target_code, min_qty, item_role) VALUES
+INSERT INTO promoitem_target (promoitem_target_id, promoitem_id, target_type, target_code, min_qty, item_role) VALUES
 (1,  1,  'CATEGORY', 'SEPATU',      1.000, 'TRIGGER'),
 (2,  3,  'CATEGORY', 'SANDAL',      2.000, 'TRIGGER'),
 (3,  3,  'SKU',      'GEOX-SD-001', 1.000, 'REWARD'),
@@ -721,22 +721,22 @@ INSERT INTO promo_item (promo_item_id, promo_id, target_type, target_code, min_q
 (19, 15, 'SKU',      'ECCO-SP-001', 1.000, 'TRIGGER'),
 (20, 15, 'SKU',      'HP-SP-001',   1.000, 'TRIGGER'),
 (21, 15, 'SKU',      'PDR-TS-001',  1.000, 'TRIGGER')
-ON CONFLICT (promo_item_id) DO NOTHING;
+ON CONFLICT (promoitem_target_id) DO NOTHING;
 
-INSERT INTO promo_site (promo_id, site_id) VALUES
+INSERT INTO promoitem_site (promoitem_id, site_id) VALUES
 (1, 1), (1, 2), (1, 5),
 (3, 1), (3, 3),
 (6, 1), (6, 4), (6, 5), (6, 13), (6, 14),
 (7, 1), (7, 2), (7, 4), (7, 5), (7, 11), (7, 13), (7, 14),
 (8, 1), (8, 3), (8, 6), (8, 8), (8, 9), (8, 12),
 (10, 1), (10, 5), (10, 14)
-ON CONFLICT (promo_id, site_id) DO NOTHING;
+ON CONFLICT (promoitem_id, site_id) DO NOTHING;
 
-INSERT INTO promo_tier (promo_tier_id, promo_id, min_qty, customer_tier, discount_type, discount_value) VALUES
+INSERT INTO promoitem_tier (promoitem_tier_id, promoitem_id, min_qty, customer_tier, discount_type, discount_value) VALUES
 (1, 1,  1.000, 'ALL', 'RATE', 10.00),
 (2, 1,  2.000, 'VIP', 'RATE', 15.00),
 (3, 10, 2.000, 'VIP', 'RATE', 20.00)
-ON CONFLICT (promo_tier_id) DO NOTHING;
+ON CONFLICT (promoitem_tier_id) DO NOTHING;
 
 -- ============================================================================
 -- 10. Shifts, Sales Transactions (Immutable), Payments & Audit Logs

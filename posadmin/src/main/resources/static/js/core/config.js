@@ -17,7 +17,7 @@ export const endpoints = {
     salesperson: { title: 'Sales Person (SPG)', url: '/api/admin/salespersons', cols: ['salespersonId', 'salespersonCode', 'salespersonName', 'siteLabel', 'partnerLabel', 'managedUnits', 'totalTxCount', 'totalSalesAmount', 'isActive'] },
     customer: { title: 'Customer', url: '/api/admin/customers', cols: ['customerId', 'customerCode', 'customerName', 'gender', 'phone', 'email', 'totalTxCount', 'totalSalesAmount', 'isActive'] },
     role: { title: 'Role', url: '/api/admin/roles', cols: ['roleId', 'roleCode', 'roleName', 'allowWebLogin', 'allowViewItemCost', 'roleMenusSummary'] },
-    promo: { title: 'Promo', url: '/api/admin/promos', cols: ['promoId', 'promoInfo', 'promoTypeScope', 'promoBenefit', 'promoSchedulePeriod', 'priority', 'isActive'] },
+    promoitem: { title: 'Promo Item', url: '/api/admin/promoitems', cols: ['promoId', 'promoInfo', 'promoTypeScope', 'promoBenefit', 'promoSchedulePeriod', 'priority', 'isActive'] },
     sitePrice: { title: 'Harga per Site', url: '/api/admin/branch-prices', cols: ['siteCode', 'skuCode', 'skuName', 'sellprice', 'disctype', 'discvalue', 'effectiveFrom', 'effectiveTo'] },
     report: { title: 'Laporan Penjualan & Shift', url: '/api/admin/reports/summary' },
     auditLog: { title: 'Audit Log', url: '/api/admin/audit-logs', cols: ['auditId', 'siteCode', 'terminalCode', 'username', 'action', 'entityName', 'entityId', 'reason', 'createdAt'] }
@@ -39,14 +39,14 @@ export const PAGINATED_LABELS = {
     salesperson: 'Salesperson',
     customer: 'Customer',
     role: 'Role',
-    promo: 'Promo',
+    promoitem: 'Promo Item',
     sitePrice: 'Harga per Site',
     sales: 'Transaksi',
     shift: 'Shift',
     auditLog: 'Audit Log'
 };
 
-export const EDITABLE_TABS = ['unit', 'partner', 'brand', 'sku', 'site', 'sitetype', 'sitegrade', 'terminal', 'paymentmethod', 'binset', 'device', 'user', 'salesperson', 'customer', 'promo'];
+export const EDITABLE_TABS = ['unit', 'partner', 'brand', 'sku', 'site', 'sitetype', 'sitegrade', 'terminal', 'paymentmethod', 'binset', 'device', 'user', 'salesperson', 'customer', 'promoitem'];
 
 export const DAY_LABELS = [
     { val: '1', label: 'Sen' },
@@ -67,7 +67,7 @@ export const FILTER_BAR_IDS = {
     device: 'deviceFilterBar',
     sales: 'salesFilterBar',
     shift: 'shiftFilterBar',
-    promo: 'promoFilterBar',
+    promoitem: 'promoFilterBar',
     user: 'userFilterBar',
     salesperson: 'salespersonFilterBar',
     customer: 'customerFilterBar',

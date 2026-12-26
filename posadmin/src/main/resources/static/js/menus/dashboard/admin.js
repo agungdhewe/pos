@@ -48,7 +48,7 @@ export const adminDashboard = {
             { label: 'Pengguna (User)', val: fmtInt(d.totalUsers), tab: 'user', color: 'warning', icon: 'bi-people' },
             { label: 'Salesperson', val: fmtInt(d.totalSalespersons), tab: 'salesperson', color: 'primary', icon: 'bi-person-badge' },
             { label: 'Customer', val: fmtInt(d.totalCustomers), tab: 'customer', color: 'success', icon: 'bi-person-vcard' },
-            { label: 'Promo', val: fmtInt(d.totalPromos), tab: 'promo', color: 'danger', icon: 'bi-tags' }
+            { label: 'Promo Item', val: fmtInt(d.totalPromos), tab: 'promoitem', color: 'danger', icon: 'bi-tags' }
         ].map(c => ({ ...c, canNavigate: canAccessTab(c.tab) }));
 
         return renderTemplate(TPL, 'view', {

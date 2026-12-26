@@ -36,7 +36,7 @@ public class PartnerController {
             FROM partner p
             LEFT JOIN (SELECT partner_id, COUNT(*) AS brand_count FROM brand WHERE partner_id IS NOT NULL GROUP BY partner_id) bc ON bc.partner_id = p.partner_id
             LEFT JOIN (SELECT partner_id, COUNT(*) AS sku_count FROM sku WHERE partner_id IS NOT NULL GROUP BY partner_id) sk ON sk.partner_id = p.partner_id
-            LEFT JOIN (SELECT partner_id, COUNT(*) AS promo_count FROM promo WHERE partner_id IS NOT NULL GROUP BY partner_id) pr ON pr.partner_id = p.partner_id
+            LEFT JOIN (SELECT partner_id, COUNT(*) AS promo_count FROM promoitem WHERE partner_id IS NOT NULL GROUP BY partner_id) pr ON pr.partner_id = p.partner_id
             LEFT JOIN (SELECT partner_id, COUNT(*) AS sp_count FROM salesperson WHERE partner_id IS NOT NULL GROUP BY partner_id) sp ON sp.partner_id = p.partner_id
             LEFT JOIN (SELECT partner_id, COUNT(*) AS user_count FROM "user" WHERE partner_id IS NOT NULL GROUP BY partner_id) us ON us.partner_id = p.partner_id
             """;

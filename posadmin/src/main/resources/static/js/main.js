@@ -25,7 +25,7 @@ import './menus/device.js';
 import './menus/user.js';
 import './menus/salesperson.js';
 import './menus/customer.js';
-import './menus/promo.js';
+import './menus/promoitem.js';
 import './menus/role.js';
 import './menus/sitePrice.js';
 import './menus/report.js';

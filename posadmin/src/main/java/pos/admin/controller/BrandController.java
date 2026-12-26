@@ -241,9 +241,9 @@ public class BrandController {
                     b.is_active,
                     (SELECT COUNT(*) FROM sku s WHERE s.brand_id = b.brand_id) AS total_skus,
                     (SELECT COUNT(*) FROM sku s WHERE s.brand_id = b.brand_id AND NOT s.sku_isdisabled) AS active_skus,
-                    (SELECT COUNT(*) FROM promo p
-                     WHERE EXISTS (SELECT 1 FROM promo_brand pb WHERE pb.promo_id = p.promo_id AND pb.brand_id = b.brand_id)
-                        OR (NOT EXISTS (SELECT 1 FROM promo_brand pb0 WHERE pb0.promo_id = p.promo_id)
+                    (SELECT COUNT(*) FROM promoitem p
+                     WHERE EXISTS (SELECT 1 FROM promoitem_brand pb WHERE pb.promoitem_id = p.promoitem_id AND pb.brand_id = b.brand_id)
+                        OR (NOT EXISTS (SELECT 1 FROM promoitem_brand pb0 WHERE pb0.promoitem_id = p.promoitem_id)
                             AND (p.unit_id = b.unit_id OR p.unit_id IS NULL)
                             AND (p.partner_id IS NULL OR p.partner_id = b.partner_id))
                     ) AS total_promos
@@ -368,8 +368,8 @@ public class BrandController {
             if (!Objects.equals(oldUnitId, req.unitId())) {
                 Long promoRef = jdbcTemplate.queryForObject("""
                         SELECT COUNT(*)
-                        FROM promo_brand pb
-                        JOIN promo p ON p.promo_id = pb.promo_id
+                        FROM promoitem_brand pb
+                        JOIN promoitem p ON p.promoitem_id = pb.promoitem_id
                         WHERE pb.brand_id = ? AND p.unit_id IS NOT NULL AND p.unit_id <> ?
                         """,
                         Long.class, id, req.unitId()

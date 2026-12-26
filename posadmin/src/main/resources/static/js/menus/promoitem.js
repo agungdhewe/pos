@@ -32,7 +32,7 @@ function formatYmd(dateObj) {
 
 async function getPromoTargetOptions(forceRefresh = false) {
     if (!forceRefresh && state.cachedPromoTargetOptions) return state.cachedPromoTargetOptions;
-    const res = await fetch('/api/admin/promos/target-options');
+    const res = await fetch('/api/admin/promoitems/target-options');
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     state.cachedPromoTargetOptions = await res.json();
     return state.cachedPromoTargetOptions;
@@ -69,7 +69,7 @@ export async function showPromoDetail(row) {
     bootstrap.Modal.getOrCreateInstance(modalEl).show();
 
     try {
-        const res = await fetch(`/api/admin/promos/${row.promoId}/details`);
+        const res = await fetch(`/api/admin/promoitems/${row.promoId}/details`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const detail = await res.json();
         const p = detail.promo || row;
@@ -90,11 +90,11 @@ export async function showPromoDetail(row) {
             : 'Semua (Reguler & Consignment)';
 
         const brandBadgesHtml = brands.length > 0
-            ? renderList('promo', 'detail-brand-badge', brands, b => ({
+            ? renderList('promoitem', 'detail-brand-badge', brands, b => ({
                 brandCode: b.brandCode,
                 brandName: b.brandName
             }))
-            : renderTemplate('promo', 'detail-brand-all', {
+            : renderTemplate('promoitem', 'detail-brand-all', {
                 allBrandsText: describeAllBrandsScope(p.unitId, p.partnerId)
             });
 
@@ -105,7 +105,7 @@ export async function showPromoDetail(row) {
             : 'Sepanjang Hari';
 
         const detailItemRowsHtml = renderList(
-            'promo',
+            'promoitem',
             'item-row',
             items,
             (it, idx) => ({
@@ -123,14 +123,14 @@ export async function showPromoDetail(row) {
         );
 
         const detailSitesHtml = sites.length > 0
-            ? renderList('promo', 'detail-site-item', sites, s => ({
+            ? renderList('promoitem', 'detail-site-item', sites, s => ({
                 siteCode: s.siteCode,
                 siteName: s.siteName
             }))
-            : renderTemplate('promo', 'detail-site-all', {});
+            : renderTemplate('promoitem', 'detail-site-all', {});
 
         const detailTierRowsHtml = renderList(
-            'promo',
+            'promoitem',
             'tier-row',
             tiers,
             (tr, idx) => ({
@@ -147,7 +147,7 @@ export async function showPromoDetail(row) {
             { colSpan: 4 }
         );
 
-        bodyEl.innerHTML = renderTemplate('promo', 'detail', {
+        bodyEl.innerHTML = renderTemplate('promoitem', 'detail', {
             promoId: p.promoId,
             promoCode: p.promoCode,
             promoName: p.promoName,
@@ -179,9 +179,9 @@ export async function showPromoDetail(row) {
     }
 }
 
-registerMenu('promo', {
+registerMenu('promoitem', {
     idField: 'promoId',
-    modalTitle: 'Promo',
+    modalTitle: 'Promo Item',
     xlModal: true,
     rowClass(row) {
         const isFinished = String(row?.scheduleStatus || '').toUpperCase() === 'FINISH';
@@ -216,7 +216,7 @@ registerMenu('promo', {
         let detail = null;
         const options = await getPromoTargetOptions(true);
         if (isEdit && row?.promoId) {
-            const res = await fetch(`/api/admin/promos/${row.promoId}/details`);
+            const res = await fetch(`/api/admin/promoitems/${row.promoId}/details`);
             if (res.ok) {
                 detail = await res.json();
             }
@@ -249,14 +249,14 @@ registerMenu('promo', {
         };
 
         const selectedDays = new Set((p?.validDays || '').split(',').map(s => s.trim()).filter(Boolean));
-        const dayChecksHtml = renderList('promo', 'day-check', DAY_LABELS, d => ({
+        const dayChecksHtml = renderList('promoitem', 'day-check', DAY_LABELS, d => ({
             val: d.val,
             label: d.label,
             checked: selectedDays.has(d.val)
         }));
         const initialUnitId = p ? (p.unitId ?? '') : '';
 
-        body.innerHTML = renderTemplate('promo', 'form', {
+        body.innerHTML = renderTemplate('promoitem', 'form', {
             isEdit,
             unitOptionsHtml: buildUnitSelectOptions(initialUnitId, true, 'Semua Unit (Tanpa Batasan Unit)'),
             dayChecksHtml
@@ -555,7 +555,7 @@ registerMenu('promo', {
 
             const filtered = getFilteredSkus();
             if (!filtered.length) {
-                multiSkuListEl.innerHTML = renderTemplate('promo', 'sku-picker-empty', {});
+                multiSkuListEl.innerHTML = renderTemplate('promoitem', 'sku-picker-empty', {});
                 return;
             }
             const currentRole = document.getElementById('promoItemRole')?.value || 'TRIGGER';
@@ -567,7 +567,7 @@ registerMenu('promo', {
 
             const maxRender = 200;
             const slice = filtered.slice(0, maxRender);
-            const itemsHtml = renderList('promo', 'sku-picker-item', slice, s => ({
+            const itemsHtml = renderList('promoitem', 'sku-picker-item', slice, s => ({
                 skuCode: s.skuCode,
                 skuName: s.skuName || s.skuCode,
                 brandCode: s.brandCode || '-',
@@ -577,7 +577,7 @@ registerMenu('promo', {
                 alreadyInRole: existingInRole.has(s.skuCode)
             }));
 
-            multiSkuListEl.innerHTML = renderTemplate('promo', 'sku-picker-list', {
+            multiSkuListEl.innerHTML = renderTemplate('promoitem', 'sku-picker-list', {
                 itemsHtml,
                 hasMoreNote: filtered.length > maxRender,
                 moreNoteText: `Menampilkan ${maxRender} dari ${filtered.length.toLocaleString('id-ID')} SKU. Gunakan kotak pencarian di atas untuk mempersempit daftar.`
@@ -652,7 +652,7 @@ registerMenu('promo', {
             syncMatchModeAndSummary();
             if (!tbody) return;
             tbody.innerHTML = renderList(
-                'promo',
+                'promoitem',
                 'item-row',
                 activeFormState.draftItems,
                 (it, idx) => ({
@@ -710,7 +710,7 @@ registerMenu('promo', {
             const container = document.getElementById('crudPromoSitesContainer');
             if (!container) return;
             container.innerHTML = renderList(
-                'promo',
+                'promoitem',
                 'site-check',
                 eligibleSites,
                 s => ({
@@ -738,7 +738,7 @@ registerMenu('promo', {
             if (badge) badge.textContent = String(activeFormState.draftTiers.length);
             if (!tbody) return;
             tbody.innerHTML = renderList(
-                'promo',
+                'promoitem',
                 'tier-row',
                 activeFormState.draftTiers,
                 (tr, idx) => ({
@@ -785,7 +785,7 @@ registerMenu('promo', {
                 .filter(Boolean);
 
             brandSummaryEl.innerHTML = renderList(
-                'promo',
+                'promoitem',
                 'brand-chip',
                 selectedBrands,
                 b => ({
@@ -818,17 +818,17 @@ registerMenu('promo', {
 
             const visible = getVisibleFilteredBrands();
             if (!visible.length) {
-                brandScrollListEl.innerHTML = renderTemplate('promo', 'brand-picker-empty', {});
+                brandScrollListEl.innerHTML = renderTemplate('promoitem', 'brand-picker-empty', {});
                 return;
             }
-            const itemsHtml = renderList('promo', 'brand-picker-item', visible, b => ({
+            const itemsHtml = renderList('promoitem', 'brand-picker-item', visible, b => ({
                 brandId: b.brandId,
                 brandCode: b.brandCode,
                 brandName: b.brandName,
                 isInactive: !b.isActive,
                 checked: activeFormState.selectedBrandIds.has(Number(b.brandId))
             }));
-            brandScrollListEl.innerHTML = renderTemplate('promo', 'brand-picker-list', { itemsHtml });
+            brandScrollListEl.innerHTML = renderTemplate('promoitem', 'brand-picker-list', { itemsHtml });
 
             brandScrollListEl.querySelectorAll('.promo-brand-chk').forEach(chk => {
                 chk.addEventListener('change', () => {
@@ -1108,7 +1108,7 @@ registerMenu('promo', {
         return true;
     },
     describeForDelete(row) {
-        return `Promo: ${row.promoCode} — ${row.promoName} (#${row.promoId})`;
+        return `Promo Item: ${row.promoCode} — ${row.promoName} (#${row.promoId})`;
     },
     initEvents() {
         const crudModalEl = document.getElementById('crudModal');
@@ -1119,48 +1119,48 @@ registerMenu('promo', {
         const promoSearchBtnEl = document.getElementById('promoSearchBtn');
         if (!promoSearchBtnEl) return;
         promoSearchBtnEl.addEventListener('click', () => {
-            resetTabPage('promo');
-            loadTab('promo');
+            resetTabPage('promoitem');
+            loadTab('promoitem');
         });
         const promoUnitFilterEl = document.getElementById('promoUnitFilter');
         if (promoUnitFilterEl) {
             promoUnitFilterEl.addEventListener('change', () => {
                 refreshPromoBrandFilterDropdown();
-                resetTabPage('promo');
-                loadTab('promo');
+                resetTabPage('promoitem');
+                loadTab('promoitem');
             });
         }
         const promoPartnerFilterEl = document.getElementById('promoPartnerFilter');
         if (promoPartnerFilterEl) {
             promoPartnerFilterEl.addEventListener('change', () => {
                 refreshPromoBrandFilterDropdown();
-                resetTabPage('promo');
-                loadTab('promo');
+                resetTabPage('promoitem');
+                loadTab('promoitem');
             });
         }
         const promoBrandFilterEl = document.getElementById('promoBrandFilter');
         if (promoBrandFilterEl) {
             promoBrandFilterEl.addEventListener('change', () => {
-                resetTabPage('promo');
-                loadTab('promo');
+                resetTabPage('promoitem');
+                loadTab('promoitem');
             });
         }
         document.getElementById('promoTypeFilter')?.addEventListener('change', () => {
-            resetTabPage('promo');
-            loadTab('promo');
+            resetTabPage('promoitem');
+            loadTab('promoitem');
         });
         document.getElementById('promoScheduleFilter')?.addEventListener('change', () => {
-            resetTabPage('promo');
-            loadTab('promo');
+            resetTabPage('promoitem');
+            loadTab('promoitem');
         });
         document.getElementById('promoActiveFilter')?.addEventListener('change', () => {
-            resetTabPage('promo');
-            loadTab('promo');
+            resetTabPage('promoitem');
+            loadTab('promoitem');
         });
         document.getElementById('promoSearch')?.addEventListener('keydown', e => {
             if (e.key === 'Enter') {
-                resetTabPage('promo');
-                loadTab('promo');
+                resetTabPage('promoitem');
+                loadTab('promoitem');
             }
         });
         document.getElementById('promoResetBtn')?.addEventListener('click', () => {
@@ -1177,8 +1177,8 @@ registerMenu('promo', {
             const scheduleEl = document.getElementById('promoScheduleFilter');
             if (scheduleEl) scheduleEl.value = '';
             document.getElementById('promoActiveFilter').value = '';
-            resetTabPage('promo');
-            loadTab('promo');
+            resetTabPage('promoitem');
+            loadTab('promoitem');
         });
     }
 });

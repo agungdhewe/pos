@@ -9,20 +9,20 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 @Entity
-@Table(name = "promo")
+@Table(name = "promoitem")
 public class PromoEntity {
 
     @Id
-    @Column(name = "promo_id")
+    @Column(name = "promoitem_id")
     private Long promoId;
 
-    @Column(name = "promo_code", nullable = false, unique = true, length = 30)
+    @Column(name = "promoitem_code", nullable = false, unique = true, length = 30)
     private String promoCode;
 
-    @Column(name = "promo_name", nullable = false, length = 100)
+    @Column(name = "promoitem_name", nullable = false, length = 100)
     private String promoName;
 
-    @Column(name = "promo_type", nullable = false, length = 30)
+    @Column(name = "promoitem_type", nullable = false, length = 30)
     private String promoType;
 
     @Column(name = "unit_id")

@@ -35,7 +35,7 @@ export const managerDashboard = {
         const quickLinks = [
             { label: 'Transaksi Sales', val: fmtInt(d.monthTxCount), tab: 'sales', color: 'success', icon: 'bi-receipt' },
             { label: 'Harga per Site', val: fmtInt(d.scopedSitesCount), tab: 'sitePrice', color: 'warning', icon: 'bi-cash-coin' },
-            { label: 'Program Promo', val: fmtInt(d.runningPromosCount), tab: 'promo', color: 'danger', icon: 'bi-tags' },
+            { label: 'Promo Item', val: fmtInt(d.runningPromosCount), tab: 'promoitem', color: 'danger', icon: 'bi-tags' },
             { label: 'Laporan & CSV', val: 'Analitik', tab: 'report', color: 'primary', icon: 'bi-bar-chart-line' }
         ]
             .filter(c => canAccessTab(c.tab))
@@ -53,7 +53,7 @@ export const managerDashboard = {
             avgBasketSize: fmtInt(d.avgBasketSize),
             runningPromosCount: fmtInt(d.runningPromosCount),
             pendingPromosCount: fmtInt(d.pendingPromosCount),
-            canOpenPromo: canAccessTab('promo'),
+            canOpenPromo: canAccessTab('promoitem'),
             canOpenReport: canAccessTab('report'),
             topSiteRowsHtml,
             paymentMixRowsHtml,

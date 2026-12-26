@@ -132,7 +132,7 @@ public class DashboardController {
         out.put("totalUsers", queryCount("SELECT COUNT(*) FROM \"user\""));
         out.put("totalSalespersons", queryCount("SELECT COUNT(*) FROM salesperson"));
         out.put("totalCustomers", queryCount("SELECT COUNT(*) FROM customer"));
-        out.put("totalPromos", queryCount("SELECT COUNT(*) FROM promo"));
+        out.put("totalPromos", queryCount("SELECT COUNT(*) FROM promoitem"));
 
         List<TerminalHealthDto> attentionTerminals = jdbcTemplate.query("""
                 SELECT
@@ -234,10 +234,10 @@ public class DashboardController {
         out.put("scopedUnitsCount", scopedUnitsCount);
 
         out.put("runningPromosCount", queryCount(
-                "SELECT COUNT(*) FROM promo WHERE is_active = TRUE AND start_at <= CURRENT_TIMESTAMP AND end_at >= CURRENT_TIMESTAMP"
+                "SELECT COUNT(*) FROM promoitem WHERE is_active = TRUE AND start_at <= CURRENT_TIMESTAMP AND end_at >= CURRENT_TIMESTAMP"
         ));
         out.put("pendingPromosCount", queryCount(
-                "SELECT COUNT(*) FROM promo WHERE is_active = TRUE AND start_at > CURRENT_TIMESTAMP"
+                "SELECT COUNT(*) FROM promoitem WHERE is_active = TRUE AND start_at > CURRENT_TIMESTAMP"
         ));
 
         List<SitePerformanceDto> topSites = jdbcTemplate.query("""
@@ -466,7 +466,7 @@ public class DashboardController {
                 List.of(partnerId)
         ));
         out.put("partnerRunningPromosCount", queryCountWithParams(
-                "SELECT COUNT(*) FROM promo WHERE partner_id = ? AND is_active = TRUE AND start_at <= CURRENT_TIMESTAMP AND end_at >= CURRENT_TIMESTAMP",
+                "SELECT COUNT(*) FROM promoitem WHERE partner_id = ? AND is_active = TRUE AND start_at <= CURRENT_TIMESTAMP AND end_at >= CURRENT_TIMESTAMP",
                 List.of(partnerId)
         ));
         out.put("partnerSalespersonsCount", queryCountWithParams(

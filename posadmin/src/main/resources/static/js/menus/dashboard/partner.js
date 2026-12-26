@@ -45,7 +45,7 @@ export const partnerDashboard = {
             partnerRunningPromosCount: fmtInt(d.partnerRunningPromosCount),
             partnerSalespersonsCount: fmtInt(d.partnerSalespersonsCount),
             canOpenSku: canAccessTab('sku'),
-            canOpenPromo: canAccessTab('promo'),
+            canOpenPromo: canAccessTab('promoitem'),
             topSkuRowsHtml,
             siteSalesRowsHtml
         });
