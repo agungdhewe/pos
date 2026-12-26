@@ -78,43 +78,56 @@ class UnitAndRelationsControllersTest {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         BrandController controller = new BrandController(jdbc);
 
-        // 1. Requires unitId and validates code/name length
-        ResponseEntity<?> bad = controller.save(new BrandController.BrandRequest(null, "NIKE", "Nike", null, true));
+        // 1. Requires unitId and validates code/name length & consignment-partner rules
+        ResponseEntity<?> bad = controller.save(new BrandController.BrandRequest(null, "NIKE", "Nike", null, false, null, true));
         assertEquals(HttpStatus.BAD_REQUEST, bad.getStatusCode());
 
-        ResponseEntity<?> longCode = controller.save(new BrandController.BrandRequest(null, "B".repeat(31), "Brand Panjang", 1, true));
+        ResponseEntity<?> longCode = controller.save(new BrandController.BrandRequest(null, "B".repeat(31), "Brand Panjang", 1, false, null, true));
         assertEquals(HttpStatus.BAD_REQUEST, longCode.getStatusCode());
 
-        // 2. Auto-increments brandId on create
-        when(jdbc.queryForObject(anyString(), eq(Integer.class))).thenReturn(103);
-        ResponseEntity<?> ok = controller.save(new BrandController.BrandRequest(null, "NIKE", "Nike", 1, true));
+        // Consignment == true requires partnerId
+        ResponseEntity<?> consignmentNoPartner = controller.save(new BrandController.BrandRequest(null, "CLARKS", "Clarks", 1, true, null, true));
+        assertEquals(HttpStatus.BAD_REQUEST, consignmentNoPartner.getStatusCode());
+
+        // Consignment == false forbids partnerId
+        ResponseEntity<?> regularWithPartner = controller.save(new BrandController.BrandRequest(null, "GEOX", "GEOX", 1, false, 1, true));
+        assertEquals(HttpStatus.BAD_REQUEST, regularWithPartner.getStatusCode());
+
+        // 2. Auto-increments brandId on create (regular & consignment)
+        when(jdbc.queryForObject(anyString(), eq(Integer.class))).thenReturn(103, 104);
+        ResponseEntity<?> ok = controller.save(new BrandController.BrandRequest(null, "NIKE", "Nike", 1, false, null, true));
         assertEquals(HttpStatus.OK, ok.getStatusCode());
         assertEquals(103, ((BrandController.BrandDto) ok.getBody()).brandId());
+
+        ResponseEntity<?> okConsignment = controller.save(new BrandController.BrandRequest(null, "FURLA", "Furla", 1, true, 1, true));
+        assertEquals(HttpStatus.OK, okConsignment.getStatusCode());
+        assertEquals(true, ((BrandController.BrandDto) okConsignment.getBody()).isConsignment());
+        assertEquals(1, ((BrandController.BrandDto) okConsignment.getBody()).partnerId());
 
         // 3. Rejects non-existent brandId on edit (cannot forge arbitrary brandId)
         when(jdbc.query(anyString(), any(RowMapper.class), eq(999))).thenReturn(List.of());
         assertThrows(ResponseStatusException.class, () ->
-                controller.save(new BrandController.BrandRequest(999, "FORGED", "Forged Brand", 1, true))
+                controller.save(new BrandController.BrandRequest(999, "FORGED", "Forged Brand", 1, false, null, true))
         );
 
         // 4. Rejects changing unitId when brand is still referenced by promo in previous unit
         when(jdbc.query(anyString(), any(RowMapper.class), eq(101))).thenReturn(List.of(1));
         when(jdbc.queryForObject(anyString(), eq(Long.class), eq(101), eq(2))).thenReturn(1L);
         ResponseEntity<?> conflictUnitChange = controller.save(
-                new BrandController.BrandRequest(101, "GEOX", "GEOX", 2, true)
+                new BrandController.BrandRequest(101, "GEOX", "GEOX", 2, false, null, true)
         );
         assertEquals(HttpStatus.CONFLICT, conflictUnitChange.getStatusCode());
 
-        // 5. Filtering by q, code, name, unitId, and isActive (unpaged & paged)
+        // 5. Filtering by q, code, name, unitId, isConsignment, partnerId, and isActive (unpaged & paged)
         when(jdbc.query(anyString(), any(RowMapper.class), any(Object[].class))).thenReturn(List.of());
-        assertEquals(0, controller.findAll("geo", "GEOX", "Geox", 1, true).size());
+        assertEquals(0, controller.findAll("geo", "GEOX", "Geox", 1, true, 1, true).size());
 
         BrandController.BrandDto sampleBrand = new BrandController.BrandDto(
-                101, "GEOX", "GEOX", 1, "UNIT-FSH", "Metro Fashion & Footwear", true, 35L, 9L
+                102, "CLARKS", "Clarks Originals", 1, "UNIT-FSH", "Metro Fashion & Footwear", true, 1, "PT Mitra Mode Nusantara", true, 35L, 9L
         );
         when(jdbc.queryForObject(anyString(), eq(Long.class), any(Object[].class))).thenReturn(60L);
         when(jdbc.query(anyString(), any(RowMapper.class), any(Object[].class))).thenReturn(List.of(sampleBrand));
-        BrandController.BrandPageDto pageDto = controller.findPaged(null, null, null, null, null, 0, 15);
+        BrandController.BrandPageDto pageDto = controller.findPaged(null, null, null, null, null, null, null, 0, 15);
         assertEquals(0, pageDto.page());
         assertEquals(15, pageDto.size());
         assertEquals(60L, pageDto.totalElements());
@@ -124,7 +137,7 @@ class UnitAndRelationsControllersTest {
         // 6. Detail endpoint returns sites where brand exists (both via all_unit_brands and explicit site_brand)
         when(jdbc.query(anyString(), any(RowMapper.class), eq(101)))
                 .thenReturn(List.of(new BrandController.BrandHeaderRow(
-                        101, "GEOX", "GEOX", 1, "UNIT-FSH", "Metro Fashion & Footwear", true, true, 6L, 6L, 4L
+                        101, "GEOX", "GEOX", 1, "UNIT-FSH", "Metro Fashion & Footwear", true, false, null, null, true, 6L, 6L, 4L
                 )));
         when(jdbc.query(anyString(), any(RowMapper.class), eq(101), eq(1), eq(1)))
                 .thenReturn(List.of(
@@ -156,37 +169,60 @@ class UnitAndRelationsControllersTest {
 
         // 1. Invalid email format rejected
         ResponseEntity<?> badEmail = controller.save(new UserController.UserSaveRequest(
-                null, "mgr01", "Manager Multi Unit", "bukan-email", (short) 2, "secret", "123456", true, List.of(1), List.of(1)
+                null, "mgr01", "Manager Multi Unit", "bukan-email", (short) 2, null, "secret", "123456", true, List.of(1), List.of(1)
         ));
         assertEquals(HttpStatus.BAD_REQUEST, badEmail.getStatusCode());
 
+        // 1b. Partner role validation: Role PARTNER requires partnerId; non-PARTNER forbids partnerId
+        when(jdbc.query(anyString(), any(RowMapper.class), eq((short) 4))).thenReturn(List.of("PARTNER"));
+        when(jdbc.query(anyString(), any(RowMapper.class), eq((short) 2))).thenReturn(List.of("SUPERVISOR"));
+
+        ResponseEntity<?> partnerMissingId = controller.save(new UserController.UserSaveRequest(
+                null, "partner01", "PIC Partner", "pic@partner.co.id", (short) 4, null, "secret", null, true, List.of(1), List.of(1)
+        ));
+        assertEquals(HttpStatus.BAD_REQUEST, partnerMissingId.getStatusCode());
+
+        ResponseEntity<?> nonPartnerWithId = controller.save(new UserController.UserSaveRequest(
+                null, "spv_wrong", "SPV Salah Partner", "spv@metro.com", (short) 2, 1, "secret", "123456", true, List.of(1), List.of(1)
+        ));
+        assertEquals(HttpStatus.BAD_REQUEST, nonPartnerWithId.getStatusCode());
+
+        // Valid Partner user succeeds
+        ResponseEntity<?> validPartnerUser = controller.save(new UserController.UserSaveRequest(
+                null, "partner_mode", "PIC Mitra Mode", "pic@mitramode.co.id", (short) 4, 1, "secret", null, true, List.of(1), List.of(1)
+        ));
+        assertEquals(HttpStatus.OK, validPartnerUser.getStatusCode());
+        assertEquals(1, ((UserEntity) validPartnerUser.getBody()).getPartnerId());
+
         // 2. New user auto-increments userId (null passed in), saves email, multiple units & multiple sites
+        when(jdbc.queryForObject(anyString(), eq(Long.class))).thenReturn(11L, 3L);
         ResponseEntity<?> res = controller.save(new UserController.UserSaveRequest(
-                null, "mgr01", "Manager Multi Unit & Site", "mgr01@metroindonesia.com", (short) 2, "secret", "123456", true, List.of(1, 2), List.of(1, 2, 4)
+                null, "mgr01", "Manager Multi Unit & Site", "mgr01@metroindonesia.com", (short) 2, null, "secret", "123456", true, List.of(1, 2), List.of(1, 2, 4)
         ));
         assertEquals(HttpStatus.OK, res.getStatusCode());
-        assertEquals(10L, ((UserEntity) res.getBody()).getUserId());
+        assertEquals(11L, ((UserEntity) res.getBody()).getUserId());
         assertEquals("mgr01@metroindonesia.com", ((UserEntity) res.getBody()).getEmail());
-        verify(jdbc).update("INSERT INTO user_unit (user_id, unit_id) VALUES (?, ?)", 10L, 1);
-        verify(jdbc).update("INSERT INTO user_unit (user_id, unit_id) VALUES (?, ?)", 10L, 2);
-        verify(jdbc).update("INSERT INTO user_site (user_id, site_id) VALUES (?, ?)", 10L, 1);
-        verify(jdbc).update("INSERT INTO user_site (user_id, site_id) VALUES (?, ?)", 10L, 2);
-        verify(jdbc).update("INSERT INTO user_site (user_id, site_id) VALUES (?, ?)", 10L, 4);
+        verify(jdbc).update("INSERT INTO user_unit (user_id, unit_id) VALUES (?, ?)", 11L, 1);
+        verify(jdbc).update("INSERT INTO user_unit (user_id, unit_id) VALUES (?, ?)", 11L, 2);
+        verify(jdbc).update("INSERT INTO user_site (user_id, site_id) VALUES (?, ?)", 11L, 1);
+        verify(jdbc).update("INSERT INTO user_site (user_id, site_id) VALUES (?, ?)", 11L, 2);
+        verify(jdbc).update("INSERT INTO user_site (user_id, site_id) VALUES (?, ?)", 11L, 4);
 
         // 3. Arbitrary/non-existent userId on save is rejected (user_id cannot be manually forged)
         when(repo.findById(999L)).thenReturn(Optional.empty());
         assertThrows(ResponseStatusException.class, () -> controller.save(new UserController.UserSaveRequest(
-                999L, "forged", "Forged User", null, (short) 3, null, null, true, List.of(), List.of()
+                999L, "forged", "Forged User", null, (short) 3, null, null, null, true, List.of(), List.of()
         )));
 
-        // 4. Filtering by username, fullName, email, roleId, unitId, siteId, isActive
+        // 4. Filtering by username, fullName, email, roleId, partnerId, unitId, siteId, isActive
         when(jdbc.query(anyString(), any(RowMapper.class), any(Object[].class))).thenReturn(List.of());
-        assertEquals(0, controller.findAll("admin", "Admin", "admin@metro", (short) 1, 1, 2, true).size());
+        assertEquals(0, controller.findAll("admin", "Admin", "admin@metro", (short) 1, 1, 1, 2, true).size());
 
-        // 5. Detail endpoint includes email, lastLoginAt, managed units & managed sites
+        // 5. Detail endpoint includes email, partner, lastLoginAt, managed units & managed sites
         LocalDateTime loginTime = LocalDateTime.of(2026, 12, 18, 8, 45, 0);
         UserController.UserRowDto mockRow = new UserController.UserRowDto(
                 1L, "admin", "Administrator", "admin@metroindonesia.com", (short) 1, "ADMIN", "Administrator",
+                null, null,
                 true, false, loginTime, loginTime.minusDays(10), loginTime, 3L, true,
                 List.of(), List.of(), List.of(), List.of()
         );
@@ -216,19 +252,21 @@ class UnitAndRelationsControllersTest {
 
         SalespersonController controller = new SalespersonController(jdbc);
 
-        assertEquals(0, controller.findAll("SPG", 1, 1, true).size());
+        assertEquals(0, controller.findAll("SPG", 1, 1, 1, true).size());
 
         ResponseEntity<?> missingSite = controller.save(new SalespersonController.SalespersonSaveRequest(
-                null, "SPG-05", "Rudi Hartono", null, true
+                null, "SPG-05", "Rudi Hartono", null, null, true
         ));
         assertEquals(HttpStatus.BAD_REQUEST, missingSite.getStatusCode());
 
+        // Optional partnerId: works with null (internal SPG) and non-null (partner SPG)
         ResponseEntity<?> created = controller.save(new SalespersonController.SalespersonSaveRequest(
-                null, "SPG-05", "Rudi Hartono", 1, true
+                null, "SPG-05", "Rudi Hartono", 1, 1, true
         ));
         assertEquals(HttpStatus.OK, created.getStatusCode());
         SalespersonController.SalespersonSavedDto savedDto = (SalespersonController.SalespersonSavedDto) created.getBody();
         assertEquals(8L, savedDto.salespersonId());
+        assertEquals(1, savedDto.partnerId());
     }
 
     @Test
@@ -251,19 +289,49 @@ class UnitAndRelationsControllersTest {
         invalidRate.setDiscvalue(BigDecimal.valueOf(120));
         assertEquals(HttpStatus.BAD_REQUEST, controller.save(invalidRate).getStatusCode());
 
-        when(jdbc.queryForObject(anyString(), eq(Long.class))).thenReturn(1010L, 25L);
+        // Consignment == true requires partnerId
+        SkuEntity consignmentWithoutPartner = new SkuEntity();
+        consignmentWithoutPartner.setSkuCode("SKU-CON-1");
+        consignmentWithoutPartner.setSkuName("Produk Konsinyasi Tanpa Partner");
+        consignmentWithoutPartner.setBrandId(102);
+        consignmentWithoutPartner.setIsConsignment(true);
+        consignmentWithoutPartner.setPartnerId(null);
+        assertEquals(HttpStatus.BAD_REQUEST, controller.save(consignmentWithoutPartner).getStatusCode());
+
+        // Consignment == false forbids partnerId
+        SkuEntity regularWithPartner = new SkuEntity();
+        regularWithPartner.setSkuCode("SKU-REG-1");
+        regularWithPartner.setSkuName("Produk Reguler Isi Partner");
+        regularWithPartner.setBrandId(101);
+        regularWithPartner.setIsConsignment(false);
+        regularWithPartner.setPartnerId(1);
+        assertEquals(HttpStatus.BAD_REQUEST, controller.save(regularWithPartner).getStatusCode());
+
+        when(jdbc.queryForObject(anyString(), eq(Long.class))).thenReturn(1010L, 25L, 1011L, 26L);
         when(skuRepo.save(any(SkuEntity.class))).thenAnswer(inv -> inv.getArgument(0));
 
         SkuEntity validSku = new SkuEntity();
         validSku.setSkuCode("SKU-OK");
         validSku.setSkuName("Produk Valid");
         validSku.setBrandId(101);
+        validSku.setIsConsignment(false);
+        validSku.setPartnerId(null);
         validSku.setSellprice(BigDecimal.valueOf(500000));
         validSku.setDisctype("NONE");
         validSku.setDiscvalue(BigDecimal.valueOf(50)); // should auto-reset to 0 for NONE
         ResponseEntity<?> ok = controller.save(validSku);
         assertEquals(HttpStatus.OK, ok.getStatusCode());
         assertEquals(BigDecimal.ZERO, ((SkuEntity) ok.getBody()).getDiscvalue());
+
+        SkuEntity validConsignmentSku = new SkuEntity();
+        validConsignmentSku.setSkuCode("SKU-CON-OK");
+        validConsignmentSku.setSkuName("Produk Konsinyasi Valid");
+        validConsignmentSku.setBrandId(102);
+        validConsignmentSku.setIsConsignment(true);
+        validConsignmentSku.setPartnerId(1);
+        ResponseEntity<?> okCons = controller.save(validConsignmentSku);
+        assertEquals(HttpStatus.OK, okCons.getStatusCode());
+        assertEquals(1, ((SkuEntity) okCons.getBody()).getPartnerId());
     }
 
     @Test
@@ -398,12 +466,12 @@ class UnitAndRelationsControllersTest {
         assertEquals(15L, sitegradePage.totalElements());
 
         UserController userCtrl = new UserController(mock(UserRepository.class), mock(PasswordEncoder.class), jdbc);
-        pos.admin.dto.PageResponse<UserController.UserRowDto> userPage = userCtrl.findPaged(null, null, null, null, null, null, null, 0, 10);
+        pos.admin.dto.PageResponse<UserController.UserRowDto> userPage = userCtrl.findPaged(null, null, null, null, null, null, null, null, 0, 10);
         assertEquals(15L, userPage.totalElements());
         assertEquals(2, userPage.totalPages());
 
         SalespersonController spCtrl = new SalespersonController(jdbc);
-        pos.admin.dto.PageResponse<SalespersonController.SalespersonRowDto> spPage = spCtrl.findPaged(null, null, null, null, 0, 10);
+        pos.admin.dto.PageResponse<SalespersonController.SalespersonRowDto> spPage = spCtrl.findPaged(null, null, null, null, null, 0, 10);
         assertEquals(15L, spPage.totalElements());
         assertEquals(2, spPage.totalPages());
 
@@ -413,8 +481,46 @@ class UnitAndRelationsControllersTest {
         assertEquals(2, termPage.totalPages());
 
         PromoController promoCtrl = new PromoController(mock(pos.admin.repository.PromoRepository.class), jdbc);
-        pos.admin.dto.PageResponse<PromoController.PromoRowDto> promoPage = promoCtrl.findPaged(null, null, null, null, null, 0, 10);
+        pos.admin.dto.PageResponse<PromoController.PromoRowDto> promoPage = promoCtrl.findPaged(null, null, null, null, null, null, 0, 10);
         assertEquals(15L, promoPage.totalElements());
         assertEquals(2, promoPage.totalPages());
+
+        PartnerController partnerCtrl = new PartnerController(jdbc);
+        pos.admin.dto.PageResponse<PartnerController.PartnerDto> partnerPage = partnerCtrl.findPaged(null, null, 0, 10);
+        assertEquals(15L, partnerPage.totalElements());
+        assertEquals(2, partnerPage.totalPages());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void partnerControllerValidatesAutoIncrementsAndReturnsDetail() {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        PartnerController controller = new PartnerController(jdbc);
+
+        assertEquals(HttpStatus.BAD_REQUEST, controller.save(new PartnerController.PartnerRequest(null, "  ", true)).getStatusCode());
+        assertEquals(HttpStatus.BAD_REQUEST, controller.save(new PartnerController.PartnerRequest(null, "P".repeat(256), true)).getStatusCode());
+
+        when(jdbc.queryForObject(anyString(), eq(Integer.class))).thenReturn(7);
+        ResponseEntity<?> created = controller.save(new PartnerController.PartnerRequest(null, "PT Mitra Konsinyasi Baru", true));
+        assertEquals(HttpStatus.OK, created.getStatusCode());
+        assertEquals(7, ((PartnerController.PartnerDto) created.getBody()).partnerId());
+
+        when(jdbc.queryForObject(anyString(), eq(Long.class), eq(1))).thenReturn(135L);
+        when(jdbc.query(anyString(), any(RowMapper.class), eq(1)))
+                .thenReturn(List.of(new PartnerController.PartnerDto(1, "PT Mitra Mode Nusantara", true, 4L, 140L, 1L, 2L, 1L)))
+                .thenReturn(List.of(new PartnerController.PartnerBrandDto(102, "CLARKS", "Clarks Originals", "UNIT-FSH", "Metro Fashion", 35L, true)))
+                .thenReturn(List.of(new PartnerController.PartnerUserDto(11L, "partner_mode", "PIC Mitra Mode", "pic@mitramode.co.id", "PARTNER", true)))
+                .thenReturn(List.of(new PartnerController.PartnerSalespersonDto(2L, "SPG-02", "Dewi Lestari", "JKT02", "Gandaria City", true)));
+
+        PartnerController.PartnerDetailDto detail = controller.findById(1);
+        assertEquals("PT Mitra Mode Nusantara", detail.partnerName());
+        assertEquals(135L, detail.activeSkus());
+        assertEquals(1, detail.brands().size());
+        assertEquals(1, detail.users().size());
+        assertEquals(1, detail.salespersons().size());
+
+        when(jdbc.query(anyString(), any(RowMapper.class), any(Object[].class)))
+                .thenReturn(List.of(new PartnerController.PartnerOptionDto(1, "PT Mitra Mode Nusantara", true)));
+        assertEquals(1, controller.findOptions("mitra", true).size());
     }
 }

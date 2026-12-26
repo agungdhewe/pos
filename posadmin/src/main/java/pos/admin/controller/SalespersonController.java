@@ -35,6 +35,8 @@ public class SalespersonController {
                 sp.site_id,
                 st.site_code,
                 st.site_name,
+                sp.partner_id,
+                p.partner_name,
                 sp.updated_at,
                 sp.sync_version,
                 sp.is_active,
@@ -42,6 +44,7 @@ public class SalespersonController {
                 COALESCE(tx.sales_amount, 0) AS total_sales_amount
             FROM salesperson sp
             JOIN site st ON st.site_id = sp.site_id
+            LEFT JOIN partner p ON p.partner_id = sp.partner_id
             LEFT JOIN (
                 SELECT salesperson_id, COUNT(*) AS tx_count, COALESCE(SUM(net_amount), 0) AS sales_amount
                 FROM sales_tx
@@ -62,11 +65,12 @@ public class SalespersonController {
             @RequestParam(required = false) String q,
             @RequestParam(required = false) Integer unitId,
             @RequestParam(required = false) Integer siteId,
+            @RequestParam(required = false) Integer partnerId,
             @RequestParam(required = false) Boolean isActive
     ) {
         Map<Integer, List<SiteUnitInfoDto>> unitsBySite = loadUnitsBySite();
         List<Object> params = new ArrayList<>();
-        String filterSql = buildFilterSql(q, unitId, siteId, isActive, params);
+        String filterSql = buildFilterSql(q, unitId, siteId, partnerId, isActive, params);
         return jdbcTemplate.query(
                 BASE_LIST_SQL + filterSql + " ORDER BY sp.salesperson_id ASC",
                 (rs, rowNum) -> mapRow(rs, unitsBySite),
@@ -79,13 +83,14 @@ public class SalespersonController {
             @RequestParam(required = false) String q,
             @RequestParam(required = false) Integer unitId,
             @RequestParam(required = false) Integer siteId,
+            @RequestParam(required = false) Integer partnerId,
             @RequestParam(required = false) Boolean isActive,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "15") int size
     ) {
         int safeSize = PageResponse.clampSize(size);
         List<Object> filterParams = new ArrayList<>();
-        String filterSql = buildFilterSql(q, unitId, siteId, isActive, filterParams);
+        String filterSql = buildFilterSql(q, unitId, siteId, partnerId, isActive, filterParams);
 
         Long countRes = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM salesperson sp JOIN site st ON st.site_id = sp.site_id WHERE 1=1" + filterSql,
@@ -110,7 +115,14 @@ public class SalespersonController {
         return new PageResponse<>(rows, safePage, safeSize, totalElements, totalPages);
     }
 
-    private String buildFilterSql(String q, Integer unitId, Integer siteId, Boolean isActive, List<Object> params) {
+    private String buildFilterSql(
+            String q,
+            Integer unitId,
+            Integer siteId,
+            Integer partnerId,
+            Boolean isActive,
+            List<Object> params
+    ) {
         StringBuilder sql = new StringBuilder();
         if (q != null && !q.isBlank()) {
             String kw = "%" + q.trim() + "%";
@@ -125,6 +137,10 @@ public class SalespersonController {
         if (siteId != null) {
             sql.append(" AND sp.site_id = ?");
             params.add(siteId);
+        }
+        if (partnerId != null) {
+            sql.append(" AND sp.partner_id = ?");
+            params.add(partnerId);
         }
         if (isActive != null) {
             sql.append(" AND sp.is_active = ?");
@@ -174,6 +190,8 @@ public class SalespersonController {
                 sid,
                 rs.getString("site_code"),
                 rs.getString("site_name"),
+                rs.getObject("partner_id") != null ? rs.getInt("partner_id") : null,
+                rs.getString("partner_name"),
                 uIds,
                 units,
                 upd != null ? upd.toLocalDateTime() : null,
@@ -209,11 +227,12 @@ public class SalespersonController {
                         SET salesperson_code = ?,
                             salesperson_name = ?,
                             site_id          = ?,
+                            partner_id       = ?,
                             is_active        = ?,
                             updated_at       = CURRENT_TIMESTAMP,
                             sync_version     = ?
                         WHERE salesperson_id = ?
-                        """, code, name, req.siteId(), active, syncVer, id);
+                        """, code, name, req.siteId(), req.partnerId(), active, syncVer, id);
                 if (updated == 0) {
                     throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Salesperson ID tidak ditemukan");
                 }
@@ -225,14 +244,14 @@ public class SalespersonController {
                 id = nextId != null ? nextId : 1L;
                 jdbcTemplate.update("""
                         INSERT INTO salesperson (
-                            salesperson_id, salesperson_code, salesperson_name, site_id, is_active, updated_at, sync_version
-                        ) VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?)
-                        """, id, code, name, req.siteId(), active, syncVer);
+                            salesperson_id, salesperson_code, salesperson_name, site_id, partner_id, is_active, updated_at, sync_version
+                        ) VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?)
+                        """, id, code, name, req.siteId(), req.partnerId(), active, syncVer);
             }
-            return ResponseEntity.ok(new SalespersonSavedDto(id, code, name, req.siteId(), active, syncVer));
+            return ResponseEntity.ok(new SalespersonSavedDto(id, code, name, req.siteId(), req.partnerId(), active, syncVer));
         } catch (DataIntegrityViolationException ex) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body("Kode salesperson sudah digunakan atau Cabang (Site) tidak valid.");
+                    .body("Kode salesperson sudah digunakan atau referensi Cabang/Partner tidak valid.");
         }
     }
 
@@ -260,6 +279,8 @@ public class SalespersonController {
             Integer siteId,
             String siteCode,
             String siteName,
+            Integer partnerId,
+            String partnerName,
             List<Integer> unitIds,
             List<SiteUnitInfoDto> units,
             LocalDateTime updatedAt,
@@ -274,6 +295,7 @@ public class SalespersonController {
             String salespersonCode,
             String salespersonName,
             Integer siteId,
+            Integer partnerId,
             boolean isActive,
             Long syncVersion
     ) {}
@@ -283,6 +305,7 @@ public class SalespersonController {
             String salespersonCode,
             String salespersonName,
             Integer siteId,
+            Integer partnerId,
             Boolean isActive
     ) {}
 }

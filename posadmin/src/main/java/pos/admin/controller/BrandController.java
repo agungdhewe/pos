@@ -37,6 +37,9 @@ public class BrandController {
                 b.unit_id,
                 u.unit_code,
                 u.unit_name,
+                b.is_consignment,
+                b.partner_id,
+                prt.partner_name,
                 b.is_active,
                 COALESCE(sk.sku_count, 0) AS total_skus,
                 (
@@ -59,12 +62,15 @@ public class BrandController {
             @RequestParam(required = false) String code,
             @RequestParam(required = false) String name,
             @RequestParam(required = false) Integer unitId,
+            @RequestParam(required = false) Boolean isConsignment,
+            @RequestParam(required = false) Integer partnerId,
             @RequestParam(required = false) Boolean isActive
     ) {
         List<Object> params = new ArrayList<>();
-        String whereClause = buildFilterClause(q, code, name, unitId, isActive, params);
+        String whereClause = buildFilterClause(q, code, name, unitId, isConsignment, partnerId, isActive, params);
         String sql = SELECT_BRAND_COLS
                 + " FROM brand b JOIN unit u ON u.unit_id = b.unit_id"
+                + " LEFT JOIN partner prt ON prt.partner_id = b.partner_id"
                 + " LEFT JOIN (SELECT brand_id, COUNT(*) AS sku_count FROM sku GROUP BY brand_id) sk ON sk.brand_id = b.brand_id"
                 + whereClause
                 + " ORDER BY b.brand_id ASC";
@@ -77,6 +83,8 @@ public class BrandController {
             @RequestParam(required = false) String code,
             @RequestParam(required = false) String name,
             @RequestParam(required = false) Integer unitId,
+            @RequestParam(required = false) Boolean isConsignment,
+            @RequestParam(required = false) Integer partnerId,
             @RequestParam(required = false) Boolean isActive,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "15") int size
@@ -85,10 +93,10 @@ public class BrandController {
         int requestedPage = Math.max(page, 0);
 
         List<Object> filterParams = new ArrayList<>();
-        String whereClause = buildFilterClause(q, code, name, unitId, isActive, filterParams);
+        String whereClause = buildFilterClause(q, code, name, unitId, isConsignment, partnerId, isActive, filterParams);
 
         Long countResult = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM brand b JOIN unit u ON u.unit_id = b.unit_id" + whereClause,
+                "SELECT COUNT(*) FROM brand b JOIN unit u ON u.unit_id = b.unit_id LEFT JOIN partner prt ON prt.partner_id = b.partner_id" + whereClause,
                 Long.class,
                 filterParams.toArray()
         );
@@ -103,6 +111,7 @@ public class BrandController {
 
         String dataSql = SELECT_BRAND_COLS
                 + " FROM brand b JOIN unit u ON u.unit_id = b.unit_id"
+                + " LEFT JOIN partner prt ON prt.partner_id = b.partner_id"
                 + " LEFT JOIN (SELECT brand_id, COUNT(*) AS sku_count FROM sku GROUP BY brand_id) sk ON sk.brand_id = b.brand_id"
                 + whereClause
                 + " ORDER BY b.brand_id ASC LIMIT ? OFFSET ?";
@@ -116,6 +125,8 @@ public class BrandController {
             String code,
             String name,
             Integer unitId,
+            Boolean isConsignment,
+            Integer partnerId,
             Boolean isActive,
             List<Object> params
     ) {
@@ -138,6 +149,14 @@ public class BrandController {
             where.append(" AND b.unit_id = ?");
             params.add(unitId);
         }
+        if (isConsignment != null) {
+            where.append(" AND b.is_consignment = ?");
+            params.add(isConsignment);
+        }
+        if (partnerId != null) {
+            where.append(" AND b.partner_id = ?");
+            params.add(partnerId);
+        }
         if (isActive != null) {
             where.append(" AND b.is_active = ?");
             params.add(isActive);
@@ -153,6 +172,9 @@ public class BrandController {
                 rs.getInt("unit_id"),
                 rs.getString("unit_code"),
                 rs.getString("unit_name"),
+                rs.getBoolean("is_consignment"),
+                rs.getObject("partner_id") != null ? rs.getInt("partner_id") : null,
+                rs.getString("partner_name"),
                 rs.getBoolean("is_active"),
                 rs.getLong("total_skus"),
                 rs.getLong("total_sites")
@@ -170,12 +192,16 @@ public class BrandController {
                     u.unit_code,
                     u.unit_name,
                     u.is_active AS unit_is_active,
+                    b.is_consignment,
+                    b.partner_id,
+                    prt.partner_name,
                     b.is_active,
                     (SELECT COUNT(*) FROM sku s WHERE s.brand_id = b.brand_id) AS total_skus,
                     (SELECT COUNT(*) FROM sku s WHERE s.brand_id = b.brand_id AND NOT s.sku_isdisabled) AS active_skus,
-                    (SELECT COUNT(*) FROM promo p WHERE p.brand_id = b.brand_id OR (p.unit_id = b.unit_id AND p.brand_id IS NULL)) AS total_promos
+                    (SELECT COUNT(*) FROM promo p WHERE p.brand_id = b.brand_id OR ((p.unit_id = b.unit_id OR p.unit_id IS NULL) AND p.brand_id IS NULL AND (p.partner_id IS NULL OR p.partner_id = b.partner_id))) AS total_promos
                 FROM brand b
                 JOIN unit u ON u.unit_id = b.unit_id
+                LEFT JOIN partner prt ON prt.partner_id = b.partner_id
                 WHERE b.brand_id = ?
                 """, (rs, rowNum) -> new BrandHeaderRow(
                 rs.getInt("brand_id"),
@@ -185,6 +211,9 @@ public class BrandController {
                 rs.getString("unit_code"),
                 rs.getString("unit_name"),
                 rs.getBoolean("unit_is_active"),
+                rs.getBoolean("is_consignment"),
+                rs.getObject("partner_id") != null ? rs.getInt("partner_id") : null,
+                rs.getString("partner_name"),
                 rs.getBoolean("is_active"),
                 rs.getLong("total_skus"),
                 rs.getLong("active_skus"),
@@ -232,6 +261,9 @@ public class BrandController {
                 h.unitCode(),
                 h.unitName(),
                 h.unitIsActive(),
+                h.isConsignment(),
+                h.partnerId(),
+                h.partnerName(),
                 h.isActive(),
                 h.totalSkus(),
                 h.activeSkus(),
@@ -258,6 +290,13 @@ public class BrandController {
         }
         if (req.unitId() == null) {
             return ResponseEntity.badRequest().body("Setiap brand wajib mereferensi ke 1 Unit.");
+        }
+        boolean consignment = Boolean.TRUE.equals(req.isConsignment());
+        if (consignment && req.partnerId() == null) {
+            return ResponseEntity.badRequest().body("Partner wajib dipilih apabila Brand berstatus Consignment.");
+        }
+        if (!consignment && req.partnerId() != null) {
+            return ResponseEntity.badRequest().body("Partner tidak boleh diisi apabila Brand bukan Consignment.");
         }
 
         Integer id = req.brandId();
@@ -301,19 +340,21 @@ public class BrandController {
         boolean active = req.isActive() == null || req.isActive();
         try {
             jdbcTemplate.update("""
-                    INSERT INTO brand (brand_id, brand_code, brand_name, unit_id, is_active)
-                    VALUES (?, ?, ?, ?, ?)
+                    INSERT INTO brand (brand_id, brand_code, brand_name, unit_id, is_consignment, partner_id, is_active)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT (brand_id) DO UPDATE
-                    SET brand_code = EXCLUDED.brand_code,
-                        brand_name = EXCLUDED.brand_name,
-                        unit_id    = EXCLUDED.unit_id,
-                        is_active  = EXCLUDED.is_active
+                    SET brand_code     = EXCLUDED.brand_code,
+                        brand_name     = EXCLUDED.brand_name,
+                        unit_id        = EXCLUDED.unit_id,
+                        is_consignment = EXCLUDED.is_consignment,
+                        partner_id     = EXCLUDED.partner_id,
+                        is_active      = EXCLUDED.is_active
                     """,
-                    id, code, name, req.unitId(), active
+                    id, code, name, req.unitId(), consignment, req.partnerId(), active
             );
-            return ResponseEntity.ok(new BrandDto(id, code, name, req.unitId(), null, null, active, 0L, 0L));
+            return ResponseEntity.ok(new BrandDto(id, code, name, req.unitId(), null, null, consignment, req.partnerId(), null, active, 0L, 0L));
         } catch (DataIntegrityViolationException ex) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).body("Kode brand sudah digunakan atau Unit tidak valid.");
+            return ResponseEntity.status(HttpStatus.CONFLICT).body("Kode brand sudah digunakan atau referensi Unit/Partner tidak valid.");
         }
     }
 
@@ -323,15 +364,22 @@ public class BrandController {
         if (req.unitId() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unit wajib dipilih");
         }
+        boolean consignment = Boolean.TRUE.equals(req.isConsignment());
+        if (consignment && req.partnerId() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Partner wajib dipilih apabila Brand berstatus Consignment");
+        }
+        if (!consignment && req.partnerId() != null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Partner tidak boleh diisi apabila Brand bukan Consignment");
+        }
         boolean active = req.isActive() == null || req.isActive();
         int updated = jdbcTemplate.update(
-                "UPDATE brand SET brand_code = ?, brand_name = ?, unit_id = ?, is_active = ? WHERE brand_id = ?",
-                req.brandCode(), req.brandName(), req.unitId(), active, id
+                "UPDATE brand SET brand_code = ?, brand_name = ?, unit_id = ?, is_consignment = ?, partner_id = ?, is_active = ? WHERE brand_id = ?",
+                req.brandCode(), req.brandName(), req.unitId(), consignment, req.partnerId(), active, id
         );
         if (updated == 0) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand not found");
         }
-        return new BrandDto(id, req.brandCode(), req.brandName(), req.unitId(), null, null, active, 0L, 0L);
+        return new BrandDto(id, req.brandCode(), req.brandName(), req.unitId(), null, null, consignment, req.partnerId(), null, active, 0L, 0L);
     }
 
     @DeleteMapping("/{id}")
@@ -362,6 +410,9 @@ public class BrandController {
             String unitCode,
             String unitName,
             boolean unitIsActive,
+            boolean isConsignment,
+            Integer partnerId,
+            String partnerName,
             boolean isActive,
             long totalSkus,
             long activeSkus,
@@ -375,6 +426,9 @@ public class BrandController {
             Integer unitId,
             String unitCode,
             String unitName,
+            boolean isConsignment,
+            Integer partnerId,
+            String partnerName,
             boolean isActive,
             long totalSkus,
             long totalSites
@@ -397,6 +451,9 @@ public class BrandController {
             String unitCode,
             String unitName,
             boolean unitIsActive,
+            boolean isConsignment,
+            Integer partnerId,
+            String partnerName,
             boolean isActive,
             long totalSkus,
             long activeSkus,
@@ -413,5 +470,13 @@ public class BrandController {
             int totalPages
     ) {}
 
-    public record BrandRequest(Integer brandId, String brandCode, String brandName, Integer unitId, Boolean isActive) {}
+    public record BrandRequest(
+            Integer brandId,
+            String brandCode,
+            String brandName,
+            Integer unitId,
+            Boolean isConsignment,
+            Integer partnerId,
+            Boolean isActive
+    ) {}
 }

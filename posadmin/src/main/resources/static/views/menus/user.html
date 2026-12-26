@@ -6,6 +6,9 @@
         <select class="form-select form-select-sm" id="userFilterRole" style="width: 145px;">
             <option value="">Semua Role</option>
         </select>
+        <select class="form-select form-select-sm" id="userFilterPartner" style="width: 175px;">
+            <option value="">Semua Partner</option>
+        </select>
         <select class="form-select form-select-sm" id="userFilterSite" style="width: 165px;">
             <option value="">Semua Cabang (Site)</option>
         </select>
@@ -59,25 +62,35 @@
                 <div class="mt-1">{{{roleBadge}}} <span class="text-body-secondary ms-1">({{roleName}})</span></div>
             </div>
             <div class="col-6 col-md-4">
+                <div class="text-body-secondary">Partner</div>
+                <div class="mt-1">
+                    {{#if hasPartner}}
+                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">{{partnerText}}</span>
+                    {{else}}
+                    <span class="text-body-secondary">Internal (Non-Partner)</span>
+                    {{/if}}
+                </div>
+            </div>
+            <div class="col-6 col-md-4">
                 <div class="text-body-secondary">Status Akun</div>
                 <div class="mt-1">{{{statusBadge}}}</div>
             </div>
-            <div class="col-12 col-md-4">
+            <div class="col-6 col-md-3">
                 <div class="text-body-secondary">Login Terakhir</div>
                 <div class="fw-semibold">{{loginExact}} <span class="ms-1">{{{loginBadge}}}</span></div>
             </div>
-            <div class="col-6 col-md-4">
+            <div class="col-6 col-md-3">
                 <div class="text-body-secondary">Kredensial Akses</div>
                 <div class="mt-1">
                     <span class="badge {{#if hasPassword}}text-bg-success{{else}}text-bg-secondary{{/if}} me-1">Web Password: {{#if hasPassword}}Ada{{else}}Belum{{/if}}</span>
                     <span class="badge {{#if hasPin}}text-bg-success{{else}}text-bg-secondary{{/if}}">PIN POS: {{#if hasPin}}Ada{{else}}Belum{{/if}}</span>
                 </div>
             </div>
-            <div class="col-6 col-md-4">
+            <div class="col-6 col-md-3">
                 <div class="text-body-secondary">Dibuat / Diperbarui</div>
                 <div class="fw-semibold">{{createdAtText}}<br><span class="text-body-secondary">Update: {{updatedAtText}}</span></div>
             </div>
-            <div class="col-12 col-md-4">
+            <div class="col-6 col-md-3">
                 <div class="text-body-secondary">Aktivitas Kasir & Sync</div>
                 <div class="fw-semibold">{{totalShiftsText}} Shift • {{totalSalesTxText}} Transaksi <span class="text-body-secondary">(v{{syncVersion}})</span></div>
             </div>
@@ -171,6 +184,10 @@
             <label class="form-label small">Role</label>
             <select class="form-select form-select-sm" name="roleId" id="crudUserRoleSelect" required></select>
         </div>
+    </div>
+    <div class="mb-2 p-2 rounded-3 bg-body-tertiary border">
+        <label class="form-label small fw-semibold mb-1">Partner Konsinyasi <span class="text-body-secondary fw-normal">(Wajib diisi khusus untuk Role Partner)</span></label>
+        <select class="form-select form-select-sm" name="partnerId" id="crudUserPartnerSelect" disabled></select>
     </div>
     <div class="row g-2 mb-2">
         <div class="col-md-6">

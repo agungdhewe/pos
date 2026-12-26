@@ -45,6 +45,9 @@ public class SkuController {
                 b.unit_id,
                 u.unit_code,
                 u.unit_name,
+                s.is_consignment,
+                s.partner_id,
+                p.partner_name,
                 s.origro,
                 s.orictg,
                 s.gro_id,
@@ -61,6 +64,7 @@ public class SkuController {
             FROM sku s
             LEFT JOIN brand b ON b.brand_id = s.brand_id
             LEFT JOIN unit u ON u.unit_id = b.unit_id
+            LEFT JOIN partner p ON p.partner_id = s.partner_id
             WHERE 1=1
             """;
 
@@ -83,6 +87,8 @@ public class SkuController {
             @RequestParam(required = false) String q,
             @RequestParam(required = false) Integer unitId,
             @RequestParam(required = false) Integer brandId,
+            @RequestParam(required = false) Boolean isConsignment,
+            @RequestParam(required = false) Integer partnerId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "25") int size
     ) {
@@ -98,6 +104,14 @@ public class SkuController {
         if (brandId != null) {
             fromWhere.append(" AND s.brand_id = ?");
             filterParams.add(brandId);
+        }
+        if (isConsignment != null) {
+            fromWhere.append(" AND s.is_consignment = ?");
+            filterParams.add(isConsignment);
+        }
+        if (partnerId != null) {
+            fromWhere.append(" AND s.partner_id = ?");
+            filterParams.add(partnerId);
         }
         if (q != null && !q.isBlank()) {
             String kw = "%" + q.trim() + "%";
@@ -147,6 +161,9 @@ public class SkuController {
                 rs.getObject("unit_id") != null ? rs.getInt("unit_id") : null,
                 rs.getString("unit_code"),
                 rs.getString("unit_name"),
+                rs.getBoolean("is_consignment"),
+                rs.getObject("partner_id") != null ? rs.getInt("partner_id") : null,
+                rs.getString("partner_name"),
                 rs.getString("origro"),
                 rs.getString("orictg"),
                 rs.getObject("gro_id") != null ? rs.getInt("gro_id") : null,
@@ -183,6 +200,15 @@ public class SkuController {
         if (sku.getBrandId() == null) {
             return ResponseEntity.badRequest().body("Brand wajib dipilih untuk setiap SKU.");
         }
+
+        boolean consignment = Boolean.TRUE.equals(sku.getIsConsignment());
+        if (consignment && sku.getPartnerId() == null) {
+            return ResponseEntity.badRequest().body("Partner wajib dipilih apabila SKU berstatus Consignment.");
+        }
+        if (!consignment && sku.getPartnerId() != null) {
+            return ResponseEntity.badRequest().body("Partner tidak boleh diisi apabila SKU bukan Consignment.");
+        }
+        sku.setIsConsignment(consignment);
 
         String disctype = sku.getDisctype() != null ? sku.getDisctype().trim().toUpperCase() : "NONE";
         if (!List.of("NONE", "VALUE", "RATE").contains(disctype)) {
@@ -223,7 +249,7 @@ public class SkuController {
             return ResponseEntity.ok(saved);
         } catch (DataIntegrityViolationException ex) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body("Kode SKU sudah terdaftar pada Brand ini atau Brand tidak valid.");
+                    .body("Kode SKU sudah terdaftar pada Brand ini atau referensi Brand/Partner tidak valid.");
         }
     }
 
@@ -303,6 +329,9 @@ public class SkuController {
             Integer unitId,
             String unitCode,
             String unitName,
+            boolean isConsignment,
+            Integer partnerId,
+            String partnerName,
             String origro,
             String orictg,
             Integer groId,

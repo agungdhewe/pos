@@ -30,6 +30,9 @@ public class SalesTxItemEntity {
     @Column(name = "sku_name", nullable = false, length = 255)
     private String skuName;
 
+    @Column(name = "partner_id")
+    private Integer partnerId;
+
     @Column(name = "qty", nullable = false, precision = 12, scale = 3)
     private BigDecimal qty;
 
@@ -76,6 +79,8 @@ public class SalesTxItemEntity {
     public void setSkuCode(String skuCode) { this.skuCode = skuCode; }
     public String getSkuName() { return skuName; }
     public void setSkuName(String skuName) { this.skuName = skuName; }
+    public Integer getPartnerId() { return partnerId; }
+    public void setPartnerId(Integer partnerId) { this.partnerId = partnerId; }
     public BigDecimal getQty() { return qty; }
     public void setQty(BigDecimal qty) { this.qty = qty; }
     public BigDecimal getOrisellprice() { return orisellprice; }

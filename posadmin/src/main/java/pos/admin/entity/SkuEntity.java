@@ -36,6 +36,12 @@ public class SkuEntity {
     @Column(name = "brand_id")
     private Integer brandId;
 
+    @Column(name = "is_consignment", nullable = false)
+    private Boolean isConsignment = false;
+
+    @Column(name = "partner_id")
+    private Integer partnerId;
+
     @Column(name = "origro", length = 100)
     private String origro;
 
@@ -85,6 +91,10 @@ public class SkuEntity {
     public void setSkuoptCode(String skuoptCode) { this.skuoptCode = skuoptCode; }
     public Integer getBrandId() { return brandId; }
     public void setBrandId(Integer brandId) { this.brandId = brandId; }
+    public Boolean getIsConsignment() { return isConsignment; }
+    public void setIsConsignment(Boolean isConsignment) { this.isConsignment = isConsignment; }
+    public Integer getPartnerId() { return partnerId; }
+    public void setPartnerId(Integer partnerId) { this.partnerId = partnerId; }
     public String getOrigro() { return origro; }
     public void setOrigro(String origro) { this.origro = origro; }
     public String getOrictg() { return orictg; }

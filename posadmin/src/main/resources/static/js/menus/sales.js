@@ -24,6 +24,8 @@ export async function showSalesDetail(tx) {
         i => ({
             skuCode: i.skuCode,
             skuName: i.skuName,
+            hasPartner: Boolean(i.partnerId || i.partnerName),
+            partnerText: i.partnerName || (i.partnerId ? `Partner #${i.partnerId}` : '-'),
             qty: i.qty,
             sellpriceText: Number(i.sellprice).toLocaleString('id-ID'),
             promoDiscountText: Number(i.promoDiscount).toLocaleString('id-ID'),

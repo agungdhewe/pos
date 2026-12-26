@@ -30,7 +30,17 @@ export async function loadTab(tab) {
 
     const cfg = endpoints[tab];
     const handler = getMenuHandler(tab);
-    document.getElementById('tabTitle').textContent = cfg.title;
+    const activeIcon = document.querySelector(`#adminTabs .nav-link[data-tab="${tab}"] i`);
+    const titleIconEl = document.getElementById('tabTitleIcon');
+    const titleTextEl = document.getElementById('tabTitleText');
+    if (titleIconEl && activeIcon) {
+        titleIconEl.className = activeIcon.className.replace(/\bme-\d+\b/g, '').trim();
+    }
+    if (titleTextEl) {
+        titleTextEl.textContent = cfg.title;
+    } else {
+        document.getElementById('tabTitle').textContent = cfg.title;
+    }
     const content = document.getElementById('content');
     content.innerHTML = '<div class="p-4 text-center text-muted">Memuat data...</div>';
 

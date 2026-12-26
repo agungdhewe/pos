@@ -40,12 +40,13 @@ class SkuControllerTest {
     @SuppressWarnings("unchecked")
     void findAllReturnsPaginatedSkusWithBrandAndUnit() throws Exception {
         SkuController.SkuRowDto row = new SkuController.SkuRowDto(
-                1001L, false, "SKU-001", "GEOX Nebula Man Black 42",
-                "NEBULA", "BLACK", "42",
-                101, "GEOX", "GEOX",
+                1001L, false, "SKU-001", "Clarks Wallabee Maple Suede 42",
+                "WALLABEE", "MAPLE", "42",
+                102, "CLARKS", "Clarks Originals",
                 1, "UNIT-FSH", "Metro Fashion & Footwear",
+                true, 1, "PT Mitra Mode Nusantara",
                 "FOOTWEAR", "SEPATU", 10, 101, (short) 1,
-                new BigDecimal("2499000.00"), "NONE", BigDecimal.ZERO, true, 1L
+                new BigDecimal("2899000.00"), "NONE", BigDecimal.ZERO, true, 1L
         );
 
         when(jdbcTemplate.queryForObject(anyString(), any(Class.class), any(Object[].class)))
@@ -61,7 +62,10 @@ class SkuControllerTest {
                 .andExpect(jsonPath("$.totalPages").value(86))
                 .andExpect(jsonPath("$.content[0].skuId").value(1001))
                 .andExpect(jsonPath("$.content[0].skuCode").value("SKU-001"))
-                .andExpect(jsonPath("$.content[0].brandCode").value("GEOX"))
-                .andExpect(jsonPath("$.content[0].unitCode").value("UNIT-FSH"));
+                .andExpect(jsonPath("$.content[0].brandCode").value("CLARKS"))
+                .andExpect(jsonPath("$.content[0].unitCode").value("UNIT-FSH"))
+                .andExpect(jsonPath("$.content[0].isConsignment").value(true))
+                .andExpect(jsonPath("$.content[0].partnerId").value(1))
+                .andExpect(jsonPath("$.content[0].partnerName").value("PT Mitra Mode Nusantara"));
     }
 }

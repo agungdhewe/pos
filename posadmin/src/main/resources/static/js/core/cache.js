@@ -1,14 +1,16 @@
+import { populateBrandSelectEl, populatePartnerSelectEl } from './format.js';
 import { state } from './state.js';
 
 export function refreshSkuBrandFilterDropdown() {
     const select = document.getElementById('brandFilter');
     if (!select) return;
     const unitVal = document.getElementById('skuUnitFilter')?.value || '';
-    const current = select.value;
     const filtered = state.allBrandsCache.filter(b => !unitVal || String(b.unitId) === String(unitVal));
-    select.innerHTML = '<option value="">Semua Brand</option>' +
-        filtered.map(b => `<option value="${b.brandId}">${b.brandCode} - ${b.brandName}</option>`).join('');
-    select.value = filtered.some(b => String(b.brandId) === String(current)) ? current : '';
+    const current = filtered.some(b => String(b.brandId) === String(select.value)) ? select.value : '';
+    populateBrandSelectEl(select, current, 'Semua Brand', {
+        brandsList: filtered,
+        isFilterBar: true
+    });
 }
 
 export function refreshSiteBrandFilterDropdown() {
@@ -20,6 +22,22 @@ export function refreshSiteBrandFilterDropdown() {
     select.innerHTML = '<option value="">Semua Brand</option>' +
         filtered.map(b => `<option value="${b.brandId}">${b.brandCode} - ${b.brandName}</option>`).join('');
     select.value = filtered.some(b => String(b.brandId) === String(current)) ? current : '';
+}
+
+export function refreshPromoBrandFilterDropdown() {
+    const select = document.getElementById('promoBrandFilter');
+    if (!select) return;
+    const unitVal = document.getElementById('promoUnitFilter')?.value || '';
+    const partnerVal = document.getElementById('promoPartnerFilter')?.value || '';
+    const filtered = state.allBrandsCache.filter(b =>
+        (!unitVal || String(b.unitId) === String(unitVal))
+        && (!partnerVal || String(b.partnerId) === String(partnerVal))
+    );
+    const current = filtered.some(b => String(b.brandId) === String(select.value)) ? select.value : '';
+    populateBrandSelectEl(select, current, 'Semua Brand', {
+        brandsList: filtered,
+        isFilterBar: true
+    });
 }
 
 export function refreshSpSiteFilterDropdown() {
@@ -51,6 +69,21 @@ export async function loadUnits() {
     } catch (_) {}
 }
 
+export async function loadPartners() {
+    try {
+        const res = await fetch('/api/admin/partners/options');
+        if (!res.ok) return;
+        state.allPartnersCache = await res.json();
+        ['brandFilterPartner', 'skuPartnerFilter', 'promoPartnerFilter', 'spPartnerFilter', 'userFilterPartner'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) {
+                const cur = state.allPartnersCache.some(p => String(p.partnerId) === String(el.value)) ? el.value : '';
+                populatePartnerSelectEl(el, cur, 'Semua Partner', { isFilterBar: true });
+            }
+        });
+    } catch (_) {}
+}
+
 export async function loadRoles() {
     try {
         const res = await fetch('/api/admin/roles');
@@ -73,6 +106,7 @@ export async function loadBrands() {
         state.allBrandsCache = await res.json();
         refreshSkuBrandFilterDropdown();
         refreshSiteBrandFilterDropdown();
+        refreshPromoBrandFilterDropdown();
     } catch (_) {}
 }
 

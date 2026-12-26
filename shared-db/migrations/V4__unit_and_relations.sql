@@ -86,17 +86,19 @@ CREATE TABLE IF NOT EXISTS user_unit (
     PRIMARY KEY (user_id, unit_id)
 );
 
-INSERT INTO "user" (user_id, username, full_name, role_id, password_hash, pin_hash, is_active) VALUES
-(4, 'spv02', 'Supervisor Lifestyle', 2, '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', TRUE)
+INSERT INTO "user" (user_id, username, full_name, role_id, password_hash, pin_hash, is_active)
+SELECT v.user_id, v.username, v.full_name, v.role_id, v.password_hash, v.pin_hash, v.is_active
+FROM (VALUES
+    (4, 'spv02', 'Supervisor Lifestyle', 2, '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', TRUE)
+) AS v(user_id, username, full_name, role_id, password_hash, pin_hash, is_active)
+WHERE EXISTS (SELECT 1 FROM role r WHERE r.role_id = v.role_id)
 ON CONFLICT (user_id) DO NOTHING;
 
-INSERT INTO user_unit (user_id, unit_id) VALUES
-(1, 1),
-(1, 2),
-(2, 1),
-(2, 2),
-(3, 1),
-(4, 2)
+INSERT INTO user_unit (user_id, unit_id)
+SELECT v.user_id, v.unit_id
+FROM (VALUES (1, 1), (1, 2), (2, 1), (2, 2), (3, 1), (4, 2)) AS v(user_id, unit_id)
+WHERE EXISTS (SELECT 1 FROM "user" u WHERE u.user_id = v.user_id)
+  AND EXISTS (SELECT 1 FROM unit un WHERE un.unit_id = v.unit_id)
 ON CONFLICT (user_id, unit_id) DO NOTHING;
 
 -- 5. Relasi Promo -> Unit & Brand

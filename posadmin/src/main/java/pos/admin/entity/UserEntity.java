@@ -27,6 +27,9 @@ public class UserEntity {
     @Column(name = "role_id", nullable = false)
     private Short roleId;
 
+    @Column(name = "partner_id")
+    private Integer partnerId;
+
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     @Column(name = "password_hash", length = 255)
     private String passwordHash;
@@ -60,6 +63,8 @@ public class UserEntity {
     public void setEmail(String email) { this.email = email; }
     public Short getRoleId() { return roleId; }
     public void setRoleId(Short roleId) { this.roleId = roleId; }
+    public Integer getPartnerId() { return partnerId; }
+    public void setPartnerId(Integer partnerId) { this.partnerId = partnerId; }
     public String getPasswordHash() { return passwordHash; }
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
     public String getPinHash() { return pinHash; }

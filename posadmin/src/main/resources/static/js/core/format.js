@@ -1,5 +1,6 @@
 import { DAY_LABELS } from './config.js';
 import { state } from './state.js';
+import { enhanceSearchableBrandSelect, enhanceSearchablePartnerSelect } from './ui.js';
 
 export function escapeHtml(str) {
     return String(str ?? '')
@@ -34,11 +35,66 @@ export function formatValidDays(validDays) {
     return DAY_LABELS.filter(d => set.has(d.val)).map(d => d.label).join(', ');
 }
 
-export function buildUnitSelectOptions(selectedUnitId, includePlaceholder = false) {
-    const base = includePlaceholder ? '<option value="">-- Pilih Unit --</option>' : '';
+export function buildUnitSelectOptions(selectedUnitId, includePlaceholder = false, placeholderLabel = '-- Pilih Unit --') {
+    const base = includePlaceholder
+        ? `<option value="" ${!selectedUnitId ? 'selected' : ''}>${escapeHtml(placeholderLabel)}</option>`
+        : '';
     return base + state.allUnitsCache.map(u =>
         `<option value="${u.unitId}" ${String(u.unitId) === String(selectedUnitId ?? '') ? 'selected' : ''}>${u.unitCode} — ${u.unitName}${u.isActive ? '' : ' (Nonaktif)'}</option>`
     ).join('');
+}
+
+export function populatePartnerSelectEl(selectEl, selectedPartnerId, placeholderText = '-- Pilih Partner --', options = {}) {
+    if (!selectEl) return;
+    const sortedPartners = [...state.allPartnersCache].sort((a, b) =>
+        String(a.partnerName || '').localeCompare(String(b.partnerName || ''), 'id', { sensitivity: 'base' })
+        || (Number(a.partnerId) - Number(b.partnerId))
+    );
+    const frag = document.createDocumentFragment();
+    if (placeholderText !== null) {
+        frag.appendChild(new Option(placeholderText, '', false, !selectedPartnerId));
+    }
+    sortedPartners.forEach(p => {
+        const label = `${p.partnerName}${p.isActive ? '' : ' (Nonaktif)'} (#${p.partnerId})`;
+        frag.appendChild(new Option(label, String(p.partnerId), false, String(p.partnerId) === String(selectedPartnerId ?? '')));
+    });
+    selectEl.replaceChildren(frag);
+    selectEl.value = selectedPartnerId != null && selectedPartnerId !== '' ? String(selectedPartnerId) : '';
+
+    enhanceSearchablePartnerSelect(selectEl, {
+        getPartners: () => sortedPartners,
+        placeholderText: placeholderText ?? '-- Pilih Partner --',
+        isFilterBar: Boolean(options.isFilterBar)
+    });
+}
+
+export function populateBrandSelectEl(selectEl, selectedBrandId, placeholderText = '-- Pilih Brand --', options = {}) {
+    if (!selectEl) return;
+    const sourceList = options.brandsList ?? state.allBrandsCache;
+    const sortedBrands = [...sourceList].sort((a, b) =>
+        String(a.brandCode || '').localeCompare(String(b.brandCode || ''), 'id', { sensitivity: 'base' })
+        || String(a.brandName || '').localeCompare(String(b.brandName || ''), 'id', { sensitivity: 'base' })
+        || (Number(a.brandId) - Number(b.brandId))
+    );
+    const frag = document.createDocumentFragment();
+    if (placeholderText !== null) {
+        frag.appendChild(new Option(placeholderText, '', false, !selectedBrandId));
+    }
+    sortedBrands.forEach(b => {
+        const label = `${b.brandCode} — ${b.brandName}${b.isActive ? '' : ' (Nonaktif)'} (#${b.brandId})`;
+        frag.appendChild(new Option(label, String(b.brandId), false, String(b.brandId) === String(selectedBrandId ?? '')));
+    });
+    selectEl.replaceChildren(frag);
+    const validSelected = sortedBrands.some(b => String(b.brandId) === String(selectedBrandId ?? ''))
+        ? String(selectedBrandId)
+        : '';
+    selectEl.value = validSelected;
+
+    enhanceSearchableBrandSelect(selectEl, {
+        getBrands: () => sortedBrands,
+        placeholderText: placeholderText ?? '-- Pilih Brand --',
+        isFilterBar: Boolean(options.isFilterBar)
+    });
 }
 
 export function formatCell(col, val, row) {
@@ -144,9 +200,25 @@ export function formatCell(col, val, row) {
             ? '<span class="badge text-bg-secondary">Nonaktif</span>'
             : '<span class="badge text-bg-success">Aktif</span>';
     }
+    if (col === 'consignmentPartnerLabel' && row) {
+        if (row.isConsignment) {
+            const pText = escapeHtml(row.partnerName || (row.partnerId ? `Partner #${row.partnerId}` : '-'));
+            return `<div class="text-nowrap"><span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle me-1">Consignment</span><span class="small fw-medium">${pText}</span></div>`;
+        }
+        return '<span class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle">Reguler</span>';
+    }
+    if (col === 'partnerLabel' && row) {
+        if (!row.partnerId && !row.partnerName) {
+            return '<span class="text-body-secondary small">-</span>';
+        }
+        return `<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">${escapeHtml(row.partnerName || ('Partner #' + row.partnerId))}</span>`;
+    }
     if (col === 'roleLabel' && row) {
-        const color = row.roleCode === 'ADMIN' ? 'danger' : (row.roleCode === 'SUPERVISOR' ? 'primary' : 'secondary');
-        return `<span class="badge text-bg-${color}">${row.roleCode || row.roleId}</span>`;
+        const codeUpper = String(row.roleCode || '').toUpperCase();
+        const color = codeUpper === 'ADMIN'
+            ? 'danger'
+            : (codeUpper === 'SUPERVISOR' ? 'primary' : (codeUpper === 'PARTNER' ? 'warning text-dark' : 'secondary'));
+        return `<span class="badge text-bg-${color}">${escapeHtml(row.roleCode || row.roleId)}</span>`;
     }
     if (col === 'managedUnits' && row) {
         const list = row.units || [];
@@ -193,11 +265,16 @@ export function formatCell(col, val, row) {
         return `<div class="small text-nowrap">${info.exact}<div>${info.badge}</div></div>`;
     }
     if (col === 'promoUnitBrand' && row) {
-        const uBadge = `<span class="badge text-bg-light border text-dark" title="${row.unitName || ''}"><i class="bi bi-diagram-3 me-1"></i>${row.unitCode || row.unitId}</span>`;
+        const uBadge = row.unitId
+            ? `<span class="badge text-bg-light border text-dark" title="${escapeHtml(row.unitName || '')}"><i class="bi bi-diagram-3 me-1"></i>${escapeHtml(row.unitCode || ('Unit ' + row.unitId))}</span>`
+            : '<span class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle"><i class="bi bi-diagram-3 me-1"></i>Semua Unit</span>';
         const bBadge = row.brandId
-            ? `<div class="small mt-1"><span class="badge text-bg-primary-subtle text-primary-emphasis border">Brand: ${row.brandCode || row.brandId}</span></div>`
-            : `<div class="small mt-1"><span class="badge text-bg-success-subtle text-success-emphasis border">Semua Barang Unit</span></div>`;
-        return `<div>${uBadge}${bBadge}</div>`;
+            ? `<div class="small mt-1"><span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle">Brand: ${escapeHtml(row.brandCode || row.brandId)}</span></div>`
+            : `<div class="small mt-1"><span class="badge bg-success-subtle text-success-emphasis border border-success-subtle">${row.unitId ? 'Semua Barang Unit' : 'Semua Brand'}</span></div>`;
+        const pBadge = row.partnerId
+            ? `<div class="small mt-1"><span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">Khusus Partner: ${escapeHtml(row.partnerName || ('#' + row.partnerId))}</span></div>`
+            : '';
+        return `<div>${uBadge}${bBadge}${pBadge}</div>`;
     }
     return val ?? '-';
 }

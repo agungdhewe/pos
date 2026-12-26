@@ -42,23 +42,32 @@ UPDATE promo SET priority = 30, is_combinable = FALSE, discount_type = 'FREE_ITE
 UPDATE promo SET priority = 40, is_combinable = FALSE, discount_type = 'VALUE', discount_value = 300000.00 WHERE promo_id = 4;
 
 -- Sample promo_site (Promo 1 di JKT01 & JKT02; Promo 2 nasional/kosong)
-INSERT INTO promo_site (promo_id, site_id) VALUES
-(1, 1),
-(1, 2),
-(3, 1)
+INSERT INTO promo_site (promo_id, site_id)
+SELECT v.promo_id, v.site_id
+FROM (VALUES (1, 1), (1, 2), (3, 1)) AS v(promo_id, site_id)
+WHERE EXISTS (SELECT 1 FROM promo p WHERE p.promo_id = v.promo_id)
+  AND EXISTS (SELECT 1 FROM site s WHERE s.site_id = v.site_id)
 ON CONFLICT (promo_id, site_id) DO NOTHING;
 
 -- Sample promo_item
-INSERT INTO promo_item (promo_item_id, promo_id, target_type, target_code, min_qty, item_role) VALUES
-(1, 1, 'CATEGORY', 'SEPATU', 1.000, 'TRIGGER'),
-(2, 3, 'CATEGORY', 'SANDAL', 2.000, 'TRIGGER'),
-(3, 3, 'SKU', 'GEOX-SD-001', 1.000, 'REWARD'),
-(4, 4, 'SKU', 'GEOX-SP-001', 1.000, 'TRIGGER'),
-(5, 4, 'SKU', 'GEOX-TS-001', 1.000, 'TRIGGER')
+INSERT INTO promo_item (promo_item_id, promo_id, target_type, target_code, min_qty, item_role)
+SELECT v.promo_item_id, v.promo_id, v.target_type, v.target_code, v.min_qty, v.item_role
+FROM (VALUES
+    (1, 1, 'CATEGORY', 'SEPATU', 1.000, 'TRIGGER'),
+    (2, 3, 'CATEGORY', 'SANDAL', 2.000, 'TRIGGER'),
+    (3, 3, 'SKU', 'GEOX-SD-001', 1.000, 'REWARD'),
+    (4, 4, 'SKU', 'GEOX-SP-001', 1.000, 'TRIGGER'),
+    (5, 4, 'SKU', 'GEOX-TS-001', 1.000, 'TRIGGER')
+) AS v(promo_item_id, promo_id, target_type, target_code, min_qty, item_role)
+WHERE EXISTS (SELECT 1 FROM promo p WHERE p.promo_id = v.promo_id)
 ON CONFLICT (promo_item_id) DO NOTHING;
 
 -- Sample promo_tier
-INSERT INTO promo_tier (promo_tier_id, promo_id, min_qty, customer_tier, discount_type, discount_value) VALUES
-(1, 1, 1.000, 'ALL', 'RATE', 10.00),
-(2, 1, 2.000, 'VIP', 'RATE', 15.00)
+INSERT INTO promo_tier (promo_tier_id, promo_id, min_qty, customer_tier, discount_type, discount_value)
+SELECT v.promo_tier_id, v.promo_id, v.min_qty, v.customer_tier, v.discount_type, v.discount_value
+FROM (VALUES
+    (1, 1, 1.000, 'ALL', 'RATE', 10.00),
+    (2, 1, 2.000, 'VIP', 'RATE', 15.00)
+) AS v(promo_tier_id, promo_id, min_qty, customer_tier, discount_type, discount_value)
+WHERE EXISTS (SELECT 1 FROM promo p WHERE p.promo_id = v.promo_id)
 ON CONFLICT (promo_tier_id) DO NOTHING;

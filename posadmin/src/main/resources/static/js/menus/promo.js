@@ -1,5 +1,6 @@
+import { refreshPromoBrandFilterDropdown } from '../core/cache.js';
 import { DAY_LABELS } from '../core/config.js';
-import { buildUnitSelectOptions, formatCell, formatNumberComma, formatValidDays } from '../core/format.js';
+import { buildUnitSelectOptions, formatCell, formatNumberComma, formatValidDays, populateBrandSelectEl, populatePartnerSelectEl } from '../core/format.js';
 import { registerMenu } from '../core/registry.js';
 import { loadTab } from '../core/router.js';
 import { resetTabPage, state } from '../core/state.js';
@@ -65,14 +66,22 @@ export async function showPromoRulesModal(promoId, activeSubTab = 'items') {
             { colSpan: state.isAdmin ? 6 : 5 }
         );
 
-        const promoUnitObj = (options.units || []).find(u => u.unitId === p.unitId);
+        const promoUnitObj = p.unitId ? (options.units || []).find(u => u.unitId === p.unitId) : null;
         const promoBrandObj = p.brandId ? (options.brands || []).find(b => b.brandId === p.brandId) : null;
-        const scopeSummaryText = promoBrandObj
-            ? `${promoUnitObj ? promoUnitObj.unitCode : `Unit ${p.unitId}`} • Khusus Brand ${promoBrandObj.brandCode}`
-            : `${promoUnitObj ? promoUnitObj.unitCode : `Unit ${p.unitId}`} • Semua Barang di Unit`;
+        const promoPartnerObj = p.partnerId ? (options.partners || []).find(pr => pr.partnerId === p.partnerId) : null;
+        const unitLabelText = p.unitId
+            ? (promoUnitObj ? promoUnitObj.unitCode : `Unit ${p.unitId}`)
+            : 'Semua Unit';
+        const baseScopeText = promoBrandObj
+            ? `${unitLabelText} • Khusus Brand ${promoBrandObj.brandCode}`
+            : (p.unitId ? `${unitLabelText} • Semua Barang di Unit` : `${unitLabelText} • Semua Brand`);
+        const scopeSummaryText = p.partnerId
+            ? `${baseScopeText} • Khusus SKU Partner: ${promoPartnerObj ? promoPartnerObj.partnerName : `#${p.partnerId}`}`
+            : baseScopeText;
 
+        const effectiveBrandUnitId = promoBrandObj?.unitId ?? p.unitId ?? null;
         const unitSites = (options.sites || []).filter(s =>
-            (s.unitIds || []).includes(p.unitId)
+            (!effectiveBrandUnitId || (s.unitIds || []).includes(effectiveBrandUnitId))
             && (!p.brandId || !(s.explicitBrandIds || []).length || s.explicitBrandIds.includes(p.brandId))
         );
         const siteChecksHtml = renderList(
@@ -138,10 +147,17 @@ export async function showPromoRulesModal(promoId, activeSubTab = 'items') {
             const skuSearch = document.getElementById('promoSkuQuickSearch');
 
             const scopedSkus = (options.skus || []).filter(s =>
-                s.unitId === p.unitId && (!p.brandId || s.brandId === p.brandId)
+                (!p.unitId || s.unitId === p.unitId)
+                && (!p.brandId || s.brandId === p.brandId)
+                && (!p.partnerId || s.partnerId === p.partnerId)
             );
+            const brandIdsWithPartnerSkus = p.partnerId
+                ? new Set(scopedSkus.map(s => s.brandId).filter(Boolean))
+                : null;
             const scopedBrands = (options.brands || []).filter(b =>
-                b.unitId === p.unitId && (!p.brandId || b.brandId === p.brandId)
+                (!p.unitId || b.unitId === p.unitId)
+                && (!p.brandId || b.brandId === p.brandId)
+                && (!p.partnerId || b.partnerId === p.partnerId || brandIdsWithPartnerSkus.has(b.brandId))
             );
             const scopedCategories = Array.from(new Set(scopedSkus.map(s => s.category).filter(Boolean))).sort();
 
@@ -149,11 +165,17 @@ export async function showPromoRulesModal(promoId, activeSubTab = 'items') {
                 const t = typeSelect.value;
                 skuSearch.classList.toggle('d-none', t !== 'SKU');
                 if (t === 'UNIT') {
-                    codeSelect.replaceChildren(
-                        promoUnitObj
-                            ? new Option(`${promoUnitObj.unitCode} — Semua Barang di ${promoUnitObj.unitName}`, promoUnitObj.unitCode)
-                            : new Option(`Unit ${p.unitId}`, String(p.unitId))
-                    );
+                    if (p.unitId) {
+                        codeSelect.replaceChildren(
+                            promoUnitObj
+                                ? new Option(`${promoUnitObj.unitCode} — Semua Barang di ${promoUnitObj.unitName}`, promoUnitObj.unitCode)
+                                : new Option(`Unit ${p.unitId}`, String(p.unitId))
+                        );
+                    } else {
+                        codeSelect.replaceChildren(
+                            ...(options.units || []).map(u => new Option(`${u.unitCode} — Semua Barang di ${u.unitName}`, u.unitCode))
+                        );
+                    }
                 } else if (t === 'SKU') {
                     const kw = skuSearch.value.trim().toLowerCase();
                     const filtered = scopedSkus.filter(s =>
@@ -301,10 +323,14 @@ registerMenu('promo', {
     buildParams(params) {
         const q = document.getElementById('promoSearch')?.value.trim() || '';
         const unitId = document.getElementById('promoUnitFilter')?.value || '';
+        const partnerId = document.getElementById('promoPartnerFilter')?.value || '';
+        const brandId = document.getElementById('promoBrandFilter')?.value || '';
         const promoType = document.getElementById('promoTypeFilter')?.value || '';
         const isActive = document.getElementById('promoActiveFilter')?.value ?? '';
         if (q) params.set('q', q);
         if (unitId) params.set('unitId', unitId);
+        if (partnerId) params.set('partnerId', partnerId);
+        if (brandId) params.set('brandId', brandId);
         if (promoType) params.set('promoType', promoType);
         if (isActive !== '') params.set('isActive', isActive);
     },
@@ -320,26 +346,44 @@ registerMenu('promo', {
             label: d.label,
             checked: selectedDays.has(d.val)
         }));
-        const initialUnitId = row?.unitId ?? state.allUnitsCache[0]?.unitId;
+        const initialUnitId = row ? (row.unitId ?? '') : '';
 
         body.innerHTML = renderTemplate('promo', 'form', {
             isEdit,
-            unitOptionsHtml: buildUnitSelectOptions(initialUnitId),
+            unitOptionsHtml: buildUnitSelectOptions(initialUnitId, true, 'Semua Unit (Tanpa Batasan Unit)'),
             dayChecksHtml
         });
 
         const uSel = document.getElementById('crudPromoUnitSelect');
+        const pSel = document.getElementById('crudPromoPartnerSelect');
         const bSel = document.getElementById('crudPromoBrandSelect');
+        populatePartnerSelectEl(pSel, row?.partnerId, 'Semua (Tanpa Batasan Partner)');
+
         const syncPromoBrands = preferredBrandId => {
-            const uid = Number(uSel.value);
-            const list = state.allBrandsCache.filter(b => b.unitId === uid);
-            bSel.replaceChildren(
-                new Option('Semua Barang / Semua Brand di Unit Ini', '', false, !preferredBrandId),
-                ...list.map(b => new Option(`Khusus 1 Brand: ${b.brandCode} — ${b.brandName}`, String(b.brandId), false, b.brandId === preferredBrandId))
+            const uid = uSel.value ? Number(uSel.value) : null;
+            const pid = pSel.value ? Number(pSel.value) : null;
+            const list = state.allBrandsCache.filter(b =>
+                (!uid || b.unitId === uid)
+                && (!pid || b.partnerId === pid)
             );
+            let allLabel;
+            if (uid && pid) {
+                allLabel = 'Semua Brand Partner Ini di Unit Terpilih';
+            } else if (pid) {
+                allLabel = 'Semua Brand Partner Ini (Semua Unit)';
+            } else if (uid) {
+                allLabel = 'Semua Barang / Semua Brand di Unit Ini';
+            } else {
+                allLabel = 'Semua Brand (Semua Unit)';
+            }
+            const validBrandId = (preferredBrandId && list.some(b => Number(b.brandId) === Number(preferredBrandId)))
+                ? preferredBrandId
+                : '';
+            populateBrandSelectEl(bSel, validBrandId, allLabel, { brandsList: list });
         };
-        uSel.addEventListener('change', () => syncPromoBrands(null));
-        syncPromoBrands(row?.brandId ?? null);
+
+        uSel.addEventListener('change', () => syncPromoBrands(bSel.value ? Number(bSel.value) : null));
+        pSel.addEventListener('change', () => syncPromoBrands(bSel.value ? Number(bSel.value) : null));
 
         if (row) {
             fillForm(body, {
@@ -348,7 +392,7 @@ registerMenu('promo', {
                 promoType: row.promoType ?? 'ITEM_DISC',
                 promoName: row.promoName ?? '',
                 unitId: initialUnitId ?? '',
-                brandId: row.brandId ?? '',
+                partnerId: row.partnerId ?? '',
                 startAt: row.startAt ? row.startAt.slice(0, 16) : '2026-01-01T00:00',
                 endAt: row.endAt ? row.endAt.slice(0, 16) : '2026-12-31T23:59',
                 discountType: row.discountType ?? 'RATE',
@@ -362,11 +406,13 @@ registerMenu('promo', {
                 isActive: row.isActive !== false
             });
         }
+        syncPromoBrands(row?.brandId ?? null);
     },
     buildPayload(payload, formEl) {
         payload.promoId = payload.promoId ? Number(payload.promoId) : null;
-        payload.unitId = Number(payload.unitId);
+        payload.unitId = payload.unitId ? Number(payload.unitId) : null;
         payload.brandId = payload.brandId ? Number(payload.brandId) : null;
+        payload.partnerId = payload.partnerId ? Number(payload.partnerId) : null;
         payload.discountValue = Number(payload.discountValue || 0);
         payload.minTxAmount = Number(payload.minTxAmount || 0);
         payload.priority = Number(payload.priority || 100);
@@ -395,6 +441,22 @@ registerMenu('promo', {
         const promoUnitFilterEl = document.getElementById('promoUnitFilter');
         if (promoUnitFilterEl) {
             promoUnitFilterEl.addEventListener('change', () => {
+                refreshPromoBrandFilterDropdown();
+                resetTabPage('promo');
+                loadTab('promo');
+            });
+        }
+        const promoPartnerFilterEl = document.getElementById('promoPartnerFilter');
+        if (promoPartnerFilterEl) {
+            promoPartnerFilterEl.addEventListener('change', () => {
+                refreshPromoBrandFilterDropdown();
+                resetTabPage('promo');
+                loadTab('promo');
+            });
+        }
+        const promoBrandFilterEl = document.getElementById('promoBrandFilter');
+        if (promoBrandFilterEl) {
+            promoBrandFilterEl.addEventListener('change', () => {
                 resetTabPage('promo');
                 loadTab('promo');
             });
@@ -416,6 +478,9 @@ registerMenu('promo', {
         document.getElementById('promoResetBtn').addEventListener('click', () => {
             document.getElementById('promoSearch').value = '';
             if (promoUnitFilterEl) promoUnitFilterEl.value = '';
+            if (promoPartnerFilterEl) promoPartnerFilterEl.value = '';
+            refreshPromoBrandFilterDropdown();
+            if (promoBrandFilterEl) promoBrandFilterEl.value = '';
             document.getElementById('promoTypeFilter').value = '';
             document.getElementById('promoActiveFilter').value = '';
             resetTabPage('promo');

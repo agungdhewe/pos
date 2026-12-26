@@ -361,3 +361,468 @@ function enhanceSingleModal(modalEl) {
 export function initResizableModals() {
     document.querySelectorAll('.modal').forEach(enhanceSingleModal);
 }
+
+let activeComboMenuCloser = null;
+
+export function enhanceSearchableEntitySelect(selectEl, {
+    getItems = () => [],
+    getId = item => item?.id,
+    formatTriggerLabel = item => String(item ?? ''),
+    formatRowTitle = item => String(item ?? ''),
+    getExtraBadges = () => [],
+    matchesSearch = () => true,
+    entityNoun = 'data',
+    searchPlaceholder = 'Ketik untuk mencari...',
+    emptyMessage = 'Tidak ada data yang cocok.',
+    placeholderText = '-- Pilih --',
+    isFilterBar = false
+} = {}) {
+    if (!selectEl) return;
+
+    const fullCfg = {
+        getItems,
+        getId,
+        formatTriggerLabel,
+        formatRowTitle,
+        getExtraBadges,
+        matchesSearch,
+        entityNoun,
+        searchPlaceholder,
+        emptyMessage,
+        placeholderText,
+        isFilterBar
+    };
+
+    if (selectEl._searchableCombo) {
+        selectEl._searchableCombo.updateConfig(fullCfg);
+        selectEl._searchableCombo.syncUi();
+        return;
+    }
+
+    let cfg = fullCfg;
+    const parent = selectEl.parentNode;
+    if (!parent) return;
+
+    const wrap = document.createElement('div');
+    wrap.className = 'partner-combo-wrap position-relative';
+    if (selectEl.style.width) {
+        wrap.style.width = selectEl.style.width;
+    }
+
+    parent.insertBefore(wrap, selectEl);
+    wrap.appendChild(selectEl);
+    selectEl.classList.add('partner-combo-native');
+    selectEl.tabIndex = -1;
+
+    const toggleBtn = document.createElement('button');
+    toggleBtn.type = 'button';
+    toggleBtn.className = 'form-select form-select-sm text-start d-flex align-items-center justify-content-between gap-1 partner-combo-toggle w-100';
+
+    const labelSpan = document.createElement('span');
+    labelSpan.className = 'text-truncate flex-grow-1';
+
+    const clearBtn = document.createElement('span');
+    clearBtn.className = 'partner-combo-clear text-body-secondary px-1 d-none';
+    clearBtn.setAttribute('role', 'button');
+    clearBtn.title = 'Kosongkan pilihan';
+    clearBtn.textContent = '\u00D7';
+
+    toggleBtn.append(labelSpan, clearBtn);
+    wrap.appendChild(toggleBtn);
+
+    let menuEl = null;
+    let onlyActive = !cfg.isFilterBar;
+    let searchQuery = '';
+    let renderedCount = 0;
+    let filteredItems = [];
+    let highlightedIdx = -1;
+    const BATCH_SIZE = 60;
+
+    const nativeValueDesc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+    const nativeGetVal = () => (nativeValueDesc ? nativeValueDesc.get.call(selectEl) : selectEl.value);
+    const nativeSetVal = v => {
+        if (nativeValueDesc) nativeValueDesc.set.call(selectEl, v);
+    };
+
+    const findItemById = idStr => {
+        if (!idStr) return null;
+        return (cfg.getItems() || []).find(item => String(cfg.getId(item)) === String(idStr)) || null;
+    };
+
+    const syncUi = () => {
+        const isDisabled = Boolean(selectEl.disabled);
+        toggleBtn.disabled = isDisabled;
+        toggleBtn.classList.toggle('disabled', isDisabled);
+        if (isDisabled) {
+            toggleBtn.classList.remove('is-invalid');
+        }
+
+        const val = nativeGetVal();
+        const chosen = findItemById(val);
+        if (chosen) {
+            labelSpan.textContent = cfg.formatTriggerLabel(chosen);
+            labelSpan.classList.remove('text-body-secondary');
+            toggleBtn.classList.remove('is-invalid');
+        } else {
+            labelSpan.textContent = cfg.placeholderText || '-- Pilih --';
+            labelSpan.classList.toggle('text-body-secondary', !cfg.isFilterBar);
+        }
+
+        const canClear = !isDisabled && !selectEl.required && Boolean(val);
+        clearBtn.classList.toggle('d-none', !canClear);
+    };
+
+    if (nativeValueDesc) {
+        Object.defineProperty(selectEl, 'value', {
+            configurable: true,
+            get() {
+                return nativeValueDesc.get.call(this);
+            },
+            set(v) {
+                nativeValueDesc.set.call(this, v);
+                syncUi();
+            }
+        });
+    }
+
+    const attrObserver = new MutationObserver(() => syncUi());
+    attrObserver.observe(selectEl, { attributes: true, attributeFilter: ['disabled', 'required'] });
+
+    selectEl.addEventListener('invalid', () => {
+        if (!selectEl.disabled) {
+            toggleBtn.classList.add('is-invalid');
+        }
+    });
+
+    const selectValue = nextVal => {
+        const prev = nativeGetVal();
+        nativeSetVal(nextVal);
+        syncUi();
+        closeMenu();
+        toggleBtn.focus();
+        if (String(prev) !== String(nextVal)) {
+            selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+    };
+
+    clearBtn.addEventListener('click', ev => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (selectEl.disabled || selectEl.required) return;
+        selectValue('');
+    });
+
+    function closeMenu() {
+        if (!menuEl) return;
+        menuEl.remove();
+        menuEl = null;
+        document.removeEventListener('pointerdown', onOutsidePointerDown, true);
+        window.removeEventListener('resize', closeMenu);
+        if (activeComboMenuCloser === closeMenu) {
+            activeComboMenuCloser = null;
+        }
+    }
+
+    function onOutsidePointerDown(ev) {
+        if (!menuEl) return;
+        if (menuEl.contains(ev.target) || wrap.contains(ev.target)) return;
+        closeMenu();
+    }
+
+    function positionMenu() {
+        if (!menuEl) return;
+        const rect = toggleBtn.getBoundingClientRect();
+        const width = Math.min(Math.max(rect.width, 300), Math.min(440, window.innerWidth - 16));
+        const left = Math.min(Math.max(8, rect.left), window.innerWidth - width - 8);
+        menuEl.style.width = `${Math.round(width)}px`;
+        menuEl.style.left = `${Math.round(left)}px`;
+
+        const spaceBelow = window.innerHeight - rect.bottom - 10;
+        const spaceAbove = rect.top - 10;
+        const menuHeight = menuEl.offsetHeight || 310;
+        if (spaceBelow < 220 && spaceAbove > spaceBelow) {
+            const topPos = Math.max(8, rect.top - Math.min(menuHeight, spaceAbove) - 4);
+            menuEl.style.top = `${Math.round(topPos)}px`;
+        } else {
+            menuEl.style.top = `${Math.round(rect.bottom + 4)}px`;
+        }
+    }
+
+    function openMenu() {
+        if (selectEl.disabled) return;
+        if (menuEl) {
+            closeMenu();
+            return;
+        }
+        if (activeComboMenuCloser) {
+            activeComboMenuCloser();
+        }
+        activeComboMenuCloser = closeMenu;
+
+        searchQuery = '';
+        highlightedIdx = -1;
+        menuEl = document.createElement('div');
+        menuEl.className = 'partner-combo-menu';
+
+        const headerDiv = document.createElement('div');
+        headerDiv.className = 'p-2 border-bottom bg-body-tertiary';
+
+        const inputGroup = document.createElement('div');
+        inputGroup.className = 'input-group input-group-sm';
+        const iconSpan = document.createElement('span');
+        iconSpan.className = 'input-group-text';
+        const searchIcon = document.createElement('i');
+        searchIcon.className = 'bi bi-search';
+        iconSpan.appendChild(searchIcon);
+
+        const searchInp = document.createElement('input');
+        searchInp.type = 'text';
+        searchInp.className = 'form-control';
+        searchInp.placeholder = cfg.searchPlaceholder;
+        searchInp.autocomplete = 'off';
+        inputGroup.append(iconSpan, searchInp);
+
+        const metaRow = document.createElement('div');
+        metaRow.className = 'd-flex justify-content-between align-items-center mt-1 small';
+
+        const countSpan = document.createElement('span');
+        countSpan.className = 'text-body-secondary';
+
+        const chkWrap = document.createElement('label');
+        chkWrap.className = 'd-inline-flex align-items-center gap-1 text-body-secondary mb-0';
+        chkWrap.style.cursor = 'pointer';
+        const activeChk = document.createElement('input');
+        activeChk.type = 'checkbox';
+        activeChk.className = 'form-check-input mt-0';
+        activeChk.checked = onlyActive;
+        const chkText = document.createElement('span');
+        chkText.textContent = 'Hanya Aktif';
+        chkWrap.append(activeChk, chkText);
+
+        metaRow.append(countSpan, chkWrap);
+        headerDiv.append(inputGroup, metaRow);
+
+        const listDiv = document.createElement('div');
+        listDiv.className = 'partner-combo-list';
+
+        menuEl.append(headerDiv, listDiv);
+
+        const hostModal = selectEl.closest('.modal');
+        (hostModal || document.body).appendChild(menuEl);
+        if (hostModal) {
+            hostModal.addEventListener('hide.bs.modal', closeMenu, { once: true });
+        }
+
+        const buildRowBtn = (item, idx) => {
+            const itemId = cfg.getId(item);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.dataset.pIdx = String(idx);
+            const isSelected = String(nativeGetVal()) === String(itemId);
+            btn.className = `partner-combo-item${isSelected ? ' is-selected' : ''}`;
+
+            const leftSpan = document.createElement('span');
+            leftSpan.className = 'text-truncate';
+            leftSpan.textContent = cfg.formatRowTitle(item);
+
+            const rightWrap = document.createElement('span');
+            rightWrap.className = 'd-inline-flex align-items-center gap-1 flex-shrink-0';
+            (cfg.getExtraBadges(item) || []).forEach(b => {
+                const badgeEl = document.createElement('span');
+                badgeEl.className = b.className;
+                badgeEl.textContent = b.text;
+                rightWrap.appendChild(badgeEl);
+            });
+            if (item.isActive === false) {
+                const inactiveBadge = document.createElement('span');
+                inactiveBadge.className = 'badge text-bg-secondary';
+                inactiveBadge.textContent = 'Nonaktif';
+                rightWrap.appendChild(inactiveBadge);
+            }
+            const idBadge = document.createElement('span');
+            idBadge.className = 'badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle';
+            idBadge.textContent = `#${itemId}`;
+            rightWrap.appendChild(idBadge);
+
+            btn.append(leftSpan, rightWrap);
+            btn.addEventListener('click', () => selectValue(String(itemId)));
+            return btn;
+        };
+
+        const appendMoreBatch = () => {
+            if (renderedCount >= filteredItems.length) return;
+            const nextEnd = Math.min(renderedCount + BATCH_SIZE, filteredItems.length);
+            const frag = document.createDocumentFragment();
+            for (let i = renderedCount; i < nextEnd; i++) {
+                frag.appendChild(buildRowBtn(filteredItems[i], i));
+            }
+            listDiv.appendChild(frag);
+            renderedCount = nextEnd;
+        };
+
+        const refreshList = () => {
+            const all = cfg.getItems() || [];
+            const kw = searchQuery.trim().toLowerCase();
+            const curVal = String(nativeGetVal() || '');
+
+            filteredItems = all.filter(item => {
+                const itemId = cfg.getId(item);
+                const isCur = String(itemId) === curVal;
+                if (onlyActive && item.isActive === false && !isCur) return false;
+                if (!kw) return true;
+                return cfg.matchesSearch(item, kw);
+            });
+
+            countSpan.textContent = kw
+                ? `${filteredItems.length.toLocaleString('id-ID')} dari ${all.length.toLocaleString('id-ID')} ${cfg.entityNoun}`
+                : `${filteredItems.length.toLocaleString('id-ID')} ${cfg.entityNoun}`;
+
+            listDiv.replaceChildren();
+            renderedCount = 0;
+            highlightedIdx = -1;
+
+            if (!selectEl.required && cfg.placeholderText && !kw) {
+                const emptyBtn = document.createElement('button');
+                emptyBtn.type = 'button';
+                emptyBtn.className = `partner-combo-item border-bottom${curVal === '' ? ' is-selected' : ''}`;
+                const txt = document.createElement('span');
+                txt.textContent = cfg.placeholderText;
+                emptyBtn.appendChild(txt);
+                emptyBtn.addEventListener('click', () => selectValue(''));
+                listDiv.appendChild(emptyBtn);
+            }
+
+            if (filteredItems.length === 0) {
+                const emptyDiv = document.createElement('div');
+                emptyDiv.className = 'text-center text-body-secondary small py-3 px-2';
+                emptyDiv.textContent = cfg.emptyMessage;
+                listDiv.appendChild(emptyDiv);
+                return;
+            }
+
+            appendMoreBatch();
+        };
+
+        listDiv.addEventListener('scroll', () => {
+            if (listDiv.scrollTop + listDiv.clientHeight >= listDiv.scrollHeight - 40) {
+                appendMoreBatch();
+            }
+        });
+
+        const updateHighlight = nextIdx => {
+            if (!filteredItems.length) return;
+            const clamped = Math.max(0, Math.min(nextIdx, filteredItems.length - 1));
+            while (clamped >= renderedCount) {
+                appendMoreBatch();
+            }
+            highlightedIdx = clamped;
+            const buttons = listDiv.querySelectorAll('button[data-p-idx]');
+            buttons.forEach(b => {
+                const active = Number(b.dataset.pIdx) === highlightedIdx;
+                b.classList.toggle('is-highlighted', active);
+                if (active) b.scrollIntoView({ block: 'nearest' });
+            });
+        };
+
+        searchInp.addEventListener('input', () => {
+            searchQuery = searchInp.value;
+            refreshList();
+        });
+
+        searchInp.addEventListener('keydown', ev => {
+            if (ev.key === 'ArrowDown') {
+                ev.preventDefault();
+                updateHighlight(highlightedIdx + 1);
+            } else if (ev.key === 'ArrowUp') {
+                ev.preventDefault();
+                updateHighlight(highlightedIdx <= 0 ? 0 : highlightedIdx - 1);
+            } else if (ev.key === 'Enter') {
+                ev.preventDefault();
+                ev.stopPropagation();
+                if (highlightedIdx >= 0 && filteredItems[highlightedIdx]) {
+                    selectValue(String(cfg.getId(filteredItems[highlightedIdx])));
+                } else if (filteredItems.length === 1) {
+                    selectValue(String(cfg.getId(filteredItems[0])));
+                }
+            } else if (ev.key === 'Escape') {
+                ev.preventDefault();
+                ev.stopPropagation();
+                closeMenu();
+                toggleBtn.focus();
+            }
+        });
+
+        activeChk.addEventListener('change', () => {
+            onlyActive = activeChk.checked;
+            refreshList();
+            searchInp.focus();
+        });
+
+        refreshList();
+        positionMenu();
+        document.addEventListener('pointerdown', onOutsidePointerDown, true);
+        window.addEventListener('resize', closeMenu);
+        requestAnimationFrame(() => searchInp.focus());
+    }
+
+    toggleBtn.addEventListener('click', openMenu);
+
+    selectEl._searchableCombo = {
+        updateConfig(nextCfg) {
+            cfg = { ...cfg, ...nextCfg };
+        },
+        syncUi
+    };
+
+    syncUi();
+}
+
+export function enhanceSearchablePartnerSelect(selectEl, {
+    getPartners = () => [],
+    placeholderText = '-- Pilih Partner --',
+    isFilterBar = false
+} = {}) {
+    enhanceSearchableEntitySelect(selectEl, {
+        getItems: getPartners,
+        getId: p => p.partnerId,
+        formatTriggerLabel: p => `${p.partnerName}${p.isActive ? '' : ' (Nonaktif)'} (#${p.partnerId})`,
+        formatRowTitle: p => p.partnerName,
+        matchesSearch: (p, kw) =>
+            (p.partnerName || '').toLowerCase().includes(kw)
+            || String(p.partnerId).includes(kw)
+            || (`#${p.partnerId}`).includes(kw),
+        entityNoun: 'partner',
+        searchPlaceholder: 'Ketik nama atau #ID partner...',
+        emptyMessage: 'Tidak ada partner yang cocok.',
+        placeholderText,
+        isFilterBar
+    });
+}
+
+export function enhanceSearchableBrandSelect(selectEl, {
+    getBrands = () => [],
+    placeholderText = '-- Pilih Brand --',
+    isFilterBar = false
+} = {}) {
+    enhanceSearchableEntitySelect(selectEl, {
+        getItems: getBrands,
+        getId: b => b.brandId,
+        formatTriggerLabel: b => `${b.brandCode} — ${b.brandName}${b.isActive ? '' : ' (Nonaktif)'} (#${b.brandId})`,
+        formatRowTitle: b => `${b.brandCode} — ${b.brandName}`,
+        getExtraBadges: b => (b.isConsignment
+            ? [{ className: 'badge bg-warning-subtle text-warning-emphasis border border-warning-subtle', text: 'Consignment' }]
+            : []),
+        matchesSearch: (b, kw) =>
+            (b.brandCode || '').toLowerCase().includes(kw)
+            || (b.brandName || '').toLowerCase().includes(kw)
+            || (b.partnerName || '').toLowerCase().includes(kw)
+            || String(b.brandId).includes(kw)
+            || (`#${b.brandId}`).includes(kw),
+        entityNoun: 'brand',
+        searchPlaceholder: 'Ketik kode, nama, atau #ID brand...',
+        emptyMessage: 'Tidak ada brand yang cocok.',
+        placeholderText,
+        isFilterBar
+    });
+}
+

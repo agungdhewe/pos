@@ -54,6 +54,7 @@
                 <tr>
                     <th>SKU</th>
                     <th>Nama</th>
+                    <th>Partner</th>
                     <th class="text-end">Qty</th>
                     <th class="text-end">Harga</th>
                     <th class="text-end">Diskon</th>
@@ -83,6 +84,13 @@
     <tr>
         <td><code>{{skuCode}}</code></td>
         <td>{{skuName}}</td>
+        <td>
+            {{#if hasPartner}}
+            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">{{partnerText}}</span>
+            {{else}}
+            <span class="text-body-secondary small">-</span>
+            {{/if}}
+        </td>
         <td class="text-end">{{qty}}</td>
         <td class="text-end">Rp {{sellpriceText}}</td>
         <td class="text-end">Rp {{promoDiscountText}}</td>
@@ -92,7 +100,7 @@
 
 <template data-tpl="item-empty">
     <tr>
-        <td colspan="6" class="text-center text-muted">Tidak ada item.</td>
+        <td colspan="7" class="text-center text-muted">Tidak ada item.</td>
     </tr>
 </template>
 

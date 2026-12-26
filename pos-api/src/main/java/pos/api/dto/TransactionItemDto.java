@@ -9,6 +9,7 @@ public record TransactionItemDto(
         @NotNull Long skuId,
         @NotBlank String skuCode,
         @NotBlank String skuName,
+        Integer partnerId,
         @NotNull BigDecimal qty,
         @NotNull BigDecimal orisellprice,
         @NotBlank String oridisctype,

@@ -154,7 +154,8 @@ body.app-shell > footer {
 @media (max-width: 991.98px) {
     #filterBarContainer > div > .form-control,
     #filterBarContainer > div > .form-select,
-    #filterBarContainer > div > .input-group {
+    #filterBarContainer > div > .input-group,
+    #filterBarContainer > div > .partner-combo-wrap {
         flex: 1 1 155px;
         min-width: 135px;
         width: auto !important;
@@ -438,4 +439,102 @@ body.modal-resizing {
 
 #appToastContainer {
     z-index: 1095;
+}
+
+/* ==========================================================================
+   Kontras Badge Theme-Aware & Searchable Partner Combobox (Ratusan+ Partner)
+   ========================================================================== */
+.badge.text-bg-primary-subtle { background-color: var(--bs-primary-bg-subtle) !important; }
+.badge.text-bg-secondary-subtle { background-color: var(--bs-secondary-bg-subtle) !important; }
+.badge.text-bg-success-subtle { background-color: var(--bs-success-bg-subtle) !important; }
+.badge.text-bg-info-subtle { background-color: var(--bs-info-bg-subtle) !important; }
+.badge.text-bg-warning-subtle { background-color: var(--bs-warning-bg-subtle) !important; }
+.badge.text-bg-danger-subtle { background-color: var(--bs-danger-bg-subtle) !important; }
+
+.partner-combo-wrap {
+    display: block;
+    width: 100%;
+}
+
+#filterBarContainer .partner-combo-wrap {
+    display: inline-block;
+}
+
+.partner-combo-native {
+    position: absolute !important;
+    left: 0;
+    bottom: 0;
+    width: 100% !important;
+    height: 1px !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    padding: 0 !important;
+    border: 0 !important;
+}
+
+.partner-combo-toggle {
+    cursor: pointer;
+    user-select: none;
+    padding-right: 2rem;
+}
+
+.partner-combo-toggle:disabled,
+.partner-combo-toggle.disabled {
+    background-color: var(--bs-secondary-bg);
+    color: var(--bs-secondary-color);
+    cursor: not-allowed;
+    opacity: 1;
+}
+
+.partner-combo-clear {
+    line-height: 1;
+    font-size: 1rem;
+    border-radius: 0.25rem;
+}
+
+.partner-combo-clear:hover {
+    background-color: var(--bs-tertiary-bg);
+    color: var(--bs-danger) !important;
+}
+
+.partner-combo-menu {
+    position: fixed;
+    z-index: 1090;
+    background-color: var(--bs-body-bg);
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.5rem;
+    box-shadow: 0 0.5rem 1.25rem rgba(0, 0, 0, 0.18);
+    overflow: hidden;
+}
+
+.partner-combo-list {
+    max-height: 235px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.partner-combo-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    width: 100%;
+    text-align: left;
+    border: 0;
+    background: transparent;
+    color: var(--bs-body-color);
+    padding: 0.4rem 0.7rem;
+    font-size: 0.84rem;
+    cursor: pointer;
+}
+
+.partner-combo-item:hover,
+.partner-combo-item.is-highlighted {
+    background-color: var(--bs-tertiary-bg);
+}
+
+.partner-combo-item.is-selected {
+    background-color: var(--bs-primary-bg-subtle);
+    color: var(--bs-primary-text-emphasis);
+    font-weight: 600;
 }

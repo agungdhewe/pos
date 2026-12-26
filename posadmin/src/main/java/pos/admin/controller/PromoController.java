@@ -46,6 +46,8 @@ public class PromoController {
                 p.brand_id,
                 b.brand_code,
                 b.brand_name,
+                p.partner_id,
+                prt.partner_name,
                 p.start_at,
                 p.end_at,
                 p.priority,
@@ -63,8 +65,9 @@ public class PromoController {
                 COALESCE(sc.site_count, 0) AS site_count,
                 COALESCE(tc.tier_count, 0) AS tier_count
             FROM promo p
-            JOIN unit u ON u.unit_id = p.unit_id
+            LEFT JOIN unit u ON u.unit_id = p.unit_id
             LEFT JOIN brand b ON b.brand_id = p.brand_id
+            LEFT JOIN partner prt ON prt.partner_id = p.partner_id
             LEFT JOIN (SELECT promo_id, COUNT(*) AS item_count FROM promo_item GROUP BY promo_id) ic ON ic.promo_id = p.promo_id
             LEFT JOIN (SELECT promo_id, COUNT(*) AS site_count FROM promo_site GROUP BY promo_id) sc ON sc.promo_id = p.promo_id
             LEFT JOIN (SELECT promo_id, COUNT(*) AS tier_count FROM promo_tier GROUP BY promo_id) tc ON tc.promo_id = p.promo_id
@@ -84,11 +87,12 @@ public class PromoController {
             @RequestParam(required = false) String q,
             @RequestParam(required = false) Integer unitId,
             @RequestParam(required = false) Integer brandId,
+            @RequestParam(required = false) Integer partnerId,
             @RequestParam(required = false) String promoType,
             @RequestParam(required = false) Boolean isActive
     ) {
         List<Object> params = new ArrayList<>();
-        String filterSql = buildFilterSql(q, unitId, brandId, promoType, isActive, params);
+        String filterSql = buildFilterSql(q, unitId, brandId, partnerId, promoType, isActive, params);
         return queryPromos(
                 BASE_PROMO_LIST_SQL + filterSql + " ORDER BY p.priority ASC, p.promo_id ASC",
                 params.toArray()
@@ -100,6 +104,7 @@ public class PromoController {
             @RequestParam(required = false) String q,
             @RequestParam(required = false) Integer unitId,
             @RequestParam(required = false) Integer brandId,
+            @RequestParam(required = false) Integer partnerId,
             @RequestParam(required = false) String promoType,
             @RequestParam(required = false) Boolean isActive,
             @RequestParam(defaultValue = "0") int page,
@@ -107,10 +112,10 @@ public class PromoController {
     ) {
         int safeSize = PageResponse.clampSize(size);
         List<Object> filterParams = new ArrayList<>();
-        String filterSql = buildFilterSql(q, unitId, brandId, promoType, isActive, filterParams);
+        String filterSql = buildFilterSql(q, unitId, brandId, partnerId, promoType, isActive, filterParams);
 
         Long countRes = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM promo p JOIN unit u ON u.unit_id = p.unit_id WHERE 1=1" + filterSql,
+                "SELECT COUNT(*) FROM promo p LEFT JOIN unit u ON u.unit_id = p.unit_id WHERE 1=1" + filterSql,
                 Long.class,
                 filterParams.toArray()
         );
@@ -134,6 +139,7 @@ public class PromoController {
             String q,
             Integer unitId,
             Integer brandId,
+            Integer partnerId,
             String promoType,
             Boolean isActive,
             List<Object> params
@@ -152,6 +158,10 @@ public class PromoController {
         if (brandId != null) {
             sql.append(" AND p.brand_id = ?");
             params.add(brandId);
+        }
+        if (partnerId != null) {
+            sql.append(" AND p.partner_id = ?");
+            params.add(partnerId);
         }
         if (promoType != null && !promoType.isBlank()) {
             sql.append(" AND p.promo_type = ?");
@@ -173,12 +183,14 @@ public class PromoController {
                     rs.getString("promo_code"),
                     rs.getString("promo_name"),
                     rs.getString("promo_type"),
-                    rs.getInt("unit_id"),
+                    rs.getObject("unit_id") != null ? rs.getInt("unit_id") : null,
                     rs.getString("unit_code"),
                     rs.getString("unit_name"),
                     rs.getObject("brand_id") != null ? rs.getInt("brand_id") : null,
                     rs.getString("brand_code"),
                     rs.getString("brand_name"),
+                    rs.getObject("partner_id") != null ? rs.getInt("partner_id") : null,
+                    rs.getString("partner_name"),
                     rs.getTimestamp("start_at").toLocalDateTime(),
                     rs.getTimestamp("end_at").toLocalDateTime(),
                     rs.getInt("priority"),
@@ -212,10 +224,22 @@ public class PromoController {
                 rs.getBoolean("is_active")
         ));
 
+        List<PartnerOptionDto> partners = jdbcTemplate.query("""
+                SELECT partner_id, partner_name, is_active
+                FROM partner
+                ORDER BY LOWER(partner_name) ASC, partner_id ASC
+                """, (rs, rowNum) -> new PartnerOptionDto(
+                rs.getInt("partner_id"),
+                rs.getString("partner_name"),
+                rs.getBoolean("is_active")
+        ));
+
         List<SkuOptionDto> skus = jdbcTemplate.query("""
-                SELECT s.sku_id, s.sku_code, s.sku_name, s.orictg, s.brand_id, b.brand_code, b.unit_id, s.sellprice
+                SELECT s.sku_id, s.sku_code, s.sku_name, s.orictg, s.brand_id, b.brand_code, b.unit_id,
+                       s.is_consignment, s.partner_id, p.partner_name, s.sellprice
                 FROM sku s
                 LEFT JOIN brand b ON b.brand_id = s.brand_id
+                LEFT JOIN partner p ON p.partner_id = s.partner_id
                 WHERE NOT s.sku_isdisabled AND s.sku_code IS NOT NULL
                 ORDER BY s.sku_code ASC
                 """, (rs, rowNum) -> new SkuOptionDto(
@@ -226,11 +250,14 @@ public class PromoController {
                 rs.getObject("brand_id") != null ? rs.getInt("brand_id") : null,
                 rs.getString("brand_code"),
                 rs.getObject("unit_id") != null ? rs.getInt("unit_id") : null,
+                rs.getBoolean("is_consignment"),
+                rs.getObject("partner_id") != null ? rs.getInt("partner_id") : null,
+                rs.getString("partner_name"),
                 rs.getBigDecimal("sellprice")
         ));
 
         List<BrandOptionDto> brands = jdbcTemplate.query("""
-                SELECT brand_id, brand_code, brand_name, unit_id
+                SELECT brand_id, brand_code, brand_name, unit_id, is_consignment, partner_id
                 FROM brand
                 WHERE is_active = TRUE
                 ORDER BY brand_id ASC
@@ -238,7 +265,9 @@ public class PromoController {
                 rs.getInt("brand_id"),
                 rs.getString("brand_code"),
                 rs.getString("brand_name"),
-                rs.getInt("unit_id")
+                rs.getInt("unit_id"),
+                rs.getBoolean("is_consignment"),
+                rs.getObject("partner_id") != null ? rs.getInt("partner_id") : null
         ));
 
         List<String> categories = jdbcTemplate.query("""
@@ -273,7 +302,7 @@ public class PromoController {
             );
         });
 
-        return new PromoTargetOptionsDto(units, skus, brands, categories, sites);
+        return new PromoTargetOptionsDto(units, partners, skus, brands, categories, sites);
     }
 
     @GetMapping("/{id}/details")
@@ -355,17 +384,27 @@ public class PromoController {
                 || promo.getPromoName() == null || promo.getPromoName().isBlank()) {
             return ResponseEntity.badRequest().body("Kode promo dan nama promo wajib diisi.");
         }
-        if (promo.getUnitId() == null) {
-            return ResponseEntity.badRequest().body("Unit promo wajib dipilih.");
-        }
         if (promo.getBrandId() != null) {
             List<Integer> brandUnits = jdbcTemplate.query(
                     "SELECT unit_id FROM brand WHERE brand_id = ?",
                     (rs, r) -> rs.getInt("unit_id"),
                     promo.getBrandId()
             );
-            if (brandUnits.isEmpty() || !Objects.equals(brandUnits.get(0), promo.getUnitId())) {
+            if (brandUnits.isEmpty()) {
+                return ResponseEntity.badRequest().body("Brand yang dipilih tidak valid.");
+            }
+            if (promo.getUnitId() != null && !Objects.equals(brandUnits.get(0), promo.getUnitId())) {
                 return ResponseEntity.badRequest().body("Brand yang dipilih tidak termasuk dalam Unit promo tersebut.");
+            }
+            if (promo.getPartnerId() != null) {
+                List<Integer> brandPartners = jdbcTemplate.query(
+                        "SELECT partner_id FROM brand WHERE brand_id = ?",
+                        (rs, r) -> rs.getObject("partner_id") != null ? rs.getInt("partner_id") : null,
+                        promo.getBrandId()
+                );
+                if (brandPartners.isEmpty() || !Objects.equals(brandPartners.get(0), promo.getPartnerId())) {
+                    return ResponseEntity.badRequest().body("Brand yang dipilih tidak termasuk dalam irisan Unit dan Partner promo tersebut.");
+                }
             }
         }
         if (promo.getStartAt() == null || promo.getEndAt() == null || promo.getEndAt().isBefore(promo.getStartAt())) {
@@ -390,7 +429,7 @@ public class PromoController {
             return ResponseEntity.ok(saved);
         } catch (DataIntegrityViolationException ex) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body("Kode promo sudah digunakan atau referensi Unit/Brand tidak valid.");
+                    .body("Kode promo sudah digunakan atau referensi Unit/Brand/Partner tidak valid.");
         }
     }
 
@@ -454,19 +493,23 @@ public class PromoController {
                     (rs, r) -> rs.getInt("unit_id"),
                     code, code
             );
-            if (!matchedUnits.isEmpty() && !Objects.equals(matchedUnits.get(0), promo.getUnitId())) {
+            if (promo.getUnitId() != null && !matchedUnits.isEmpty() && !Objects.equals(matchedUnits.get(0), promo.getUnitId())) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                         "Target Unit harus sama dengan Unit promo.");
             }
         } else if ("BRAND".equals(type)) {
             List<BrandScopeRow> matchedBrands = jdbcTemplate.query(
-                    "SELECT brand_id, unit_id FROM brand WHERE brand_code = ? OR CAST(brand_id AS VARCHAR) = ?",
-                    (rs, r) -> new BrandScopeRow(rs.getInt("brand_id"), rs.getInt("unit_id")),
+                    "SELECT brand_id, unit_id, partner_id FROM brand WHERE brand_code = ? OR CAST(brand_id AS VARCHAR) = ?",
+                    (rs, r) -> new BrandScopeRow(
+                            rs.getInt("brand_id"),
+                            rs.getInt("unit_id"),
+                            rs.getObject("partner_id") != null ? rs.getInt("partner_id") : null
+                    ),
                     code, code
             );
             if (!matchedBrands.isEmpty()) {
                 BrandScopeRow b = matchedBrands.get(0);
-                if (!Objects.equals(b.unitId(), promo.getUnitId())) {
+                if (promo.getUnitId() != null && !Objects.equals(b.unitId(), promo.getUnitId())) {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                             "Brand target berada di Unit yang berbeda dengan Unit promo.");
                 }
@@ -474,26 +517,44 @@ public class PromoController {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                             "Promo ini khusus untuk 1 Brand dan tidak dapat menambahkan Brand lain.");
                 }
+                if (promo.getPartnerId() != null && !Objects.equals(b.partnerId(), promo.getPartnerId())) {
+                    Long partnerSkuInBrand = jdbcTemplate.queryForObject(
+                            "SELECT COUNT(*) FROM sku WHERE brand_id = ? AND partner_id = ?",
+                            Long.class, b.brandId(), promo.getPartnerId()
+                    );
+                    if (partnerSkuInBrand == null || partnerSkuInBrand == 0) {
+                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                                "Promo ini khusus untuk SKU milik Partner terpilih; Brand tersebut tidak memiliki SKU milik Partner ini.");
+                    }
+                }
             }
         } else if ("SKU".equals(type)) {
             List<BrandScopeRow> skuScopes = jdbcTemplate.query("""
-                    SELECT s.brand_id, b.unit_id
+                    SELECT s.brand_id, b.unit_id, s.partner_id
                     FROM sku s
                     JOIN brand b ON b.brand_id = s.brand_id
                     WHERE s.sku_code = ?
                     """,
-                    (rs, r) -> new BrandScopeRow(rs.getInt("brand_id"), rs.getInt("unit_id")),
+                    (rs, r) -> new BrandScopeRow(
+                            rs.getInt("brand_id"),
+                            rs.getInt("unit_id"),
+                            rs.getObject("partner_id") != null ? rs.getInt("partner_id") : null
+                    ),
                     code
             );
             if (!skuScopes.isEmpty()) {
                 BrandScopeRow sc = skuScopes.get(0);
-                if (!Objects.equals(sc.unitId(), promo.getUnitId())) {
+                if (promo.getUnitId() != null && !Objects.equals(sc.unitId(), promo.getUnitId())) {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                             "SKU berada di Unit yang berbeda dengan Unit promo.");
                 }
                 if (promo.getBrandId() != null && !Objects.equals(sc.brandId(), promo.getBrandId())) {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                             "SKU bukan berasal dari Brand promo yang dipilih.");
+                }
+                if (promo.getPartnerId() != null && !Objects.equals(sc.partnerId(), promo.getPartnerId())) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                            "Promo ini hanya berlaku untuk SKU milik Partner terpilih.");
                 }
             }
         }
@@ -524,14 +585,16 @@ public class PromoController {
                 ? req.siteIds().stream().filter(Objects::nonNull).distinct().toList()
                 : List.of();
         for (Integer siteId : siteIds) {
-            List<Integer> siteUnits = jdbcTemplate.query(
-                    "SELECT unit_id FROM site_unit WHERE site_id = ?",
-                    (rs, r) -> rs.getInt("unit_id"),
-                    siteId
-            );
-            if (!siteUnits.isEmpty() && !siteUnits.contains(promo.getUnitId())) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                        "Cabang yang dipilih tidak memiliki Unit promo ini.");
+            if (promo.getUnitId() != null) {
+                List<Integer> siteUnits = jdbcTemplate.query(
+                        "SELECT unit_id FROM site_unit WHERE site_id = ?",
+                        (rs, r) -> rs.getInt("unit_id"),
+                        siteId
+                );
+                if (!siteUnits.isEmpty() && !siteUnits.contains(promo.getUnitId())) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                            "Cabang yang dipilih tidak memiliki Unit promo ini.");
+                }
             }
             if (promo.getBrandId() != null) {
                 List<Integer> siteBrands = jdbcTemplate.query(
@@ -612,7 +675,7 @@ public class PromoController {
         jdbcTemplate.update("UPDATE promo SET sync_version = ? WHERE promo_id = ?", next, promoId);
     }
 
-    private record BrandScopeRow(Integer brandId, Integer unitId) {}
+    record BrandScopeRow(Integer brandId, Integer unitId, Integer partnerId) {}
 
     public record PromoRowDto(
             Long promoId,
@@ -625,6 +688,8 @@ public class PromoController {
             Integer brandId,
             String brandCode,
             String brandName,
+            Integer partnerId,
+            String partnerName,
             LocalDateTime startAt,
             LocalDateTime endAt,
             Integer priority,
@@ -679,6 +744,8 @@ public class PromoController {
 
     public record UnitOptionDto(Integer unitId, String unitCode, String unitName, boolean isActive) {}
 
+    public record PartnerOptionDto(Integer partnerId, String partnerName, boolean isActive) {}
+
     public record SkuOptionDto(
             Long skuId,
             String skuCode,
@@ -687,10 +754,20 @@ public class PromoController {
             Integer brandId,
             String brandCode,
             Integer unitId,
+            boolean isConsignment,
+            Integer partnerId,
+            String partnerName,
             BigDecimal sellprice
     ) {}
 
-    public record BrandOptionDto(Integer brandId, String brandCode, String brandName, Integer unitId) {}
+    public record BrandOptionDto(
+            Integer brandId,
+            String brandCode,
+            String brandName,
+            Integer unitId,
+            boolean isConsignment,
+            Integer partnerId
+    ) {}
 
     public record SiteOptionDto(
             Integer siteId,
@@ -702,6 +779,7 @@ public class PromoController {
 
     public record PromoTargetOptionsDto(
             List<UnitOptionDto> units,
+            List<PartnerOptionDto> partners,
             List<SkuOptionDto> skus,
             List<BrandOptionDto> brands,
             List<String> categories,

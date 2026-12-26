@@ -38,6 +38,7 @@ public class SecurityConfig {
                     .flatMap(roleRepository::findById)
                     .map(role -> role.getRoleCode())
                     .filter(code -> code != null && !code.isBlank())
+                    .map(code -> code.trim().toUpperCase())
                     .orElse("CASHIER");
             return User.withUsername(user.getUsername())
                     .password(user.getPasswordHash() != null ? user.getPasswordHash() : "")
@@ -51,8 +52,8 @@ public class SecurityConfig {
         return http
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/login.html", "/styles.css").permitAll()
-                        .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "SUPERVISOR")
+                        .requestMatchers("/login.html", "/styles.css", "/favicon.ico").permitAll()
+                        .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "SUPERVISOR", "PARTNER")
                         .anyRequest().authenticated()
                 )
                 .formLogin(form -> form
@@ -61,7 +62,6 @@ public class SecurityConfig {
                         .defaultSuccessUrl("/", true)
                         .permitAll()
                 )
-                .httpBasic(Customizer.withDefaults())
                 .build();
     }
 

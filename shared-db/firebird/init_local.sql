@@ -11,12 +11,24 @@ CREATE TABLE unit (
     sync_version BIGINT DEFAULT 1 NOT NULL
 );
 
+CREATE TABLE partner (
+    partner_id   INTEGER NOT NULL PRIMARY KEY,
+    partner_name VARCHAR(255) NOT NULL UNIQUE,
+    is_active    BOOLEAN DEFAULT TRUE NOT NULL
+);
+
 CREATE TABLE brand (
-    brand_id   INTEGER NOT NULL PRIMARY KEY,
-    brand_code VARCHAR(30) NOT NULL UNIQUE,
-    brand_name VARCHAR(100) NOT NULL,
-    unit_id    INTEGER NOT NULL REFERENCES unit(unit_id),
-    is_active  BOOLEAN DEFAULT TRUE NOT NULL
+    brand_id       INTEGER NOT NULL PRIMARY KEY,
+    brand_code     VARCHAR(30) NOT NULL UNIQUE,
+    brand_name     VARCHAR(100) NOT NULL,
+    unit_id        INTEGER NOT NULL REFERENCES unit(unit_id),
+    is_consignment BOOLEAN DEFAULT FALSE NOT NULL,
+    partner_id     INTEGER REFERENCES partner(partner_id),
+    is_active      BOOLEAN DEFAULT TRUE NOT NULL,
+    CONSTRAINT chk_brand_consignment_partner CHECK (
+        (is_consignment = TRUE AND partner_id IS NOT NULL)
+        OR (is_consignment = FALSE AND partner_id IS NULL)
+    )
 );
 
 CREATE TABLE sitetype (
@@ -68,6 +80,7 @@ CREATE TABLE "user" (
     full_name     VARCHAR(100) NOT NULL,
     email         VARCHAR(100),
     role_id       SMALLINT NOT NULL REFERENCES role(role_id),
+    partner_id    INTEGER,
     pin_hash      VARCHAR(255),
     last_login_at TIMESTAMP,
     sync_version  BIGINT DEFAULT 1 NOT NULL,
@@ -136,6 +149,7 @@ CREATE TABLE salesperson (
     salesperson_code VARCHAR(30) NOT NULL UNIQUE,
     salesperson_name VARCHAR(100) NOT NULL,
     site_id          INTEGER NOT NULL,
+    partner_id       INTEGER,
     updated_at       TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
     sync_version     BIGINT DEFAULT 1 NOT NULL,
     is_active        BOOLEAN DEFAULT TRUE NOT NULL
@@ -156,8 +170,9 @@ CREATE TABLE promo (
     promo_code          VARCHAR(30) NOT NULL UNIQUE,
     promo_name          VARCHAR(100) NOT NULL,
     promo_type          VARCHAR(30) NOT NULL,
-    unit_id             INTEGER NOT NULL REFERENCES unit(unit_id),
+    unit_id             INTEGER REFERENCES unit(unit_id),
     brand_id            INTEGER REFERENCES brand(brand_id),
+    partner_id          INTEGER REFERENCES partner(partner_id),
     start_at            TIMESTAMP NOT NULL,
     end_at              TIMESTAMP NOT NULL,
     priority            INTEGER DEFAULT 100 NOT NULL,
@@ -209,6 +224,8 @@ CREATE TABLE sku (
     variance_code     VARCHAR(100) DEFAULT '' NOT NULL,
     skuopt_code       VARCHAR(100) DEFAULT '' NOT NULL,
     brand_id          INTEGER,
+    is_consignment    BOOLEAN DEFAULT FALSE NOT NULL,
+    partner_id        INTEGER,
     origro            VARCHAR(100),
     orictg            VARCHAR(100),
     gro_id            INTEGER,
@@ -224,7 +241,11 @@ CREATE TABLE sku (
     synced_at         TIMESTAMP,
     CONSTRAINT chk_sku_disctype CHECK (disctype IN ('NONE', 'VALUE', 'RATE')),
     CONSTRAINT chk_sku_discvalue CHECK (discvalue >= 0),
-    CONSTRAINT chk_sku_disc_rate CHECK (disctype <> 'RATE' OR discvalue <= 100)
+    CONSTRAINT chk_sku_disc_rate CHECK (disctype <> 'RATE' OR discvalue <= 100),
+    CONSTRAINT chk_sku_consignment_partner CHECK (
+        (is_consignment = TRUE AND partner_id IS NOT NULL)
+        OR (is_consignment = FALSE AND partner_id IS NULL)
+    )
 );
 
 CREATE INDEX idx_sku_sync_version ON sku(sync_version);
@@ -285,6 +306,7 @@ CREATE TABLE sales_tx_item (
     sku_id         BIGINT NOT NULL,
     sku_code       VARCHAR(100) NOT NULL,
     sku_name       VARCHAR(255) NOT NULL,
+    partner_id     INTEGER,
     qty            DECIMAL(12, 3) NOT NULL,
     orisellprice   DECIMAL(15, 2) NOT NULL,
     oridisctype    VARCHAR(10) DEFAULT 'NONE' NOT NULL,
@@ -333,7 +355,23 @@ CREATE TABLE terminal_sequence (
 );
 
 -- 5. Immutability Triggers for Transaction Tables
+CREATE EXCEPTION ex_invalid_user_partner 'Aturan role PARTNER dan partner_id pada user tidak terpenuhi';
+
 SET TERM ^ ;
+
+CREATE TRIGGER trg_user_partner_role_check FOR "user"
+ACTIVE BEFORE INSERT OR UPDATE POSITION 0
+AS
+DECLARE VARIABLE v_role_code VARCHAR(20);
+BEGIN
+    SELECT UPPER(role_code) FROM role WHERE role_id = NEW.role_id INTO :v_role_code;
+    IF (v_role_code IS NOT NULL) THEN
+    BEGIN
+        IF ((v_role_code = 'PARTNER' AND NEW.partner_id IS NULL)
+            OR (v_role_code <> 'PARTNER' AND NEW.partner_id IS NOT NULL)) THEN
+            EXCEPTION ex_invalid_user_partner;
+    END
+END^
 
 CREATE TRIGGER trg_sales_tx_immutable FOR sales_tx
 ACTIVE BEFORE UPDATE OR DELETE POSITION 0

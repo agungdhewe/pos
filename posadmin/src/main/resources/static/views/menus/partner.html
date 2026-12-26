@@ -1,0 +1,202 @@
+<!-- Filter Bar Partner -->
+<template data-tpl="filter">
+    <div class="d-flex flex-wrap align-items-center gap-2 d-none" id="partnerFilterBar">
+        <input type="text" class="form-control form-control-sm" id="partnerSearchInput" placeholder="Cari nama partner..." style="width: 240px;">
+        <select class="form-select form-select-sm" id="partnerActiveFilter" style="width: 145px;">
+            <option value="">Semua Status</option>
+            <option value="true">Aktif</option>
+            <option value="false">Nonaktif</option>
+        </select>
+        <button class="btn btn-primary btn-sm" id="partnerSearchBtn" type="button">Cari</button>
+        <button class="btn btn-outline-secondary btn-sm" id="partnerResetBtn" type="button">Reset</button>
+    </div>
+</template>
+
+<!-- Kolom Aksi Tabel -->
+<template data-tpl="actions">
+    <td class="text-nowrap">
+        <button class="btn btn-outline-info btn-sm me-1 view-partner-btn" data-idx="{{idx}}" title="Lihat Detail Partner & Brand/SKU Konsinyasi">
+            <i class="bi bi-eye me-1"></i>View
+        </button>
+        {{#if editable}}
+        <button class="btn btn-outline-primary btn-sm me-1 edit-btn" data-idx="{{idx}}">Edit</button>
+        <button class="btn btn-outline-danger btn-sm del-btn" data-id="{{idVal}}" data-idx="{{idx}}">Hapus</button>
+        {{/if}}
+    </td>
+</template>
+
+<!-- Detail Partner Modal -->
+<template data-tpl="detail">
+    <div class="bg-body-tertiary rounded-3 p-3 mb-3">
+        <div class="row g-3 small">
+            <div class="col-6 col-md-3">
+                <div class="text-body-secondary">Partner ID</div>
+                <div class="fw-semibold">#{{partnerId}}</div>
+            </div>
+            <div class="col-6 col-md-6">
+                <div class="text-body-secondary">Nama Partner (Pemilik SKU Konsinyasi)</div>
+                <div class="fw-semibold">{{partnerName}}</div>
+            </div>
+            <div class="col-12 col-md-3">
+                <div class="text-body-secondary">Status Partner</div>
+                <div class="mt-1">{{{statusBadge}}}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-2 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="border rounded-3 p-2 px-3 bg-body h-100">
+                <div class="small text-body-secondary"><i class="bi bi-award me-1"></i>Brand Konsinyasi</div>
+                <div class="fs-5 fw-bold text-primary-emphasis">{{totalBrandsText}}</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="border rounded-3 p-2 px-3 bg-body h-100">
+                <div class="small text-body-secondary"><i class="bi bi-box-seam me-1"></i>SKU Konsinyasi</div>
+                <div class="fs-5 fw-bold text-info-emphasis">{{totalSkusText}} <span class="small fw-normal text-body-secondary">({{activeSkusText}} aktif)</span></div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="border rounded-3 p-2 px-3 bg-body h-100">
+                <div class="small text-body-secondary"><i class="bi bi-tags me-1"></i>Promo Partner</div>
+                <div class="fs-5 fw-bold">{{totalPromosText}}</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="border rounded-3 p-2 px-3 bg-body h-100">
+                <div class="small text-body-secondary"><i class="bi bi-people me-1"></i>Akun User & SPG</div>
+                <div class="fs-5 fw-bold">{{totalUsersText}} User • {{totalSalespersonsText}} SPG</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="fw-semibold mb-0">Daftar Brand Konsinyasi Milik Partner Ini</h6>
+        <span class="badge text-bg-primary">{{brandCount}} Brand</span>
+    </div>
+    <div class="table-responsive mb-4" style="max-height: 200px; overflow-y: auto;">
+        <table class="table table-sm table-bordered align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Kode Brand</th>
+                    <th>Nama Brand</th>
+                    <th>Unit</th>
+                    <th class="text-end">Jumlah SKU</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>{{{brandRowsHtml}}}</tbody>
+        </table>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-12 col-lg-6">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-semibold mb-0">Akun Pengguna (Role Partner)</h6>
+                <span class="badge text-bg-warning text-dark">{{userCount}} User</span>
+            </div>
+            <div class="table-responsive" style="max-height: 180px; overflow-y: auto;">
+                <table class="table table-sm table-bordered align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Username</th>
+                            <th>Nama Lengkap</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>{{{userRowsHtml}}}</tbody>
+                </table>
+            </div>
+        </div>
+        <div class="col-12 col-lg-6">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-semibold mb-0">Salesperson (SPG Partner)</h6>
+                <span class="badge text-bg-info">{{spCount}} SPG</span>
+            </div>
+            <div class="table-responsive" style="max-height: 180px; overflow-y: auto;">
+                <table class="table table-sm table-bordered align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Kode SPG</th>
+                            <th>Nama</th>
+                            <th>Cabang</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>{{{spRowsHtml}}}</tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</template>
+
+<template data-tpl="brand-row">
+    <tr>
+        <td>#{{brandId}}</td>
+        <td><code>{{brandCode}}</code></td>
+        <td class="fw-medium">{{brandName}}</td>
+        <td><span class="badge text-bg-light border text-dark">{{unitCode}}</span></td>
+        <td class="text-end">{{skuCountText}}</td>
+        <td>{{{statusBadge}}}</td>
+    </tr>
+</template>
+
+<template data-tpl="brand-empty">
+    <tr>
+        <td colspan="6" class="text-center text-muted py-3">Belum ada brand konsinyasi yang terhubung ke partner ini.</td>
+    </tr>
+</template>
+
+<template data-tpl="user-row">
+    <tr>
+        <td><code>{{username}}</code></td>
+        <td>{{fullName}}</td>
+        <td>{{{statusBadge}}}</td>
+    </tr>
+</template>
+
+<template data-tpl="user-empty">
+    <tr>
+        <td colspan="3" class="text-center text-muted py-3">Belum ada akun pengguna dengan role Partner.</td>
+    </tr>
+</template>
+
+<template data-tpl="sp-row">
+    <tr>
+        <td><code>{{salespersonCode}}</code></td>
+        <td>{{salespersonName}}</td>
+        <td>{{siteCode}}</td>
+        <td>{{{statusBadge}}}</td>
+    </tr>
+</template>
+
+<template data-tpl="sp-empty">
+    <tr>
+        <td colspan="4" class="text-center text-muted py-3">Belum ada salesperson yang terhubung ke partner ini.</td>
+    </tr>
+</template>
+
+<!-- Form Tambah / Edit Partner -->
+<template data-tpl="form">
+    <div class="row g-2 mb-2">
+        <div class="col-4">
+            <label class="form-label small">Partner ID</label>
+            {{#if isEdit}}
+            <input type="text" class="form-control form-control-sm bg-body-secondary" value="#{{partnerId}}" readonly tabindex="-1">
+            <input type="hidden" name="partnerId" value="{{partnerId}}">
+            {{else}}
+            <input type="text" class="form-control form-control-sm bg-body-secondary text-body-secondary" value="Otomatis" disabled tabindex="-1">
+            {{/if}}
+        </div>
+        <div class="col-8">
+            <label class="form-label small">Nama Partner (Maks. 255 karakter)</label>
+            <input type="text" class="form-control form-control-sm" name="partnerName" maxlength="255" placeholder="Mis. PT Mitra Mode Nusantara" required>
+        </div>
+    </div>
+    <div class="form-check mt-3 pt-2 border-top">
+        <input class="form-check-input" type="checkbox" name="isActive" id="crudActive" checked>
+        <label class="form-check-label small" for="crudActive">Partner Aktif</label>
+    </div>
+</template>

@@ -43,10 +43,21 @@ public class SalesController {
             """;
 
     private static final String SALES_ITEMS_SQL = """
-            SELECT tx_item_id, sku_code, sku_name, qty, sellprice, promo_discount, tax_amount, subtotal
-            FROM sales_tx_item
-            WHERE tx_id = ?
-            ORDER BY tx_item_id ASC
+            SELECT
+                i.tx_item_id,
+                i.sku_code,
+                i.sku_name,
+                i.partner_id,
+                p.partner_name,
+                i.qty,
+                i.sellprice,
+                i.promo_discount,
+                i.tax_amount,
+                i.subtotal
+            FROM sales_tx_item i
+            LEFT JOIN partner p ON p.partner_id = i.partner_id
+            WHERE i.tx_id = ?
+            ORDER BY i.tx_item_id ASC
             """;
 
     private static final String SALES_PAYMENTS_SQL = """
@@ -187,6 +198,8 @@ public class SalesController {
                         rs.getLong("tx_item_id"),
                         rs.getString("sku_code"),
                         rs.getString("sku_name"),
+                        rs.getObject("partner_id") != null ? rs.getInt("partner_id") : null,
+                        rs.getString("partner_name"),
                         rs.getBigDecimal("qty"),
                         rs.getBigDecimal("sellprice"),
                         rs.getBigDecimal("promo_discount"),
@@ -236,6 +249,8 @@ public class SalesController {
             Long txItemId,
             String skuCode,
             String skuName,
+            Integer partnerId,
+            String partnerName,
             BigDecimal qty,
             BigDecimal sellprice,
             BigDecimal promoDiscount,

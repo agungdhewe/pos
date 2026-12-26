@@ -137,6 +137,7 @@ public class SyncService {
             item.setSkuId(itemDto.skuId());
             item.setSkuCode(itemDto.skuCode());
             item.setSkuName(itemDto.skuName());
+            item.setPartnerId(itemDto.partnerId());
             item.setQty(itemDto.qty());
             item.setOrisellprice(itemDto.orisellprice());
             item.setOridisctype(itemDto.oridisctype());

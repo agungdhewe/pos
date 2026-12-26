@@ -9,14 +9,15 @@ Dokumen ini mendokumentasikan dataset pengembangan berskala menengah-besar pada 
 | Entitas / Tabel | Jumlah Baris | Keterangan |
 | :--- | :--- | :--- |
 | **Unit Bisnis (`unit`)** | **6 Unit** | 5 Aktif (`UNIT-FSH`, `UNIT-LFS`, `UNIT-BTY`, `UNIT-KDS`, `UNIT-HME`) & 1 Nonaktif (`UNIT-OUT`) |
-| **Brand (`brand`)** | **60 Brand** | Tersebar di 6 Unit (56 Aktif, 4 Nonaktif) |
+| **Partner (`partner`)** | **6 Partner** | 5 Partner konsinyasi Aktif & 1 Nonaktif (`PT Mitra Mode Nusantara`, `PT Kosmetik Prestige Indonesia`, dll.) |
+| **Brand (`brand`)** | **60 Brand** | Tersebar di 6 Unit (47 Reguler + 13 Consignment; 56 Aktif, 4 Nonaktif) |
 | **Cabang (`site`)** | **15 Cabang** | 14 Aktif & 1 Nonaktif (`BTM01`), mencakup `site_unit` (42 relasi) & `site_brand` (76 relasi) |
 | **Terminal & Perangkat** | **22 Terminal & 16 Device** | Status *Online*, *Warning* (>15 mnt), dan *Offline* (>60 mnt), beserta EDC BCA/Mandiri & QRIS |
-| **Pengguna (`user`)** | **10 User** | Multi-Unit (`user_unit`) & Multi-Site (`user_site`, 36 relasi) lintas Admin, Supervisor Area, & Kasir |
-| **Salesperson (`salesperson`)** | **16 SPG** | Tersebar di seluruh 15 Cabang |
-| **Master SKU & Barcode** | **2.128 SKU & 2.132 Barcode** | **30–41 SKU per Brand** untuk seluruh 60 Brand (28 SKU utama + 2.100 SKU bulk) + 6 aturan `sku_branch_price` |
-| **Promo (`promo`)** | **10 Promo** | `ITEM_DISC`, `TX_DISC`, `BUY_X_GET_Y`, `BUNDLE` (cakupan 1 Brand spesifik maupun 1 Unit penuh) |
-| **Shift, Transaksi & Audit** | **6 Shift, 8 Transaksi, 4 Audit** | Mencakup `PAID` (Tunai, EDC, QRIS, Split Payment), `VOID`, dan `RETURN` lintas cabang |
+| **Pengguna (`user`)** | **13 User** | Multi-Unit (`user_unit`) & Multi-Site (`user_site`) lintas `ADMIN`, `SUPERVISOR`, `CASHIER`, & `PARTNER` |
+| **Salesperson (`salesperson`)** | **16 SPG** | Tersebar di seluruh 15 Cabang (mencakup SPG Internal & SPG Partner konsinyasi) |
+| **Master SKU & Barcode** | **2.128 SKU & 2.132 Barcode** | **30–41 SKU per Brand** (mencakup SKU Reguler & Consignment) + 6 aturan `sku_branch_price` |
+| **Promo (`promo`)** | **12 Promo** | `ITEM_DISC`, `TX_DISC`, `BUY_X_GET_Y`, `BUNDLE` (cakupan 1 Brand, 1 Unit penuh, maupun khusus SKU milik Partner tertentu) |
+| **Shift, Transaksi & Audit** | **6 Shift, 9 Transaksi, 4 Audit** | Mencakup `PAID` (termasuk snapshot `partner_id` pada `sales_tx_item` konsinyasi), `VOID`, dan `RETURN` |
 
 ---
 
@@ -75,6 +76,9 @@ Dataset 15 cabang dibagi menjadi dua pola cakupan brand sesuai aturan bisnis:
 | `8` | `kasir03` | Kasir Tunjungan Surabaya | `CASHIER` | `2, 4, 6` | `SBY01` |
 | `9` | `kasir04` | Kasir Makassar | `CASHIER` | `1, 2, 4` | `MKS01` |
 | `10` | `kasir_btm` | Kasir Batam *(Nonaktif)* | `CASHIER` | `1, 3` | `BTM01` |
+| `11` | `partner_mode` | PIC PT Mitra Mode Nusantara | `PARTNER` (`partner_id=1`) | `1` | `JKT01`, `JKT02`, `BDG01`, `JKT03` |
+| `12` | `partner_beauty` | PIC PT Kosmetik Prestige Indonesia | `PARTNER` (`partner_id=2`) | `4` | `JKT01`, `JKT02`, `SBY01`, `JKT03` |
+| `13` | `partner_travel` | PIC PT Koper & Gaya Hidup Prima | `PARTNER` (`partner_id=3`) | `2` | `JKT01`, `JKT02`, `JKT03`, `MDN01` |
 
 ---
 

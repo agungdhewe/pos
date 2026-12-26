@@ -31,7 +31,7 @@ class SyncControllerTest {
     void syncSkuReturnsDeltaItems() throws Exception {
         var item = new SkuSyncItem(
                 1001L, false, "SKU-001", "Kopi Susu", "P01", "V01", "OPT01",
-                1, new BigDecimal("18000.00"), "NONE", BigDecimal.ZERO, true, 5L
+                1, true, 1, new BigDecimal("18000.00"), "NONE", BigDecimal.ZERO, true, 5L
         );
         when(syncService.getDeltaSkus(1, 0L, 500))
                 .thenReturn(new SkuSyncResponse(List.of(item), 5L, false));
@@ -41,6 +41,8 @@ class SyncControllerTest {
                         .param("sinceVersion", "0"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].skuId").value(1001))
+                .andExpect(jsonPath("$.items[0].isConsignment").value(true))
+                .andExpect(jsonPath("$.items[0].partnerId").value(1))
                 .andExpect(jsonPath("$.maxVersion").value(5))
                 .andExpect(jsonPath("$.hasMore").value(false));
     }
@@ -96,6 +98,7 @@ class SyncControllerTest {
                       "skuId": 1001,
                       "skuCode": "SKU-001",
                       "skuName": "Kopi Susu",
+                      "partnerId": 1,
                       "qty": 1.000,
                       "orisellprice": 18000.00,
                       "oridisctype": "NONE",

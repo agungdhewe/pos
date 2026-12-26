@@ -2,14 +2,15 @@ export const endpoints = {
     dashboard: { title: 'Dashboard', url: '/api/admin/dashboard' },
     sales: { title: 'Sales (Transaksi)', url: '/api/admin/sales', cols: ['txNumber', 'siteCode', 'terminalCode', 'cashierName', 'txDate', 'txstatusCode', 'netAmount'] },
     unit: { title: 'Unit Bisnis', url: '/api/admin/units', cols: ['unitId', 'unitCode', 'unitName', 'description', 'totalBrands', 'totalSites', 'totalUsers', 'isActive'] },
-    brand: { title: 'Brand', url: '/api/admin/brands', cols: ['brandId', 'brandCode', 'brandName', 'unitLabel', 'totalSites', 'totalSkus', 'isActive'] },
+    partner: { title: 'Partner (Konsinyasi)', url: '/api/admin/partners', cols: ['partnerId', 'partnerName', 'totalBrands', 'totalSkus', 'totalPromos', 'totalSalespersons', 'totalUsers', 'isActive'] },
+    brand: { title: 'Brand', url: '/api/admin/brands', cols: ['brandId', 'brandCode', 'brandName', 'unitLabel', 'consignmentPartnerLabel', 'totalSites', 'totalSkus', 'isActive'] },
     sku: { title: 'Master SKU', url: '/api/admin/skus', cols: ['skuId', 'skuCode', 'skuName', 'productCode', 'brandLabel', 'unitLabel', 'sellprice', 'skuStatus', 'syncVersion'] },
     site: { title: 'Site', url: '/api/admin/sites', cols: ['siteId', 'siteCode', 'siteName', 'sitetypeLabel', 'sitegradeLabel', 'managedUnits', 'siteBrandsSummary', 'terminalCount', 'isActive'] },
     sitetype: { title: 'Site Type', url: '/api/admin/sitetypes', cols: ['sitetypeId', 'sitetypeName', 'totalSites'] },
     sitegrade: { title: 'Site Grade', url: '/api/admin/sitegrades', cols: ['sitegradeId', 'sitegradeName', 'totalSites'] },
     terminal: { title: 'Terminal', url: '/api/admin/terminals', cols: ['terminalId', 'terminalCode', 'siteId', 'terminalName', 'online', 'lastSyncAt', 'isActive'] },
-    user: { title: 'Pengguna', url: '/api/admin/users', cols: ['userId', 'username', 'fullName', 'email', 'roleLabel', 'managedUnits', 'managedSites', 'lastLoginAt', 'isActive'] },
-    salesperson: { title: 'Salesperson (SPG)', url: '/api/admin/salespersons', cols: ['salespersonId', 'salespersonCode', 'salespersonName', 'siteLabel', 'managedUnits', 'totalTxCount', 'totalSalesAmount', 'isActive'] },
+    user: { title: 'Pengguna', url: '/api/admin/users', cols: ['userId', 'username', 'fullName', 'email', 'roleLabel', 'partnerLabel', 'managedUnits', 'managedSites', 'lastLoginAt', 'isActive'] },
+    salesperson: { title: 'Salesperson (SPG)', url: '/api/admin/salespersons', cols: ['salespersonId', 'salespersonCode', 'salespersonName', 'siteLabel', 'partnerLabel', 'managedUnits', 'totalTxCount', 'totalSalesAmount', 'isActive'] },
     role: { title: 'Role', url: '/api/admin/roles', cols: ['roleId', 'roleCode', 'roleName'] },
     promo: { title: 'Promo', url: '/api/admin/promos', cols: ['promoId', 'promoCode', 'promoName', 'promoUnitBrand', 'promoType', 'promoBenefit', 'promoPeriod', 'promoScope', 'priority', 'isActive'] },
     sitePrice: { title: 'Harga per Site', url: '/api/admin/branch-prices', cols: ['siteCode', 'skuCode', 'skuName', 'sellprice', 'disctype', 'discvalue', 'effectiveFrom', 'effectiveTo'] },
@@ -19,6 +20,7 @@ export const endpoints = {
 
 export const PAGINATED_LABELS = {
     unit: 'Unit',
+    partner: 'Partner',
     brand: 'Brand',
     sku: 'SKU',
     site: 'Site',
@@ -34,7 +36,7 @@ export const PAGINATED_LABELS = {
     auditLog: 'Audit Log'
 };
 
-export const EDITABLE_TABS = ['unit', 'brand', 'sku', 'site', 'sitetype', 'sitegrade', 'terminal', 'user', 'salesperson', 'promo'];
+export const EDITABLE_TABS = ['unit', 'partner', 'brand', 'sku', 'site', 'sitetype', 'sitegrade', 'terminal', 'user', 'salesperson', 'promo'];
 
 export const DAY_LABELS = [
     { val: '1', label: 'Sen' },
@@ -47,6 +49,7 @@ export const DAY_LABELS = [
 ];
 
 export const FILTER_BAR_IDS = {
+    partner: 'partnerFilterBar',
     sku: 'skuFilterBar',
     terminal: 'terminalFilterBar',
     sales: 'salesFilterBar',

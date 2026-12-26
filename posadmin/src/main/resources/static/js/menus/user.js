@@ -1,8 +1,9 @@
-import { formatCell, formatRelativeLogin } from '../core/format.js';
+import { formatCell, formatRelativeLogin, populatePartnerSelectEl } from '../core/format.js';
 import { registerMenu } from '../core/registry.js';
 import { loadTab } from '../core/router.js';
 import { resetTabPage, state } from '../core/state.js';
 import { fillForm, renderList, renderTemplate } from '../core/template.js';
+import { showNotice } from '../core/ui.js';
 
 export async function showUserDetail(userRow) {
     document.getElementById('skuDetailTitle').textContent = `Detail Pengguna — ${userRow.username}`;
@@ -54,6 +55,8 @@ export async function showUserDetail(userRow) {
         email: u.email || '',
         roleBadge: formatCell('roleLabel', null, u),
         roleName: u.roleName || '',
+        hasPartner: Boolean(u.partnerId || u.partnerName),
+        partnerText: u.partnerName || (u.partnerId ? `Partner #${u.partnerId}` : '-'),
         statusBadge: formatCell('isActive', u.isActive),
         loginExact: loginInfo.exact,
         loginBadge: loginInfo.badge,
@@ -79,11 +82,13 @@ registerMenu('user', {
         const username = document.getElementById('userFilterUsername')?.value.trim() || '';
         const fullName = document.getElementById('userFilterFullName')?.value.trim() || '';
         const roleId = document.getElementById('userFilterRole')?.value || '';
+        const partnerId = document.getElementById('userFilterPartner')?.value || '';
         const siteId = document.getElementById('userFilterSite')?.value || '';
         const isActive = document.getElementById('userFilterActive')?.value ?? '';
         if (username) params.set('username', username);
         if (fullName) params.set('fullName', fullName);
         if (roleId) params.set('roleId', roleId);
+        if (partnerId) params.set('partnerId', partnerId);
         if (siteId) params.set('siteId', siteId);
         if (isActive !== '') params.set('isActive', isActive);
     },
@@ -100,7 +105,8 @@ registerMenu('user', {
             : [
                 { roleId: 1, roleCode: 'ADMIN', roleName: 'Administrator' },
                 { roleId: 2, roleCode: 'SUPERVISOR', roleName: 'Supervisor' },
-                { roleId: 3, roleCode: 'CASHIER', roleName: 'Kasir' }
+                { roleId: 3, roleCode: 'CASHIER', roleName: 'Kasir' },
+                { roleId: 4, roleCode: 'PARTNER', roleName: 'Partner' }
             ];
         body.innerHTML = renderTemplate('user', 'form', {
             isEdit,
@@ -114,6 +120,26 @@ registerMenu('user', {
             ...rolesList.map(r => new Option(`${r.roleCode} — ${r.roleName}`, String(r.roleId), false, Number(row?.roleId ?? 3) === r.roleId))
         );
 
+        const partnerSel = document.getElementById('crudUserPartnerSelect');
+        populatePartnerSelectEl(partnerSel, row?.partnerId, '-- Pilih Partner (Khusus Role Partner) --');
+
+        const isRolePartnerSelected = () => {
+            const chosenRole = rolesList.find(r => String(r.roleId) === String(roleSel.value));
+            return String(chosenRole?.roleCode || '').toUpperCase() === 'PARTNER';
+        };
+
+        const syncRolePartnerUi = () => {
+            if (isRolePartnerSelected()) {
+                partnerSel.disabled = false;
+                partnerSel.required = true;
+            } else {
+                partnerSel.value = '';
+                partnerSel.required = false;
+                partnerSel.disabled = true;
+            }
+        };
+        roleSel.addEventListener('change', syncRolePartnerUi);
+
         const siteUnitFilterSel = document.getElementById('userSiteUnitSubFilter');
         siteUnitFilterSel.replaceChildren(
             new Option('Semua Unit', ''),
@@ -124,11 +150,13 @@ registerMenu('user', {
             fillForm(body, {
                 username: row.username ?? '',
                 roleId: row.roleId ?? 3,
+                partnerId: row.partnerId ?? '',
                 fullName: row.fullName ?? '',
                 email: row.email ?? '',
                 isActive: row.isActive !== false
             });
         }
+        syncRolePartnerUi();
 
         const searchInp = document.getElementById('userUnitSearchInput');
         const onlyActiveChk = document.getElementById('userUnitOnlyActive');
@@ -299,6 +327,16 @@ registerMenu('user', {
     buildPayload(payload, _form, isEdit) {
         payload.userId = isEdit && payload.userId ? Number(payload.userId) : null;
         payload.roleId = Number(payload.roleId);
+        const chosenRole = state.allRolesCache.find(r => Number(r.roleId) === payload.roleId);
+        const isPartnerRole = chosenRole
+            ? String(chosenRole.roleCode || '').toUpperCase() === 'PARTNER'
+            : payload.roleId === 4;
+        const rawPartnerId = document.getElementById('crudUserPartnerSelect')?.value || '';
+        payload.partnerId = isPartnerRole && rawPartnerId ? Number(rawPartnerId) : null;
+        if (isPartnerRole && !payload.partnerId) {
+            showNotice('Partner wajib dipilih apabila Role pengguna adalah Partner.', 'warning');
+            return false;
+        }
         payload.email = payload.email && payload.email.trim() ? payload.email.trim() : null;
         if (!payload.passwordHash) delete payload.passwordHash;
         if (!payload.pinHash) delete payload.pinHash;
@@ -323,6 +361,13 @@ registerMenu('user', {
             resetTabPage('user');
             loadTab('user');
         });
+        const userFilterPartnerEl = document.getElementById('userFilterPartner');
+        if (userFilterPartnerEl) {
+            userFilterPartnerEl.addEventListener('change', () => {
+                resetTabPage('user');
+                loadTab('user');
+            });
+        }
         const userFilterSiteEl = document.getElementById('userFilterSite');
         if (userFilterSiteEl) {
             userFilterSiteEl.addEventListener('change', () => {
@@ -346,6 +391,7 @@ registerMenu('user', {
             document.getElementById('userFilterUsername').value = '';
             document.getElementById('userFilterFullName').value = '';
             document.getElementById('userFilterRole').value = '';
+            if (userFilterPartnerEl) userFilterPartnerEl.value = '';
             if (userFilterSiteEl) userFilterSiteEl.value = '';
             document.getElementById('userFilterActive').value = '';
             resetTabPage('user');

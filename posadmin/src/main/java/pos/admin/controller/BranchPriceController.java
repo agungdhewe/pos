@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -125,6 +126,7 @@ public class BranchPriceController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('ADMIN')")
     public void create(@RequestBody BranchPriceRequest req) {
         LocalDateTime from = req.effectiveFrom() != null ? req.effectiveFrom() : LocalDateTime.now().withNano(0);
         jdbcTemplate.update("""
@@ -143,6 +145,7 @@ public class BranchPriceController {
     }
 
     @PutMapping("/{siteId}/{skuId}")
+    @PreAuthorize("hasRole('ADMIN')")
     public void update(
             @PathVariable Integer siteId,
             @PathVariable Long skuId,
@@ -169,6 +172,7 @@ public class BranchPriceController {
 
     @DeleteMapping("/{siteId}/{skuId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasRole('ADMIN')")
     public void delete(
             @PathVariable Integer siteId,
             @PathVariable Long skuId,

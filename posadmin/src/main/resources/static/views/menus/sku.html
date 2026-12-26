@@ -8,6 +8,14 @@
         <select class="form-select form-select-sm" id="brandFilter" style="width: 160px;">
             <option value="">Semua Brand</option>
         </select>
+        <select class="form-select form-select-sm" id="skuConsignmentFilter" style="width: 145px;">
+            <option value="">Semua Tipe</option>
+            <option value="true">Consignment</option>
+            <option value="false">Reguler</option>
+        </select>
+        <select class="form-select form-select-sm" id="skuPartnerFilter" style="width: 180px;">
+            <option value="">Semua Partner</option>
+        </select>
         <button class="btn btn-primary btn-sm" id="skuSearchBtn" type="button">Cari</button>
         <button class="btn btn-outline-secondary btn-sm" id="skuResetBtn" type="button">Reset</button>
     </div>
@@ -41,6 +49,16 @@
             <div class="col-6 col-md-4">
                 <div class="text-body-secondary">Brand</div>
                 <div class="fw-semibold">{{brandText}}</div>
+            </div>
+            <div class="col-6 col-md-4">
+                <div class="text-body-secondary">Kepemilikan / Partner</div>
+                <div class="fw-semibold">
+                    {{#if isConsignment}}
+                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle me-1">Consignment</span>{{partnerText}}
+                    {{else}}
+                    <span class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle">Reguler</span>
+                    {{/if}}
+                </div>
             </div>
             <div class="col-6 col-md-4">
                 <div class="text-body-secondary">Product / Kategori</div>
@@ -155,6 +173,19 @@
         <div class="col-md-7">
             <label class="form-label small">Nama Item SKU</label>
             <input type="text" class="form-control form-control-sm" name="skuName" maxlength="255" required>
+        </div>
+    </div>
+    <div class="row g-2 mb-2 p-2 rounded-3 bg-body-tertiary border align-items-end">
+        <div class="col-md-5">
+            <div class="form-check mb-1">
+                <input class="form-check-input" type="checkbox" name="isConsignment" id="crudSkuIsConsignment">
+                <label class="form-check-label small fw-semibold" for="crudSkuIsConsignment">Barang Konsinyasi (Consignment)</label>
+            </div>
+            <div class="small text-body-secondary">Centang apabila SKU dimiliki oleh Partner konsinyasi.</div>
+        </div>
+        <div class="col-md-7">
+            <label class="form-label small mb-1">Partner Pemilik SKU <span class="text-body-secondary">(Wajib jika Consignment)</span></label>
+            <select class="form-select form-select-sm" name="partnerId" id="crudSkuPartnerSelect" disabled></select>
         </div>
     </div>
     <div class="row g-2 mb-2">

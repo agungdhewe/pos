@@ -1,10 +1,24 @@
 -- seed_dev.sql — Sample development data for Enterprise POS System (PostgreSQL 18)
--- Dataset skala menengah-besar: 6 Unit Bisnis, 60 Brand, 15 Cabang (Site), 22 Terminal, 10 User, 16 Salesperson, 28 SKU, 10 Promo
+-- Dataset skala menengah-besar: 6 Unit Bisnis, 6 Partner, 60 Brand, 15 Cabang (Site), 22 Terminal, 13 User, 16 Salesperson, 28+ SKU, 12 Promo
 
 BEGIN;
 
 -- ============================================================================
--- 0. Units (6 Unit Bisnis: 5 Aktif, 1 Nonaktif)
+-- 0a. Partners (6 Partner Pemilik SKU Konsinyasi: 5 Aktif, 1 Nonaktif)
+-- ============================================================================
+INSERT INTO partner (partner_id, partner_name, is_active) VALUES
+(1, 'PT Mitra Mode Nusantara', TRUE),
+(2, 'PT Kosmetik Prestige Indonesia', TRUE),
+(3, 'PT Koper & Gaya Hidup Prima', TRUE),
+(4, 'PT Mainan Edukasi Anak Bangsa', TRUE),
+(5, 'PT Hunian Nyaman Sejahtera', TRUE),
+(6, 'CV Busana Outlet Mandiri', FALSE)
+ON CONFLICT (partner_id) DO UPDATE
+SET partner_name = EXCLUDED.partner_name,
+    is_active    = EXCLUDED.is_active;
+
+-- ============================================================================
+-- 0b. Units (6 Unit Bisnis: 5 Aktif, 1 Nonaktif)
 -- ============================================================================
 INSERT INTO unit (unit_id, unit_code, unit_name, description, is_active, sync_version) VALUES
 (1, 'UNIT-FSH', 'Metro Fashion & Footwear', 'Unit bisnis sepatu, sandal, tas, dan pakaian fashion dewasa utama', TRUE, 1),
@@ -21,85 +35,87 @@ SET unit_code    = EXCLUDED.unit_code,
     updated_at   = CURRENT_TIMESTAMP;
 
 -- ============================================================================
--- 1. Brands (60 Brand — 1 Brand mereferensi ke 1 Unit)
+-- 1. Brands (60 Brand — 1 Brand mereferensi ke 1 Unit; mencakup Reguler & Consignment)
 -- ============================================================================
-INSERT INTO brand (brand_id, brand_code, brand_name, unit_id, is_active) VALUES
+INSERT INTO brand (brand_id, brand_code, brand_name, unit_id, is_consignment, partner_id, is_active) VALUES
 -- Unit 1: UNIT-FSH (18 Brand: 101..118)
-(101, 'GEOX', 'GEOX', 1, TRUE),
-(102, 'CLARKS', 'Clarks Originals', 1, TRUE),
-(103, 'ECCO', 'ECCO Shoes', 1, TRUE),
-(104, 'HUSHPUPPIES', 'Hush Puppies', 1, TRUE),
-(105, 'PEDRO', 'Pedro', 1, TRUE),
-(106, 'ALDO', 'ALDO', 1, TRUE),
-(107, 'CHARLESKEITH', 'Charles & Keith', 1, TRUE),
-(108, 'EVERBEST', 'Everbest', 1, TRUE),
-(109, 'BOCOROCCO', 'Bocorocco Italian Comfort', 1, TRUE),
-(110, 'LACOSTE', 'Lacoste', 1, TRUE),
-(111, 'TOMMYHILFIGER', 'Tommy Hilfiger', 1, TRUE),
-(112, 'CALVINKLEIN', 'Calvin Klein', 1, TRUE),
-(113, 'LEVIS', 'Levi''s', 1, TRUE),
-(114, 'MARKS_SPENCER', 'Marks & Spencer', 1, TRUE),
-(115, 'GUESS', 'GUESS', 1, TRUE),
-(116, 'FURLA', 'Furla', 1, TRUE),
-(117, 'COACH', 'Coach New York', 1, TRUE),
-(118, 'NINEWEST', 'Nine West', 1, FALSE),
+(101, 'GEOX', 'GEOX', 1, FALSE, NULL, TRUE),
+(102, 'CLARKS', 'Clarks Originals', 1, TRUE, 1, TRUE),
+(103, 'ECCO', 'ECCO Shoes', 1, FALSE, NULL, TRUE),
+(104, 'HUSHPUPPIES', 'Hush Puppies', 1, FALSE, NULL, TRUE),
+(105, 'PEDRO', 'Pedro', 1, FALSE, NULL, TRUE),
+(106, 'ALDO', 'ALDO', 1, FALSE, NULL, TRUE),
+(107, 'CHARLESKEITH', 'Charles & Keith', 1, FALSE, NULL, TRUE),
+(108, 'EVERBEST', 'Everbest', 1, FALSE, NULL, TRUE),
+(109, 'BOCOROCCO', 'Bocorocco Italian Comfort', 1, TRUE, 1, TRUE),
+(110, 'LACOSTE', 'Lacoste', 1, FALSE, NULL, TRUE),
+(111, 'TOMMYHILFIGER', 'Tommy Hilfiger', 1, FALSE, NULL, TRUE),
+(112, 'CALVINKLEIN', 'Calvin Klein', 1, FALSE, NULL, TRUE),
+(113, 'LEVIS', 'Levi''s', 1, FALSE, NULL, TRUE),
+(114, 'MARKS_SPENCER', 'Marks & Spencer', 1, FALSE, NULL, TRUE),
+(115, 'GUESS', 'GUESS', 1, FALSE, NULL, TRUE),
+(116, 'FURLA', 'Furla', 1, TRUE, 1, TRUE),
+(117, 'COACH', 'Coach New York', 1, TRUE, 1, TRUE),
+(118, 'NINEWEST', 'Nine West', 1, FALSE, NULL, FALSE),
 
 -- Unit 2: UNIT-LFS (12 Brand: 201..212)
-(201, 'SAMSONITE', 'Samsonite Travel', 2, TRUE),
-(202, 'AMERICANTOUR', 'American Tourister', 2, TRUE),
-(203, 'DELSEY', 'Delsey Paris', 2, TRUE),
-(204, 'TUMI', 'TUMI', 2, TRUE),
-(205, 'LOJEL', 'LOJEL', 2, TRUE),
-(206, 'THULE', 'Thule Sweden', 2, TRUE),
-(207, 'VICTORINOX', 'Victorinox Swiss', 2, TRUE),
-(208, 'FOSSIL', 'Fossil', 2, TRUE),
-(209, 'SEIKO', 'Seiko Watches', 2, TRUE),
-(210, 'CASIO', 'Casio & G-Shock', 2, TRUE),
-(211, 'RAYBAN', 'Ray-Ban Eyewear', 2, TRUE),
-(212, 'SWATCH', 'Swatch Swiss', 2, FALSE),
+(201, 'SAMSONITE', 'Samsonite Travel', 2, FALSE, NULL, TRUE),
+(202, 'AMERICANTOUR', 'American Tourister', 2, FALSE, NULL, TRUE),
+(203, 'DELSEY', 'Delsey Paris', 2, FALSE, NULL, TRUE),
+(204, 'TUMI', 'TUMI', 2, TRUE, 3, TRUE),
+(205, 'LOJEL', 'LOJEL', 2, FALSE, NULL, TRUE),
+(206, 'THULE', 'Thule Sweden', 2, FALSE, NULL, TRUE),
+(207, 'VICTORINOX', 'Victorinox Swiss', 2, FALSE, NULL, TRUE),
+(208, 'FOSSIL', 'Fossil', 2, FALSE, NULL, TRUE),
+(209, 'SEIKO', 'Seiko Watches', 2, TRUE, 3, TRUE),
+(210, 'CASIO', 'Casio & G-Shock', 2, FALSE, NULL, TRUE),
+(211, 'RAYBAN', 'Ray-Ban Eyewear', 2, FALSE, NULL, TRUE),
+(212, 'SWATCH', 'Swatch Swiss', 2, FALSE, NULL, FALSE),
 
 -- Unit 3: UNIT-OUT (3 Brand: 301..303)
-(301, 'METRO_BASIC', 'Metro Everyday Basics', 3, TRUE),
-(302, 'URBAN_CLEAR', 'Urban Clearance Collection', 3, TRUE),
-(303, 'BAZAAR_LINE', 'Metro Seasonal Bazaar', 3, FALSE),
+(301, 'METRO_BASIC', 'Metro Everyday Basics', 3, FALSE, NULL, TRUE),
+(302, 'URBAN_CLEAR', 'Urban Clearance Collection', 3, TRUE, 6, TRUE),
+(303, 'BAZAAR_LINE', 'Metro Seasonal Bazaar', 3, FALSE, NULL, FALSE),
 
 -- Unit 4: UNIT-BTY (10 Brand: 401..410)
-(401, 'LANCOME', 'Lancome Paris', 4, TRUE),
-(402, 'ESTEELAUDER', 'Estee Lauder', 4, TRUE),
-(403, 'CLINIQUE', 'Clinique', 4, TRUE),
-(404, 'SHISEIDO', 'Shiseido Tokyo', 4, TRUE),
-(405, 'SKII', 'SK-II', 4, TRUE),
-(406, 'KIEHLS', 'Kiehl''s Since 1851', 4, TRUE),
-(407, 'YSL_BEAUTY', 'YSL Beauty', 4, TRUE),
-(408, 'DIOR_BEAUTY', 'Dior Beauty & Parfums', 4, TRUE),
-(409, 'LOCCITANE', 'L''Occitane en Provence', 4, TRUE),
-(410, 'BODYSHOP', 'The Body Shop', 4, FALSE),
+(401, 'LANCOME', 'Lancome Paris', 4, FALSE, NULL, TRUE),
+(402, 'ESTEELAUDER', 'Estee Lauder', 4, FALSE, NULL, TRUE),
+(403, 'CLINIQUE', 'Clinique', 4, FALSE, NULL, TRUE),
+(404, 'SHISEIDO', 'Shiseido Tokyo', 4, FALSE, NULL, TRUE),
+(405, 'SKII', 'SK-II', 4, TRUE, 2, TRUE),
+(406, 'KIEHLS', 'Kiehl''s Since 1851', 4, FALSE, NULL, TRUE),
+(407, 'YSL_BEAUTY', 'YSL Beauty', 4, FALSE, NULL, TRUE),
+(408, 'DIOR_BEAUTY', 'Dior Beauty & Parfums', 4, TRUE, 2, TRUE),
+(409, 'LOCCITANE', 'L''Occitane en Provence', 4, FALSE, NULL, TRUE),
+(410, 'BODYSHOP', 'The Body Shop', 4, FALSE, NULL, FALSE),
 
 -- Unit 5: UNIT-KDS (9 Brand: 501..509)
-(501, 'LEGO', 'LEGO', 5, TRUE),
-(502, 'MOTHERCARE', 'Mothercare', 5, TRUE),
-(503, 'CARTERS', 'Carter''s Baby', 5, TRUE),
-(504, 'OSHKOSH', 'OshKosh B''gosh', 5, TRUE),
-(505, 'HOTWHEELS', 'Hot Wheels', 5, TRUE),
-(506, 'BARBIE', 'Barbie Mattel', 5, TRUE),
-(507, 'FISHERPRICE', 'Fisher-Price', 5, TRUE),
-(508, 'PIGEON', 'Pigeon Baby', 5, TRUE),
-(509, 'SMIGGLE', 'Smiggle', 5, TRUE),
+(501, 'LEGO', 'LEGO', 5, FALSE, NULL, TRUE),
+(502, 'MOTHERCARE', 'Mothercare', 5, TRUE, 4, TRUE),
+(503, 'CARTERS', 'Carter''s Baby', 5, FALSE, NULL, TRUE),
+(504, 'OSHKOSH', 'OshKosh B''gosh', 5, FALSE, NULL, TRUE),
+(505, 'HOTWHEELS', 'Hot Wheels', 5, FALSE, NULL, TRUE),
+(506, 'BARBIE', 'Barbie Mattel', 5, FALSE, NULL, TRUE),
+(507, 'FISHERPRICE', 'Fisher-Price', 5, FALSE, NULL, TRUE),
+(508, 'PIGEON', 'Pigeon Baby', 5, TRUE, 4, TRUE),
+(509, 'SMIGGLE', 'Smiggle', 5, FALSE, NULL, TRUE),
 
 -- Unit 6: UNIT-HME (8 Brand: 601..608)
-(601, 'KINGKOIL', 'King Koil Bedding', 6, TRUE),
-(602, 'SERTA', 'Serta Mattress', 6, TRUE),
-(603, 'AKEMI', 'Akemi Home', 6, TRUE),
-(604, 'ZWILLING', 'Zwilling J.A. Henckels', 6, TRUE),
-(605, 'TEFAL', 'Tefal Cookware', 6, TRUE),
-(606, 'LOCKNLOCK', 'LocknLock', 6, TRUE),
-(607, 'CORELLE', 'Corelle Brands', 6, TRUE),
-(608, 'NESPRESSO', 'Nespresso', 6, TRUE)
+(601, 'KINGKOIL', 'King Koil Bedding', 6, TRUE, 5, TRUE),
+(602, 'SERTA', 'Serta Mattress', 6, FALSE, NULL, TRUE),
+(603, 'AKEMI', 'Akemi Home', 6, FALSE, NULL, TRUE),
+(604, 'ZWILLING', 'Zwilling J.A. Henckels', 6, FALSE, NULL, TRUE),
+(605, 'TEFAL', 'Tefal Cookware', 6, FALSE, NULL, TRUE),
+(606, 'LOCKNLOCK', 'LocknLock', 6, FALSE, NULL, TRUE),
+(607, 'CORELLE', 'Corelle Brands', 6, FALSE, NULL, TRUE),
+(608, 'NESPRESSO', 'Nespresso', 6, TRUE, 5, TRUE)
 ON CONFLICT (brand_id) DO UPDATE
-SET brand_code = EXCLUDED.brand_code,
-    brand_name = EXCLUDED.brand_name,
-    unit_id    = EXCLUDED.unit_id,
-    is_active  = EXCLUDED.is_active;
+SET brand_code     = EXCLUDED.brand_code,
+    brand_name     = EXCLUDED.brand_name,
+    unit_id        = EXCLUDED.unit_id,
+    is_consignment = EXCLUDED.is_consignment,
+    partner_id     = EXCLUDED.partner_id,
+    is_active      = EXCLUDED.is_active;
 
 -- ============================================================================
 -- 2a. Site Types & Site Grades
@@ -323,24 +339,35 @@ ON CONFLICT (txstatus_id) DO NOTHING;
 INSERT INTO role (role_id, role_code, role_name) VALUES
 (1, 'ADMIN', 'Administrator'),
 (2, 'SUPERVISOR', 'Supervisor'),
-(3, 'CASHIER', 'Kasir')
-ON CONFLICT (role_id) DO NOTHING;
+(3, 'CASHIER', 'Kasir'),
+(4, 'PARTNER', 'Partner')
+ON CONFLICT (role_id) DO UPDATE
+SET role_code = EXCLUDED.role_code,
+    role_name = EXCLUDED.role_name;
 
 -- ============================================================================
--- 5. Users (10 Pengguna), Multi-Unit (user_unit) & Multi-Site (user_site)
+-- 5. Users (13 Pengguna: termasuk Role PARTNER), Multi-Unit (user_unit) & Multi-Site (user_site)
 -- ============================================================================
-INSERT INTO "user" (user_id, username, full_name, email, role_id, password_hash, pin_hash, is_active) VALUES
-(1,  'admin',    'Administrator Pusat',         'admin@metroindonesia.com',    1, '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', NULL, TRUE),
-(2,  'spv01',    'Supervisor Area Jakarta',     'spv01@metroindonesia.com',    2, '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', TRUE),
-(3,  'kasir01',  'Kasir Pondok Indah',          'kasir01@metroindonesia.com',  3, NULL, '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', TRUE),
-(4,  'spv02',    'Supervisor Lifestyle & East', 'spv02@metroindonesia.com',    2, '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', TRUE),
-(5,  'spv03',    'Supervisor Jabar & Jateng',   'spv03@metroindonesia.com',    2, '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', TRUE),
-(6,  'spv04',    'Supervisor Sumatera',         'spv04@metroindonesia.com',    2, '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', TRUE),
-(7,  'kasir02',  'Kasir Plaza Senayan',         'kasir02@metroindonesia.com',  3, NULL, '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', TRUE),
-(8,  'kasir03',  'Kasir Tunjungan Surabaya',    'kasir03@metroindonesia.com',  3, NULL, '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', TRUE),
-(9,  'kasir04',  'Kasir Makassar',              'kasir04@metroindonesia.com',  3, NULL, '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', TRUE),
-(10, 'kasir_btm','Kasir Batam (Nonaktif)',      'kasir.btm@metroindonesia.com',3, NULL, '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', FALSE)
-ON CONFLICT (user_id) DO NOTHING;
+INSERT INTO "user" (user_id, username, full_name, email, role_id, partner_id, password_hash, pin_hash, is_active) VALUES
+(1,  'admin',          'Administrator Pusat',                 'admin@metroindonesia.com',     1, NULL, '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', NULL, TRUE),
+(2,  'spv01',          'Supervisor Area Jakarta',             'spv01@metroindonesia.com',     2, NULL, '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', TRUE),
+(3,  'kasir01',        'Kasir Pondok Indah',                  'kasir01@metroindonesia.com',   3, NULL, NULL, '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', TRUE),
+(4,  'spv02',          'Supervisor Lifestyle & East',         'spv02@metroindonesia.com',     2, NULL, '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', TRUE),
+(5,  'spv03',          'Supervisor Jabar & Jateng',           'spv03@metroindonesia.com',     2, NULL, '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', TRUE),
+(6,  'spv04',          'Supervisor Sumatera',                 'spv04@metroindonesia.com',     2, NULL, '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', TRUE),
+(7,  'kasir02',        'Kasir Plaza Senayan',                 'kasir02@metroindonesia.com',   3, NULL, NULL, '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', TRUE),
+(8,  'kasir03',        'Kasir Tunjungan Surabaya',            'kasir03@metroindonesia.com',   3, NULL, NULL, '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', TRUE),
+(9,  'kasir04',        'Kasir Makassar',                      'kasir04@metroindonesia.com',   3, NULL, NULL, '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', TRUE),
+(10, 'kasir_btm',      'Kasir Batam (Nonaktif)',              'kasir.btm@metroindonesia.com', 3, NULL, NULL, '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', FALSE),
+(11, 'partner_mode',   'PIC PT Mitra Mode Nusantara',         'pic@mitramode.co.id',          4, 1,    '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', NULL, TRUE),
+(12, 'partner_beauty', 'PIC PT Kosmetik Prestige Indonesia',  'pic@kosmetikprestige.co.id',   4, 2,    '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', NULL, TRUE),
+(13, 'partner_travel', 'PIC PT Koper & Gaya Hidup Prima',     'pic@koperprima.co.id',         4, 3,    '$2a$10$G1hX8QRIbeUCT71XjHzOGuPj6Pq5Pp/f4WaRO0p0KqcaJpZUuMH56', NULL, TRUE)
+ON CONFLICT (user_id) DO UPDATE
+SET role_id    = EXCLUDED.role_id,
+    partner_id = EXCLUDED.partner_id,
+    full_name  = EXCLUDED.full_name,
+    email      = EXCLUDED.email,
+    is_active  = EXCLUDED.is_active;
 
 INSERT INTO user_unit (user_id, unit_id) VALUES
 (1, 1), (1, 2), (1, 4), (1, 5), (1, 6),
@@ -352,7 +379,10 @@ INSERT INTO user_unit (user_id, unit_id) VALUES
 (7, 1), (7, 4),
 (8, 2), (8, 4), (8, 6),
 (9, 1), (9, 2), (9, 4),
-(10, 1), (10, 3)
+(10, 1), (10, 3),
+(11, 1),
+(12, 4),
+(13, 2)
 ON CONFLICT (user_id, unit_id) DO NOTHING;
 
 INSERT INTO user_site (user_id, site_id) VALUES
@@ -372,7 +402,11 @@ INSERT INTO user_site (user_id, site_id) VALUES
 (7, 5),
 (8, 4),
 (9, 13),
-(10, 15)
+(10, 15),
+-- User Role Partner
+(11, 1), (11, 2), (11, 3), (11, 5),
+(12, 1), (12, 2), (12, 4), (12, 5),
+(13, 1), (13, 2), (13, 5), (13, 14)
 ON CONFLICT (user_id, site_id) DO NOTHING;
 
 -- ============================================================================
@@ -380,47 +414,49 @@ ON CONFLICT (user_id, site_id) DO NOTHING;
 -- ============================================================================
 INSERT INTO sku (
     sku_id, sku_isdisabled, sku_code, sku_name, product_code, variance_code, skuopt_code,
-    brand_id, origro, orictg, gro_id, ctg_id, sea_id,
+    brand_id, is_consignment, partner_id, origro, orictg, gro_id, ctg_id, sea_id,
     sellprice, disctype, discvalue, is_taxable, sync_version
 ) VALUES
 -- Unit 1 (Fashion & Footwear)
-(1001, FALSE, 'GEOX-SP-001', 'GEOX Nebula Man Black 42', 'NEBULA', 'BLACK', '42', 101, 'FOOTWEAR', 'SEPATU', 10, 101, 1, 2499000.00, 'NONE', 0.00, TRUE, 1),
-(1002, FALSE, 'GEOX-SP-002', 'GEOX Spherica Woman White 38', 'SPHERICA', 'WHITE', '38', 101, 'FOOTWEAR', 'SEPATU', 10, 101, 1, 2299000.00, 'RATE', 10.00, TRUE, 2),
-(1003, FALSE, 'GEOX-SD-001', 'GEOX Strada Man Brown 41', 'STRADA', 'BROWN', '41', 101, 'FOOTWEAR', 'SANDAL', 10, 102, 1, 1399000.00, 'NONE', 0.00, TRUE, 3),
-(1004, FALSE, 'GEOX-SD-002', 'GEOX Brionia Woman Beige 37', 'BRIONIA', 'BEIGE', '37', 101, 'FOOTWEAR', 'SANDAL', 10, 102, 1, 1499000.00, 'VALUE', 100000.00, TRUE, 4),
-(1005, FALSE, 'GEOX-TS-001', 'GEOX Urban Backpack Black', 'URBAN-BP', 'BLACK', 'OS', 101, 'BAGS', 'TAS', 20, 201, 1, 1899000.00, 'NONE', 0.00, TRUE, 5),
-(1006, FALSE, 'GEOX-TS-002', 'GEOX Classic Tote Bag Navy', 'CLASSIC-TB', 'NAVY', 'OS', 101, 'BAGS', 'TAS', 20, 201, 1, 1699000.00, 'RATE', 15.00, TRUE, 6),
-(1007, FALSE, 'CLK-SP-001', 'Clarks Wallabee Maple Suede 42', 'WALLABEE', 'MAPLE', '42', 102, 'FOOTWEAR', 'SEPATU', 10, 101, 1, 2899000.00, 'NONE', 0.00, TRUE, 7),
-(1008, FALSE, 'CLK-SD-001', 'Clarks Nature Sandal Dark Tan 41', 'NATURE-SD', 'DARK-TAN', '41', 102, 'FOOTWEAR', 'SANDAL', 10, 102, 1, 1599000.00, 'RATE', 5.00, TRUE, 8),
-(1009, FALSE, 'ECCO-SP-001', 'ECCO Soft 7 Men Leather White 42', 'SOFT7', 'WHITE', '42', 103, 'FOOTWEAR', 'SEPATU', 10, 101, 1, 3199000.00, 'NONE', 0.00, TRUE, 11),
-(1010, FALSE, 'HP-SP-001', 'Hush Puppies Bounce Loafer Tan 41', 'BOUNCE', 'TAN', '41', 104, 'FOOTWEAR', 'SEPATU', 10, 101, 1, 1799000.00, 'RATE', 10.00, TRUE, 12),
-(1011, FALSE, 'PDR-TS-001', 'Pedro Structured Leather Briefcase Black', 'STRUCT-BC', 'BLACK', 'OS', 105, 'BAGS', 'TAS', 20, 201, 1, 1999000.00, 'NONE', 0.00, TRUE, 13),
-(1012, FALSE, 'LAC-AP-001', 'Lacoste Classic Pique Polo Navy L', 'L1212', 'NAVY', 'L', 110, 'APPAREL', 'PAKAIAN', 15, 151, 1, 1699000.00, 'NONE', 0.00, TRUE, 14),
-(1013, FALSE, 'LEV-AP-001', 'Levi''s 501 Original Fit Indigo 32', '501-ORIG', 'INDIGO', '32', 113, 'APPAREL', 'PAKAIAN', 15, 152, 1, 1499000.00, 'NONE', 0.00, TRUE, 15),
-(1014, FALSE, 'COH-TS-001', 'Coach Tabby Shoulder Bag 26 Chalk', 'TABBY-26', 'CHALK', 'OS', 117, 'BAGS', 'TAS', 20, 201, 1, 8999000.00, 'NONE', 0.00, TRUE, 16),
+(1001, FALSE, 'GEOX-SP-001', 'GEOX Nebula Man Black 42', 'NEBULA', 'BLACK', '42', 101, FALSE, NULL, 'FOOTWEAR', 'SEPATU', 10, 101, 1, 2499000.00, 'NONE', 0.00, TRUE, 1),
+(1002, FALSE, 'GEOX-SP-002', 'GEOX Spherica Woman White 38', 'SPHERICA', 'WHITE', '38', 101, FALSE, NULL, 'FOOTWEAR', 'SEPATU', 10, 101, 1, 2299000.00, 'RATE', 10.00, TRUE, 2),
+(1003, FALSE, 'GEOX-SD-001', 'GEOX Strada Man Brown 41', 'STRADA', 'BROWN', '41', 101, FALSE, NULL, 'FOOTWEAR', 'SANDAL', 10, 102, 1, 1399000.00, 'NONE', 0.00, TRUE, 3),
+(1004, FALSE, 'GEOX-SD-002', 'GEOX Brionia Woman Beige 37', 'BRIONIA', 'BEIGE', '37', 101, FALSE, NULL, 'FOOTWEAR', 'SANDAL', 10, 102, 1, 1499000.00, 'VALUE', 100000.00, TRUE, 4),
+(1005, FALSE, 'GEOX-TS-001', 'GEOX Urban Backpack Black', 'URBAN-BP', 'BLACK', 'OS', 101, FALSE, NULL, 'BAGS', 'TAS', 20, 201, 1, 1899000.00, 'NONE', 0.00, TRUE, 5),
+(1006, FALSE, 'GEOX-TS-002', 'GEOX Classic Tote Bag Navy', 'CLASSIC-TB', 'NAVY', 'OS', 101, FALSE, NULL, 'BAGS', 'TAS', 20, 201, 1, 1699000.00, 'RATE', 15.00, TRUE, 6),
+(1007, FALSE, 'CLK-SP-001', 'Clarks Wallabee Maple Suede 42', 'WALLABEE', 'MAPLE', '42', 102, TRUE, 1, 'FOOTWEAR', 'SEPATU', 10, 101, 1, 2899000.00, 'NONE', 0.00, TRUE, 7),
+(1008, FALSE, 'CLK-SD-001', 'Clarks Nature Sandal Dark Tan 41', 'NATURE-SD', 'DARK-TAN', '41', 102, TRUE, 1, 'FOOTWEAR', 'SANDAL', 10, 102, 1, 1599000.00, 'RATE', 5.00, TRUE, 8),
+(1009, FALSE, 'ECCO-SP-001', 'ECCO Soft 7 Men Leather White 42', 'SOFT7', 'WHITE', '42', 103, FALSE, NULL, 'FOOTWEAR', 'SEPATU', 10, 101, 1, 3199000.00, 'NONE', 0.00, TRUE, 11),
+(1010, FALSE, 'HP-SP-001', 'Hush Puppies Bounce Loafer Tan 41', 'BOUNCE', 'TAN', '41', 104, FALSE, NULL, 'FOOTWEAR', 'SEPATU', 10, 101, 1, 1799000.00, 'RATE', 10.00, TRUE, 12),
+(1011, FALSE, 'PDR-TS-001', 'Pedro Structured Leather Briefcase Black', 'STRUCT-BC', 'BLACK', 'OS', 105, FALSE, NULL, 'BAGS', 'TAS', 20, 201, 1, 1999000.00, 'NONE', 0.00, TRUE, 13),
+(1012, FALSE, 'LAC-AP-001', 'Lacoste Classic Pique Polo Navy L', 'L1212', 'NAVY', 'L', 110, FALSE, NULL, 'APPAREL', 'PAKAIAN', 15, 151, 1, 1699000.00, 'NONE', 0.00, TRUE, 14),
+(1013, FALSE, 'LEV-AP-001', 'Levi''s 501 Original Fit Indigo 32', '501-ORIG', 'INDIGO', '32', 113, FALSE, NULL, 'APPAREL', 'PAKAIAN', 15, 152, 1, 1499000.00, 'NONE', 0.00, TRUE, 15),
+(1014, FALSE, 'COH-TS-001', 'Coach Tabby Shoulder Bag 26 Chalk', 'TABBY-26', 'CHALK', 'OS', 117, TRUE, 1, 'BAGS', 'TAS', 20, 201, 1, 8999000.00, 'NONE', 0.00, TRUE, 16),
 
 -- Unit 2 (Lifestyle & Travel)
-(2001, FALSE, 'SAM-LG-001', 'Samsonite Cosmolite Spinner 55cm Black', 'COSMOLITE', 'BLACK', '55CM', 201, 'LUGGAGE', 'KOPER', 30, 301, 1, 7499000.00, 'NONE', 0.00, TRUE, 9),
-(2002, FALSE, 'SAM-BP-001', 'Samsonite Biz2Go Daypack Grey', 'BIZ2GO', 'GREY', 'OS', 201, 'BAGS', 'TAS', 20, 201, 1, 2599000.00, 'VALUE', 150000.00, TRUE, 10),
-(2003, FALSE, 'AMT-LG-001', 'American Tourister Curio Spinner 68cm Yellow', 'CURIO', 'YELLOW', '68CM', 202, 'LUGGAGE', 'KOPER', 30, 301, 1, 2999000.00, 'RATE', 15.00, TRUE, 17),
-(2004, FALSE, 'TUM-BP-001', 'TUMI Alpha Bravo Navigation Backpack', 'ALPHA-NAV', 'OBSIDIAN', 'OS', 204, 'BAGS', 'TAS', 20, 201, 1, 11499000.00, 'NONE', 0.00, TRUE, 18),
-(2005, FALSE, 'SKO-WT-001', 'Seiko Prospex Speedtimer Chronograph', 'PROSPEX', 'PANDA', 'OS', 209, 'WATCHES', 'JAM_TANGAN', 35, 351, 1, 9850000.00, 'NONE', 0.00, TRUE, 19),
+(2001, FALSE, 'SAM-LG-001', 'Samsonite Cosmolite Spinner 55cm Black', 'COSMOLITE', 'BLACK', '55CM', 201, FALSE, NULL, 'LUGGAGE', 'KOPER', 30, 301, 1, 7499000.00, 'NONE', 0.00, TRUE, 9),
+(2002, FALSE, 'SAM-BP-001', 'Samsonite Biz2Go Daypack Grey', 'BIZ2GO', 'GREY', 'OS', 201, FALSE, NULL, 'BAGS', 'TAS', 20, 201, 1, 2599000.00, 'VALUE', 150000.00, TRUE, 10),
+(2003, FALSE, 'AMT-LG-001', 'American Tourister Curio Spinner 68cm Yellow', 'CURIO', 'YELLOW', '68CM', 202, FALSE, NULL, 'LUGGAGE', 'KOPER', 30, 301, 1, 2999000.00, 'RATE', 15.00, TRUE, 17),
+(2004, FALSE, 'TUM-BP-001', 'TUMI Alpha Bravo Navigation Backpack', 'ALPHA-NAV', 'OBSIDIAN', 'OS', 204, TRUE, 3, 'BAGS', 'TAS', 20, 201, 1, 11499000.00, 'NONE', 0.00, TRUE, 18),
+(2005, FALSE, 'SKO-WT-001', 'Seiko Prospex Speedtimer Chronograph', 'PROSPEX', 'PANDA', 'OS', 209, TRUE, 3, 'WATCHES', 'JAM_TANGAN', 35, 351, 1, 9850000.00, 'NONE', 0.00, TRUE, 19),
 
 -- Unit 4 (Beauty & Fragrance)
-(4001, FALSE, 'LNC-SK-001', 'Lancome Advanced Genifique Serum 50ml', 'GENIFIQUE', 'CLEAR', '50ML', 401, 'BEAUTY', 'SKINCARE', 40, 401, 1, 2150000.00, 'NONE', 0.00, TRUE, 20),
-(4002, FALSE, 'EST-SK-001', 'Estee Lauder Advanced Night Repair 50ml', 'ANR-50', 'AMBER', '50ML', 402, 'BEAUTY', 'SKINCARE', 40, 401, 1, 2250000.00, 'NONE', 0.00, TRUE, 21),
-(4003, FALSE, 'SKI-SK-001', 'SK-II Facial Treatment Essence 230ml', 'FTE-230', 'CLEAR', '230ML', 405, 'BEAUTY', 'SKINCARE', 40, 401, 1, 3450000.00, 'NONE', 0.00, TRUE, 22),
-(4004, FALSE, 'DIO-FR-001', 'Dior Sauvage Eau de Parfum 100ml', 'SAUVAGE', 'EDP', '100ML', 408, 'BEAUTY', 'PARFUM', 40, 402, 1, 2850000.00, 'NONE', 0.00, TRUE, 23),
+(4001, FALSE, 'LNC-SK-001', 'Lancome Advanced Genifique Serum 50ml', 'GENIFIQUE', 'CLEAR', '50ML', 401, FALSE, NULL, 'BEAUTY', 'SKINCARE', 40, 401, 1, 2150000.00, 'NONE', 0.00, TRUE, 20),
+(4002, FALSE, 'EST-SK-001', 'Estee Lauder Advanced Night Repair 50ml', 'ANR-50', 'AMBER', '50ML', 402, FALSE, NULL, 'BEAUTY', 'SKINCARE', 40, 401, 1, 2250000.00, 'NONE', 0.00, TRUE, 21),
+(4003, FALSE, 'SKI-SK-001', 'SK-II Facial Treatment Essence 230ml', 'FTE-230', 'CLEAR', '230ML', 405, TRUE, 2, 'BEAUTY', 'SKINCARE', 40, 401, 1, 3450000.00, 'NONE', 0.00, TRUE, 22),
+(4004, FALSE, 'DIO-FR-001', 'Dior Sauvage Eau de Parfum 100ml', 'SAUVAGE', 'EDP', '100ML', 408, TRUE, 2, 'BEAUTY', 'PARFUM', 40, 402, 1, 2850000.00, 'NONE', 0.00, TRUE, 23),
 
 -- Unit 5 (Kids & Toys)
-(5001, FALSE, 'LGO-TY-001', 'LEGO Technic Porsche 911 RSR', 'TECH-911', 'WHITE', 'SET', 501, 'TOYS', 'MAINAN', 50, 501, 1, 2799000.00, 'NONE', 0.00, TRUE, 24),
-(5002, FALSE, 'MTC-KD-001', 'Mothercare Newborn Starter Set 8pcs', 'NB-START', 'CREAM', '0-3M', 502, 'KIDS', 'BAYI', 50, 502, 1, 899000.00, 'RATE', 10.00, TRUE, 25),
+(5001, FALSE, 'LGO-TY-001', 'LEGO Technic Porsche 911 RSR', 'TECH-911', 'WHITE', 'SET', 501, FALSE, NULL, 'TOYS', 'MAINAN', 50, 501, 1, 2799000.00, 'NONE', 0.00, TRUE, 24),
+(5002, FALSE, 'MTC-KD-001', 'Mothercare Newborn Starter Set 8pcs', 'NB-START', 'CREAM', '0-3M', 502, TRUE, 4, 'KIDS', 'BAYI', 50, 502, 1, 899000.00, 'RATE', 10.00, TRUE, 25),
 
 -- Unit 6 (Home & Living)
-(6001, FALSE, 'KKL-HM-001', 'King Koil NanoFiber Pillow King Size', 'NANO-PLW', 'WHITE', 'KING', 601, 'HOME', 'BEDDING', 60, 601, 1, 950000.00, 'NONE', 0.00, TRUE, 26),
-(6002, FALSE, 'ZWL-HM-001', 'Zwilling Four Star Knife Block Set 7pcs', 'FOURSTAR-7', 'SILVER', 'SET', 604, 'HOME', 'DAPUR', 60, 602, 1, 5499000.00, 'VALUE', 500000.00, TRUE, 27),
-(6003, FALSE, 'NSP-HM-001', 'Nespresso Essenza Mini Coffee Machine Black', 'ESSENZA', 'BLACK', 'UNIT', 608, 'HOME', 'DAPUR', 60, 602, 1, 2799000.00, 'NONE', 0.00, TRUE, 28)
-ON CONFLICT (sku_id) DO NOTHING;
+(6001, FALSE, 'KKL-HM-001', 'King Koil NanoFiber Pillow King Size', 'NANO-PLW', 'WHITE', 'KING', 601, TRUE, 5, 'HOME', 'BEDDING', 60, 601, 1, 950000.00, 'NONE', 0.00, TRUE, 26),
+(6002, FALSE, 'ZWL-HM-001', 'Zwilling Four Star Knife Block Set 7pcs', 'FOURSTAR-7', 'SILVER', 'SET', 604, FALSE, NULL, 'HOME', 'DAPUR', 60, 602, 1, 5499000.00, 'VALUE', 500000.00, TRUE, 27),
+(6003, FALSE, 'NSP-HM-001', 'Nespresso Essenza Mini Coffee Machine Black', 'ESSENZA', 'BLACK', 'UNIT', 608, TRUE, 5, 'HOME', 'DAPUR', 60, 602, 1, 2799000.00, 'NONE', 0.00, TRUE, 28)
+ON CONFLICT (sku_id) DO UPDATE
+SET is_consignment = EXCLUDED.is_consignment,
+    partner_id     = EXCLUDED.partner_id;
 
 INSERT INTO sku_barcode (barcode_id, sku_id, brand_id, barcode, is_primary, sync_version, is_active) VALUES
 (1,  1001, 101, '8050036100011', TRUE,  1,  TRUE),
@@ -463,7 +499,7 @@ ON CONFLICT (barcode_id) DO NOTHING;
 -- ============================================================================
 INSERT INTO sku (
     sku_id, sku_isdisabled, sku_code, sku_name, product_code, variance_code, skuopt_code,
-    brand_id, origro, orictg, gro_id, ctg_id, sea_id,
+    brand_id, is_consignment, partner_id, origro, orictg, gro_id, ctg_id, sea_id,
     sellprice, disctype, discvalue, is_taxable, sync_version
 )
 SELECT
@@ -484,6 +520,8 @@ SELECT
     (ARRAY['BLACK', 'WHITE', 'NAVY', 'BEIGE', 'BROWN', 'GREY', 'SILVER'])[(gs % 7) + 1] AS variance_code,
     (ARRAY['S', 'M', 'L', 'XL', 'OS', '40', '41', '42'])[(gs % 8) + 1] AS skuopt_code,
     b.brand_id,
+    b.is_consignment,
+    b.partner_id,
     CASE b.unit_id
         WHEN 1 THEN 'FASHION'
         WHEN 2 THEN 'LIFESTYLE'
@@ -518,7 +556,9 @@ SELECT
     100 + ((b.brand_id * 100) + gs) AS sync_version
 FROM brand b
 CROSS JOIN LATERAL generate_series(1, 30 + (b.brand_id % 11)) AS gs
-ON CONFLICT (sku_id) DO NOTHING;
+ON CONFLICT (sku_id) DO UPDATE
+SET is_consignment = EXCLUDED.is_consignment,
+    partner_id     = EXCLUDED.partner_id;
 
 INSERT INTO sku_barcode (barcode_id, sku_id, brand_id, barcode, is_primary, sync_version, is_active)
 SELECT
@@ -559,24 +599,25 @@ INSERT INTO customer (customer_id, customer_code, customer_name, phone, email, i
 (6, 'CUST-005', 'Dr. Andi Pratama',   '081144556677', 'andi.pratama@example.com',  TRUE)
 ON CONFLICT (customer_id) DO NOTHING;
 
-INSERT INTO salesperson (salesperson_id, salesperson_code, salesperson_name, site_id, is_active) VALUES
-(1,  'SPG-01', 'Andi Wijaya',        1,  TRUE),
-(2,  'SPG-02', 'Dewi Lestari',       2,  TRUE),
-(3,  'SPG-03', 'Rina Kartika',       3,  TRUE),
-(4,  'SPG-04', 'Fajar Nugroho',      4,  TRUE),
-(5,  'SPG-05', 'Nadia Kusuma',       1,  TRUE),
-(6,  'SPG-06', 'Reza Mahendra',      5,  TRUE),
-(7,  'SPG-07', 'Maya Sari',          6,  TRUE),
-(8,  'SPG-08', 'Dian Permata',       7,  TRUE),
-(9,  'SPG-09', 'Rizky Ramadhan',     8,  TRUE),
-(10, 'SPG-10', 'Putri Maharani',     9,  TRUE),
-(11, 'SPG-11', 'Agus Setiawan',      10, TRUE),
-(12, 'SPG-12', 'Larasati Utami',     11, TRUE),
-(13, 'SPG-13', 'Bayu Saputra',       12, TRUE),
-(14, 'SPG-14', 'Nurul Hidayah',      13, TRUE),
-(15, 'SPG-15', 'Daniel Sitompul',    14, TRUE),
-(16, 'SPG-16', 'Hendra Saputra',     15, FALSE)
-ON CONFLICT (salesperson_id) DO NOTHING;
+INSERT INTO salesperson (salesperson_id, salesperson_code, salesperson_name, site_id, partner_id, is_active) VALUES
+(1,  'SPG-01', 'Andi Wijaya',        1,  NULL, TRUE),
+(2,  'SPG-02', 'Dewi Lestari',       2,  1,    TRUE),
+(3,  'SPG-03', 'Rina Kartika',       3,  NULL, TRUE),
+(4,  'SPG-04', 'Fajar Nugroho',      4,  2,    TRUE),
+(5,  'SPG-05', 'Nadia Kusuma',       1,  NULL, TRUE),
+(6,  'SPG-06', 'Reza Mahendra',      5,  1,    TRUE),
+(7,  'SPG-07', 'Maya Sari',          6,  4,    TRUE),
+(8,  'SPG-08', 'Dian Permata',       7,  NULL, TRUE),
+(9,  'SPG-09', 'Rizky Ramadhan',     8,  NULL, TRUE),
+(10, 'SPG-10', 'Putri Maharani',     9,  NULL, TRUE),
+(11, 'SPG-11', 'Agus Setiawan',      10, 5,    TRUE),
+(12, 'SPG-12', 'Larasati Utami',     11, 2,    TRUE),
+(13, 'SPG-13', 'Bayu Saputra',       12, NULL, TRUE),
+(14, 'SPG-14', 'Nurul Hidayah',      13, 3,    TRUE),
+(15, 'SPG-15', 'Daniel Sitompul',    14, 3,    TRUE),
+(16, 'SPG-16', 'Hendra Saputra',     15, NULL, FALSE)
+ON CONFLICT (salesperson_id) DO UPDATE
+SET partner_id = EXCLUDED.partner_id;
 
 INSERT INTO siteevent (siteevent_id, site_id, event_code, event_name, start_at, end_at, is_active) VALUES
 (1, 1,  'EVT-JKT01-YE26', 'Year-End Sale Pondok Indah',     '2026-12-01 00:00:00', '2026-12-31 23:59:59', TRUE),
@@ -586,37 +627,44 @@ INSERT INTO siteevent (siteevent_id, site_id, event_code, event_name, start_at, 
 ON CONFLICT (siteevent_id) DO NOTHING;
 
 -- ============================================================================
--- 9. Promos (10 Promo Lintas Unit & Brand) + Rules (promo_item, promo_site, promo_tier)
+-- 9. Promos (12 Promo Lintas Unit, Brand & Partner) + Rules (promo_item, promo_site, promo_tier)
 -- ============================================================================
 INSERT INTO promo (
-    promo_id, promo_code, promo_name, promo_type, unit_id, brand_id,
+    promo_id, promo_code, promo_name, promo_type, unit_id, brand_id, partner_id,
     start_at, end_at, priority, is_combinable, min_tx_amount,
     discount_type, discount_value, max_discount_amount, valid_days, sync_version, is_active
 ) VALUES
-(1,  'DISC10-FOOTWEAR',   'Diskon 10% Sepatu GEOX Pilihan',         'ITEM_DISC',   1, 101,  '2026-01-01 00:00:00', '2026-12-31 23:59:59', 10, TRUE,  0.00,       'RATE',      10.00,     500000.00, NULL,            1,  TRUE),
-(2,  'YE-CASHBACK-100K',  'Potongan Belanja Fashion Rp 100.000',    'TX_DISC',     1, NULL, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 20, FALSE, 2000000.00, 'VALUE',     100000.00, NULL,      NULL,            2,  TRUE),
-(3,  'BUY2-SANDAL',       'Beli 2 Sandal GEOX Gratis 1',            'BUY_X_GET_Y', 1, 101,  '2026-12-01 00:00:00', '2026-12-31 23:59:59', 30, FALSE, 0.00,       'FREE_ITEM', 1.00,      NULL,      '1,2,3,4,5,6,7', 3,  TRUE),
-(4,  'BUNDLE-TAS-SEPATU', 'Paket Bundling Sepatu + Tas GEOX',       'BUNDLE',      1, 101,  '2026-12-01 00:00:00', '2026-12-31 23:59:59', 40, FALSE, 0.00,       'VALUE',     300000.00, NULL,      NULL,            4,  FALSE),
-(5,  'ALL-FSH-5PCT',      'Diskon 5% Semua Barang Unit Fashion',    'ITEM_DISC',   1, NULL, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 50, TRUE,  0.00,       'RATE',      5.00,      250000.00, NULL,            5,  TRUE),
-(6,  'SAM-TRAVEL-150K',   'Potongan Rp 150.000 Produk Samsonite',   'ITEM_DISC',   2, 201,  '2026-12-01 00:00:00', '2026-12-31 23:59:59', 15, FALSE, 1500000.00, 'VALUE',     150000.00, NULL,      NULL,            6,  TRUE),
-(7,  'BTY-GLOW-10PCT',    'Diskon 10% Semua Produk Beauty',         'ITEM_DISC',   4, NULL, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 25, TRUE,  1000000.00, 'RATE',      10.00,     400000.00, '5,6,7',         7,  TRUE),
-(8,  'LEGO-HOLIDAY-200K', 'Potongan Rp 200.000 Koleksi LEGO',       'ITEM_DISC',   5, 501,  '2026-12-01 00:00:00', '2026-12-31 23:59:59', 18, FALSE, 1500000.00, 'VALUE',     200000.00, NULL,      NULL,            8,  TRUE),
-(9,  'HOME-YEAREND-250K', 'Cashback Rp 250.000 Home & Living',      'TX_DISC',     6, NULL, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 22, FALSE, 3000000.00, 'VALUE',     250000.00, NULL,      NULL,            9,  TRUE),
-(10, 'LANCOME-VIP-15PCT', 'Diskon Spesial 15% Lancome Paris',       'ITEM_DISC',   4, 401,  '2026-12-01 00:00:00', '2026-12-31 23:59:59', 12, FALSE, 0.00,       'RATE',      15.00,     500000.00, NULL,            10, TRUE)
-ON CONFLICT (promo_id) DO NOTHING;
+(1,  'DISC10-FOOTWEAR',   'Diskon 10% Sepatu GEOX Pilihan',                  'ITEM_DISC',   1, 101,  NULL, '2026-01-01 00:00:00', '2026-12-31 23:59:59', 10, TRUE,  0.00,       'RATE',      10.00,     500000.00, NULL,            1,  TRUE),
+(2,  'YE-CASHBACK-100K',  'Potongan Belanja Fashion Rp 100.000',             'TX_DISC',     1, NULL, NULL, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 20, FALSE, 2000000.00, 'VALUE',     100000.00, NULL,      NULL,            2,  TRUE),
+(3,  'BUY2-SANDAL',       'Beli 2 Sandal GEOX Gratis 1',                     'BUY_X_GET_Y', 1, 101,  NULL, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 30, FALSE, 0.00,       'FREE_ITEM', 1.00,      NULL,      '1,2,3,4,5,6,7', 3,  TRUE),
+(4,  'BUNDLE-TAS-SEPATU', 'Paket Bundling Sepatu + Tas GEOX',                'BUNDLE',      1, 101,  NULL, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 40, FALSE, 0.00,       'VALUE',     300000.00, NULL,      NULL,            4,  FALSE),
+(5,  'ALL-FSH-5PCT',      'Diskon 5% Semua Barang Unit Fashion',             'ITEM_DISC',   1, NULL, NULL, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 50, TRUE,  0.00,       'RATE',      5.00,      250000.00, NULL,            5,  TRUE),
+(6,  'SAM-TRAVEL-150K',   'Potongan Rp 150.000 Produk Samsonite',            'ITEM_DISC',   2, 201,  NULL, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 15, FALSE, 1500000.00, 'VALUE',     150000.00, NULL,      NULL,            6,  TRUE),
+(7,  'BTY-GLOW-10PCT',    'Diskon 10% Semua Produk Beauty',                  'ITEM_DISC',   4, NULL, NULL, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 25, TRUE,  1000000.00, 'RATE',      10.00,     400000.00, '5,6,7',         7,  TRUE),
+(8,  'LEGO-HOLIDAY-200K', 'Potongan Rp 200.000 Koleksi LEGO',                'ITEM_DISC',   5, 501,  NULL, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 18, FALSE, 1500000.00, 'VALUE',     200000.00, NULL,      NULL,            8,  TRUE),
+(9,  'HOME-YEAREND-250K', 'Cashback Rp 250.000 Home & Living',               'TX_DISC',     6, NULL, NULL, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 22, FALSE, 3000000.00, 'VALUE',     250000.00, NULL,      NULL,            9,  TRUE),
+(10, 'LANCOME-VIP-15PCT', 'Diskon Spesial 15% Lancome Paris',                'ITEM_DISC',   4, 401,  NULL, '2026-12-01 00:00:00', '2026-12-31 23:59:59', 12, FALSE, 0.00,       'RATE',      15.00,     500000.00, NULL,            10, TRUE),
+(11, 'MITRAMODE-10PCT',   'Diskon 10% Koleksi Konsinyasi Mitra Mode',        'ITEM_DISC',   1, NULL, 1,    '2026-01-01 00:00:00', '2026-12-31 23:59:59', 14, TRUE,  0.00,       'RATE',      10.00,     350000.00, NULL,            11, TRUE),
+(12, 'PRESTIGE-BTY-150K', 'Potongan Rp 150.000 Kosmetik Prestige Konsinyasi','ITEM_DISC',   4, NULL, 2,    '2026-12-01 00:00:00', '2026-12-31 23:59:59', 16, FALSE, 1500000.00, 'VALUE',     150000.00, NULL,      NULL,            12, TRUE)
+ON CONFLICT (promo_id) DO UPDATE
+SET partner_id = EXCLUDED.partner_id;
 
 INSERT INTO promo_item (promo_item_id, promo_id, target_type, target_code, min_qty, item_role) VALUES
-(1,  1,  'CATEGORY', 'SEPATU',    1.000, 'TRIGGER'),
-(2,  3,  'CATEGORY', 'SANDAL',    2.000, 'TRIGGER'),
+(1,  1,  'CATEGORY', 'SEPATU',      1.000, 'TRIGGER'),
+(2,  3,  'CATEGORY', 'SANDAL',      2.000, 'TRIGGER'),
 (3,  3,  'SKU',      'GEOX-SD-001', 1.000, 'REWARD'),
 (4,  4,  'SKU',      'GEOX-SP-001', 1.000, 'TRIGGER'),
 (5,  4,  'SKU',      'GEOX-TS-001', 1.000, 'TRIGGER'),
-(6,  5,  'UNIT',     'UNIT-FSH',  1.000, 'TRIGGER'),
-(7,  6,  'BRAND',    'SAMSONITE', 1.000, 'TRIGGER'),
-(8,  7,  'UNIT',     'UNIT-BTY',  1.000, 'TRIGGER'),
-(9,  8,  'BRAND',    'LEGO',      1.000, 'TRIGGER'),
-(10, 9,  'UNIT',     'UNIT-HME',  1.000, 'TRIGGER'),
-(11, 10, 'BRAND',    'LANCOME',   1.000, 'TRIGGER')
+(6,  5,  'UNIT',     'UNIT-FSH',    1.000, 'TRIGGER'),
+(7,  6,  'BRAND',    'SAMSONITE',   1.000, 'TRIGGER'),
+(8,  7,  'UNIT',     'UNIT-BTY',    1.000, 'TRIGGER'),
+(9,  8,  'BRAND',    'LEGO',        1.000, 'TRIGGER'),
+(10, 9,  'UNIT',     'UNIT-HME',    1.000, 'TRIGGER'),
+(11, 10, 'BRAND',    'LANCOME',     1.000, 'TRIGGER'),
+(12, 11, 'SKU',      'CLK-SP-001',  1.000, 'TRIGGER'),
+(13, 11, 'SKU',      'COH-TS-001',  1.000, 'TRIGGER'),
+(14, 12, 'SKU',      'SKI-SK-001',  1.000, 'TRIGGER'),
+(15, 12, 'SKU',      'DIO-FR-001',  1.000, 'TRIGGER')
 ON CONFLICT (promo_item_id) DO NOTHING;
 
 INSERT INTO promo_site (promo_id, site_id) VALUES
@@ -658,25 +706,27 @@ INSERT INTO sales_tx (
 (10005, 'JKT01-T01-20261218-0003', 1,  1, NULL, 1,  2, 3, 1,  2, 3, 10001, CURRENT_DATE + TIME '12:10:00',                   -2299000.00, 0.00,      0.00,-2299000.00, 'Tukar ukuran 42 ke 43', 2, '1.0.0'),
 (10006, 'JKT03-T08-20261218-0001', 5,  1, 3,    8,  4, 7, 6,  5, 1, NULL,  CURRENT_DATE + TIME '13:15:00',                   11149000.00, 322500.00, 0.00,10826500.00, NULL, NULL, '1.0.0'),
 (10007, 'SBY01-T06-20261218-0001', 4,  1, NULL, 6,  5, 8, 4,  4, 1, NULL,  CURRENT_DATE + TIME '14:05:00',                    6249000.00, 250000.00, 0.00, 5999000.00, NULL, NULL, '1.0.0'),
-(10008, 'MKS01-T18-20261218-0001', 13, 1, 4,    18, 6, 9, 14, 6, 1, NULL,  CURRENT_DATE + TIME '14:40:00',                    7499000.00, 150000.00, 0.00, 7349000.00, NULL, NULL, '1.0.0')
+(10008, 'MKS01-T18-20261218-0001', 13, 1, 4,    18, 6, 9, 14, 6, 1, NULL,  CURRENT_DATE + TIME '14:40:00',                    7499000.00, 150000.00, 0.00, 7349000.00, NULL, NULL, '1.0.0'),
+(10009, 'JKT01-T01-20261218-0004', 1,  1, 1,    1,  2, 3, 2,  2, 1, NULL,  CURRENT_DATE + TIME '15:10:00',                    2899000.00, 289900.00, 0.00, 2609100.00, NULL, NULL, '1.0.0')
 ON CONFLICT (tx_id) DO NOTHING;
 
 INSERT INTO sales_tx_item (
-    tx_item_id, tx_id, sku_id, sku_code, sku_name, qty,
+    tx_item_id, tx_id, sku_id, sku_code, sku_name, partner_id, qty,
     orisellprice, oridisctype, oridiscvalue, sellprice, disctype, discvalue,
     promo_id, promo_discount, is_taxable, tax_amount, subtotal
 ) VALUES
-(100011, 10001, 1001, 'GEOX-SP-001', 'GEOX Nebula Man Black 42',                1.000, 2499000.00, 'NONE', 0.00,  2299000.00, 'NONE', 0.00,  NULL, 0.00,      TRUE, 0.00,  2299000.00),
-(100021, 10002, 1002, 'GEOX-SP-002', 'GEOX Spherica Woman White 38',            1.000, 2299000.00, 'RATE', 10.00, 2299000.00, 'RATE', 10.00, 1,    229900.00, TRUE, 0.00,  2069100.00),
-(100031, 10003, 1003, 'GEOX-SD-001', 'GEOX Strada Man Brown 41',                1.000, 1399000.00, 'NONE', 0.00,  1399000.00, 'NONE', 0.00,  NULL, 0.00,      TRUE, 0.00,  1399000.00),
-(100032, 10003, 1005, 'GEOX-TS-001', 'GEOX Urban Backpack Black',               1.000, 1899000.00, 'NONE', 0.00,  1899000.00, 'NONE', 0.00,  NULL, 0.00,      TRUE, 0.00,  1899000.00),
-(100041, 10004, 1003, 'GEOX-SD-001', 'GEOX Strada Man Brown 41',                1.000, 1399000.00, 'NONE', 0.00,  1399000.00, 'NONE', 0.00,  NULL, 0.00,      TRUE, 0.00,  1399000.00),
-(100051, 10005, 1001, 'GEOX-SP-001', 'GEOX Nebula Man Black 42',               -1.000, 2499000.00, 'NONE', 0.00,  2299000.00, 'NONE', 0.00,  NULL, 0.00,      TRUE, 0.00, -2299000.00),
-(100061, 10006, 1014, 'COH-TS-001',  'Coach Tabby Shoulder Bag 26 Chalk',       1.000, 8999000.00, 'NONE', 0.00,  8999000.00, 'NONE', 0.00,  NULL, 0.00,      TRUE, 0.00,  8999000.00),
-(100062, 10006, 4001, 'LNC-SK-001',  'Lancome Advanced Genifique Serum 50ml',   1.000, 2150000.00, 'NONE', 0.00,  2150000.00, 'NONE', 0.00,  10,   322500.00, TRUE, 0.00,  1827500.00),
-(100071, 10007, 4003, 'SKI-SK-001',  'SK-II Facial Treatment Essence 230ml',    1.000, 3450000.00, 'NONE', 0.00,  3450000.00, 'NONE', 0.00,  NULL, 0.00,      TRUE, 0.00,  3450000.00),
-(100072, 10007, 6003, 'NSP-HM-001',  'Nespresso Essenza Mini Coffee Machine',   1.000, 2799000.00, 'NONE', 0.00,  2799000.00, 'NONE', 0.00,  9,    250000.00, TRUE, 0.00,  2549000.00),
-(100081, 10008, 2001, 'SAM-LG-001',  'Samsonite Cosmolite Spinner 55cm Black',  1.000, 7499000.00, 'NONE', 0.00,  7499000.00, 'NONE', 0.00,  6,    150000.00, TRUE, 0.00,  7349000.00)
+(100011, 10001, 1001, 'GEOX-SP-001', 'GEOX Nebula Man Black 42',                NULL,  1.000, 2499000.00, 'NONE', 0.00,  2299000.00, 'NONE', 0.00,  NULL, 0.00,      TRUE, 0.00,  2299000.00),
+(100021, 10002, 1002, 'GEOX-SP-002', 'GEOX Spherica Woman White 38',            NULL,  1.000, 2299000.00, 'RATE', 10.00, 2299000.00, 'RATE', 10.00, 1,    229900.00, TRUE, 0.00,  2069100.00),
+(100031, 10003, 1003, 'GEOX-SD-001', 'GEOX Strada Man Brown 41',                NULL,  1.000, 1399000.00, 'NONE', 0.00,  1399000.00, 'NONE', 0.00,  NULL, 0.00,      TRUE, 0.00,  1399000.00),
+(100032, 10003, 1005, 'GEOX-TS-001', 'GEOX Urban Backpack Black',               NULL,  1.000, 1899000.00, 'NONE', 0.00,  1899000.00, 'NONE', 0.00,  NULL, 0.00,      TRUE, 0.00,  1899000.00),
+(100041, 10004, 1003, 'GEOX-SD-001', 'GEOX Strada Man Brown 41',                NULL,  1.000, 1399000.00, 'NONE', 0.00,  1399000.00, 'NONE', 0.00,  NULL, 0.00,      TRUE, 0.00,  1399000.00),
+(100051, 10005, 1001, 'GEOX-SP-001', 'GEOX Nebula Man Black 42',                NULL, -1.000, 2499000.00, 'NONE', 0.00,  2299000.00, 'NONE', 0.00,  NULL, 0.00,      TRUE, 0.00, -2299000.00),
+(100061, 10006, 1014, 'COH-TS-001',  'Coach Tabby Shoulder Bag 26 Chalk',       1,     1.000, 8999000.00, 'NONE', 0.00,  8999000.00, 'NONE', 0.00,  NULL, 0.00,      TRUE, 0.00,  8999000.00),
+(100062, 10006, 4001, 'LNC-SK-001',  'Lancome Advanced Genifique Serum 50ml',   NULL,  1.000, 2150000.00, 'NONE', 0.00,  2150000.00, 'NONE', 0.00,  10,   322500.00, TRUE, 0.00,  1827500.00),
+(100071, 10007, 4003, 'SKI-SK-001',  'SK-II Facial Treatment Essence 230ml',    2,     1.000, 3450000.00, 'NONE', 0.00,  3450000.00, 'NONE', 0.00,  NULL, 0.00,      TRUE, 0.00,  3450000.00),
+(100072, 10007, 6003, 'NSP-HM-001',  'Nespresso Essenza Mini Coffee Machine',   5,     1.000, 2799000.00, 'NONE', 0.00,  2799000.00, 'NONE', 0.00,  9,    250000.00, TRUE, 0.00,  2549000.00),
+(100081, 10008, 2001, 'SAM-LG-001',  'Samsonite Cosmolite Spinner 55cm Black',  NULL,  1.000, 7499000.00, 'NONE', 0.00,  7499000.00, 'NONE', 0.00,  6,    150000.00, TRUE, 0.00,  7349000.00),
+(100091, 10009, 1007, 'CLK-SP-001',  'Clarks Wallabee Maple Suede 42',          1,     1.000, 2899000.00, 'NONE', 0.00,  2899000.00, 'NONE', 0.00,  11,   289900.00, TRUE, 0.00,  2609100.00)
 ON CONFLICT (tx_item_id) DO NOTHING;
 
 INSERT INTO sales_tx_payment (tx_payment_id, tx_id, paymentmethod_id, device_id, amount, reference_no, paid_at) VALUES
@@ -687,7 +737,8 @@ INSERT INTO sales_tx_payment (tx_payment_id, tx_id, paymentmethod_id, device_id,
 (100051, 10005, 1, NULL,-2299000.00,  'RET-10001',   CURRENT_DATE + TIME '12:10:00'),
 (100061, 10006, 2, 7,   10826500.00,  'APPR-774120', CURRENT_DATE + TIME '13:15:10'),
 (100071, 10007, 4, 6,    5999000.00,  'QRIS-552319', CURRENT_DATE + TIME '14:05:15'),
-(100081, 10008, 2, 15,   7349000.00,  'APPR-339011', CURRENT_DATE + TIME '14:40:12')
+(100081, 10008, 2, 15,   7349000.00,  'APPR-339011', CURRENT_DATE + TIME '14:40:12'),
+(100091, 10009, 2, 1,    2609100.00,  'APPR-445201', CURRENT_DATE + TIME '15:10:05')
 ON CONFLICT (tx_payment_id) DO NOTHING;
 
 INSERT INTO audit_log (audit_id, site_id, terminal_id, user_id, action, entity_name, entity_id, reason, created_at) VALUES
@@ -700,6 +751,7 @@ ON CONFLICT (audit_id) DO NOTHING;
 -- ============================================================================
 -- 11. Sinkronisasi Sequence Auto-Increment
 -- ============================================================================
+SELECT setval('partner_id_seq',       GREATEST(COALESCE((SELECT MAX(partner_id) FROM partner), 1), 1), true);
 SELECT setval('site_id_seq',          GREATEST(COALESCE((SELECT MAX(site_id) FROM site), 1), 1), true);
 SELECT setval('user_id_seq',          GREATEST(COALESCE((SELECT MAX(user_id) FROM "user"), 1), 1), true);
 SELECT setval('salesperson_id_seq',   GREATEST(COALESCE((SELECT MAX(salesperson_id) FROM salesperson), 1), 1), true);

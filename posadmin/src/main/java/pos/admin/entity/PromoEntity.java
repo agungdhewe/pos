@@ -25,11 +25,14 @@ public class PromoEntity {
     @Column(name = "promo_type", nullable = false, length = 30)
     private String promoType;
 
-    @Column(name = "unit_id", nullable = false)
+    @Column(name = "unit_id")
     private Integer unitId;
 
     @Column(name = "brand_id")
     private Integer brandId;
+
+    @Column(name = "partner_id")
+    private Integer partnerId;
 
     @Column(name = "start_at", nullable = false)
     private LocalDateTime startAt;
@@ -82,6 +85,8 @@ public class PromoEntity {
     public void setUnitId(Integer unitId) { this.unitId = unitId; }
     public Integer getBrandId() { return brandId; }
     public void setBrandId(Integer brandId) { this.brandId = brandId; }
+    public Integer getPartnerId() { return partnerId; }
+    public void setPartnerId(Integer partnerId) { this.partnerId = partnerId; }
     public LocalDateTime getStartAt() { return startAt; }
     public void setStartAt(LocalDateTime startAt) { this.startAt = startAt; }
     public LocalDateTime getEndAt() { return endAt; }

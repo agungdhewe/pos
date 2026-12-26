@@ -1,4 +1,4 @@
-import { loadBrands, loadRoles, loadSitegrades, loadSites, loadSitetypes, loadUnits } from './cache.js';
+import { loadBrands, loadPartners, loadRoles, loadSitegrades, loadSites, loadSitetypes, loadUnits } from './cache.js';
 import { endpoints } from './config.js';
 import { getMenuHandler } from './registry.js';
 import { loadTab } from './router.js';
@@ -9,6 +9,7 @@ export async function openCrudModal(tab, row = null) {
     const isEdit = row !== null;
     state.editingCrudMode = isEdit;
     if (!state.allUnitsCache.length) await loadUnits();
+    if (!state.allPartnersCache.length) await loadPartners();
     if (!state.allBrandsCache.length) await loadBrands();
     if (!state.allSitesCache.length) await loadSites();
     if (!state.allSitetypesCache.length) await loadSitetypes();
@@ -52,8 +53,8 @@ export async function deleteRow(tab, id, row = null) {
         return;
     }
     showNotice('Data berhasil dihapus.', 'success');
-    if (['unit', 'brand', 'site', 'sitetype', 'sitegrade'].includes(tab)) {
-        await Promise.all([loadUnits(), loadBrands(), loadSites(), loadSitetypes(), loadSitegrades()]);
+    if (['unit', 'partner', 'brand', 'site', 'sitetype', 'sitegrade'].includes(tab)) {
+        await Promise.all([loadUnits(), loadPartners(), loadBrands(), loadSites(), loadSitetypes(), loadSitegrades()]);
     }
     loadTab(tab);
 }

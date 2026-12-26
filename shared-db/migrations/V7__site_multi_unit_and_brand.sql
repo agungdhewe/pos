@@ -41,17 +41,16 @@ CREATE TABLE IF NOT EXISTS site_brand (
 -- JKT02 (site 2): Multi-Unit (UNIT-FSH + UNIT-LFS), site_brand spesifik => hanya GEOX (101) & SAMSONITE (201)
 -- BDG01 (site 3): Single-Unit (UNIT-FSH), site_brand spesifik => hanya GEOX (101)
 -- SBY01 (site 4): Single-Unit (UNIT-LFS), site_brand kosong => otomatis semua brand di UNIT-LFS (SAMSONITE)
-INSERT INTO site_unit (site_id, unit_id) VALUES
-(1, 1),
-(1, 2),
-(2, 1),
-(2, 2),
-(3, 1),
-(4, 2)
+INSERT INTO site_unit (site_id, unit_id)
+SELECT v.site_id, v.unit_id
+FROM (VALUES (1, 1), (1, 2), (2, 1), (2, 2), (3, 1), (4, 2)) AS v(site_id, unit_id)
+WHERE EXISTS (SELECT 1 FROM site s WHERE s.site_id = v.site_id)
+  AND EXISTS (SELECT 1 FROM unit u WHERE u.unit_id = v.unit_id)
 ON CONFLICT (site_id, unit_id) DO NOTHING;
 
-INSERT INTO site_brand (site_id, brand_id) VALUES
-(2, 101),
-(2, 201),
-(3, 101)
+INSERT INTO site_brand (site_id, brand_id)
+SELECT v.site_id, v.brand_id
+FROM (VALUES (2, 101), (2, 201), (3, 101)) AS v(site_id, brand_id)
+WHERE EXISTS (SELECT 1 FROM site s WHERE s.site_id = v.site_id)
+  AND EXISTS (SELECT 1 FROM brand b WHERE b.brand_id = v.brand_id)
 ON CONFLICT (site_id, brand_id) DO NOTHING;

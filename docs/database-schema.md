@@ -20,6 +20,8 @@ Tabel `sku` menyimpan master data item yang disinkronkan dengan sistem inventory
 | `variance_code` | `varchar(30)` | `NOT NULL`, default `''` | Kode variasi (misalnya warna, material) |
 | `skuopt_code` | `varchar(30)` | `NOT NULL`, default `''` | Kode opsi SKU (misalnya size) |
 | `brand_id` | `int4` (INTEGER) | `NULL` / FK | Foreign key ke `brand.brand_id` (setiap `brand` merujuk ke 1 `unit`) |
+| `is_consignment` | `bool` (BOOLEAN) | `NOT NULL`, default `false` | Status konsinyasi SKU (`true` = barang konsinyasi milik `partner`, `false` = barang reguler) |
+| `partner_id` | `int4` (INTEGER) | `NULL` / FK | Foreign key ke `partner.partner_id` (**wajib diisi** jika `is_consignment = true`, dan **wajib `NULL`** jika `is_consignment = false`) |
 | `origro` | `varchar(120)` | `NULL` | Nama group original dari supplier / principal |
 | `orictg` | `varchar(120)` | `NULL` | Nama kategori original dari supplier / principal |
 | `gro_id` | `int4` (INTEGER) | `NULL` | Kode group konsolidasi / mapping internal |
@@ -37,7 +39,9 @@ Tabel `sku` menyimpan master data item yang disinkronkan dengan sistem inventory
 ### Catatan Teknis & Constraint
 1. **Keunikan `sku_code` per Brand:**
    - Gunakan composite unique constraint `UNIQUE (brand_id, sku_code)` (bukan unique pada `sku_code` saja).
-2. **Kompatibilitas PostgreSQL & Firebird:**
+2. **Aturan Konsinyasi (`is_consignment` & `partner_id`):**
+   - Gunakan `CHECK` constraint `(is_consignment = TRUE AND partner_id IS NOT NULL) OR (is_consignment = FALSE AND partner_id IS NULL)`.
+3. **Kompatibilitas PostgreSQL & Firebird:**
    - Saat diimplementasikan di `shared-db/migrations/` (PostgreSQL) dan `shared-db/firebird/` (Firebird), sesuaikan tipe `text` menjadi `VARCHAR(n)` dengan panjang yang jelas agar kompatibel di kedua database.
 3. **Alur Sinkronisasi (Delta Sync):**
    - **Sistem Utama -> `posadmin` (PostgreSQL):** Gunakan `source_updated_at` untuk menarik perubahan data terbaru dari sistem inventory, lalu perbarui `updated_at`, naikkan `sync_version`, dan catat `synced_at`.
@@ -120,6 +124,7 @@ Menyimpan **snapshot** harga, diskon, dan status pajak saat transaksi terjadi ag
 | `sku_id` | `int8` (BIGINT) | `NOT NULL` | Referensi ke `sku.sku_id` |
 | `sku_code` | `varchar(100)` | `NOT NULL` | Snapshot kode SKU saat transaksi |
 | `sku_name` | `varchar(255)` | `NOT NULL` | Snapshot nama item saat transaksi |
+| `partner_id` | `int4` (INTEGER) | `NULL` / FK | Snapshot pemilik SKU (`partner.partner_id`) saat transaksi apabila item konsinyasi (`NULL` jika reguler) |
 | `qty` | `decimal(12, 3)` | `NOT NULL` | Kuantitas (mendukung desimal untuk timbangan) |
 | `orisellprice` | `decimal(15, 2)` | `NOT NULL` | Snapshot harga jual asli dari master `sku` saat transaksi |
 | `oridisctype` | `varchar(10)` | `NOT NULL`, default `'NONE'` | Snapshot tipe diskon asli dari master `sku` (`'NONE'`, `'VALUE'`, `'RATE'`) |
@@ -163,9 +168,13 @@ Menyimpan **snapshot** harga, diskon, dan status pajak saat transaksi terjadi ag
    - `customer_id` (`int8`, PK), `customer_code` (`varchar(30)`, unique), `customer_name` (`varchar(100)`), `phone` (`varchar(30)`), `email` (`varchar(100)`), `is_active` (`bool`).
 8. **`unit` (Unit Bisnis)**
    - `unit_id` (`int4`, PK), `unit_code` (`varchar(30)`, unique), `unit_name` (`varchar(90)`, `NOT NULL`), `description` (`varchar(255)`, nullable), `is_active` (`bool`, default `true`), `updated_at` (`timestamp`), `sync_version` (`int8`, default `1`).
+8b. **`partner` (Pemilik SKU Konsinyasi)**
+   - `partner_id` (`int4`, PK, auto-increment via `partner_id_seq`), `partner_name` (`varchar(255)`, `NOT NULL`, unique), `is_active` (`bool`, default `true`).
 9. **`brand`**
-   - `brand_id` (`int4`, PK), `brand_code` (`varchar(30)`, unique), `brand_name` (`varchar(100)`, `NOT NULL`), `unit_id` (`int4`, `NOT NULL`, FK ke `unit.unit_id`), `is_active` (`bool`, default `true`).
-   - **Rule:** 1 `brand` wajib mereferensi ke 1 `unit`.
+   - `brand_id` (`int4`, PK), `brand_code` (`varchar(30)`, unique), `brand_name` (`varchar(100)`, `NOT NULL`), `unit_id` (`int4`, `NOT NULL`, FK ke `unit.unit_id`), `is_consignment` (`bool`, `NOT NULL`, default `false`), `partner_id` (`int4`, nullable, FK ke `partner.partner_id`), `is_active` (`bool`, default `true`).
+   - **Rule:**
+     1. 1 `brand` wajib mereferensi ke 1 `unit`.
+     2. Apabila `is_consignment = true`, maka `partner_id` **wajib diisi**; apabila `is_consignment = false`, maka `partner_id` **tidak boleh diisi (`NULL`)**.
 10. **`sitetype`, `sitegrade`, `site`, `site_unit`, & `site_brand`**
     - `sitetype`: `sitetype_id` (`int2`, PK, auto-increment via `sitetype_id_seq`), `sitetype_name` (`varchar(30)`, `NOT NULL`, unique — contoh: `1 = Main Store`, `2 = Temporary Store`, `3 = Bazar`, `4 = Staffsale`).
     - `sitegrade`: `sitegrade_id` (`int2`, PK, auto-increment via `sitegrade_id_seq`), `sitegrade_name` (`varchar(30)`, `NOT NULL`, unique — contoh: `1 = A`, `2 = B`, `3 = C`).
@@ -189,24 +198,27 @@ Menyimpan **snapshot** harga, diskon, dan status pajak saat transaksi terjadi ag
          );
          ```
 11. **`role`**
-    - `role_id` (`int2`, PK), `role_code` (`varchar(20)`, unique — e.g. `'ADMIN'`, `'SUPERVISOR'`, `'CASHIER'`), `role_name` (`varchar(50)`).
+    - `role_id` (`int2`, PK), `role_code` (`varchar(20)`, unique — `'ADMIN'`, `'SUPERVISOR'`, `'CASHIER'`, `'PARTNER'`), `role_name` (`varchar(50)`).
 12. **`user`, `user_unit`, & `user_site`**
-    - `user`: `user_id` (`int8`, PK, auto-increment via `user_id_seq` & tidak dapat diubah), `username` (`varchar(50)`, unique), `full_name` (`varchar(100)`), `email` (`varchar(100)`, nullable, unique case-insensitive bila diisi), `role_id` (`int2`, FK ke `role`), `password_hash` (`varchar(255)`, nullable, khusus `posadmin`), `pin_hash` (`varchar(255)`, nullable, untuk kasir/supervisor di `pos-desktop`), `last_login_at` (`timestamp`, nullable, waktu login terakhir), `created_at` (`timestamp`), `updated_at` (`timestamp`), `sync_version` (`int8`, default `1`), `is_active` (`bool`).
+    - `user`: `user_id` (`int8`, PK, auto-increment via `user_id_seq` & tidak dapat diubah), `username` (`varchar(50)`, unique), `full_name` (`varchar(100)`), `email` (`varchar(100)`, nullable, unique case-insensitive bila diisi), `role_id` (`int2`, FK ke `role`), `partner_id` (`int4`, nullable, FK ke `partner.partner_id`), `password_hash` (`varchar(255)`, nullable, khusus `posadmin`), `pin_hash` (`varchar(255)`, nullable, untuk kasir/supervisor di `pos-desktop`), `last_login_at` (`timestamp`, nullable, waktu login terakhir), `created_at` (`timestamp`), `updated_at` (`timestamp`), `sync_version` (`int8`, default `1`), `is_active` (`bool`).
     - `user_unit`: `user_id` (`int8`, FK ke `user.user_id`), `unit_id` (`int4`, FK ke `unit.unit_id`), dengan `PRIMARY KEY (user_id, unit_id)`.
     - `user_site`: `user_id` (`int8`, FK ke `user.user_id`), `site_id` (`int4`, FK ke `site.site_id`), dengan `PRIMARY KEY (user_id, site_id)`.
-    - **Rule:** 1 `user` dapat mengelola **lebih dari 1 `unit`** (`user_unit`) dan **lebih dari 1 `site` / cabang** (`user_site`).
+    - **Rule:**
+      1. 1 `user` dapat mengelola **lebih dari 1 `unit`** (`user_unit`) dan **lebih dari 1 `site` / cabang** (`user_site`).
+      2. Apabila role user adalah `'PARTNER'`, maka `partner_id` **wajib diisi**; apabila role bukan `'PARTNER'`, maka `partner_id` **tidak boleh diisi (`NULL`)**.
 13. **`promo`, `promo_site`, `promo_item`, & `promo_tier`**
-    - `promo`: `promo_id` (`int8`, PK), `promo_code` (`varchar(30)`, unique), `promo_name` (`varchar(100)`), `promo_type` (`varchar(30)` — `'ITEM_DISC'`, `'TX_DISC'`, `'BUY_X_GET_Y'`, `'BUNDLE'`), `unit_id` (`int4`, `NOT NULL`, FK ke `unit.unit_id`), `brand_id` (`int4`, `NULL`, FK ke `brand.brand_id`), `start_at` (`timestamp`), `end_at` (`timestamp`), `priority` (`int4`, default `100`), `is_combinable` (`bool`, default `false`), `min_tx_amount` (`decimal(15, 2)`, default `0`), `discount_type` (`varchar(15)` — `'NONE'`, `'RATE'`, `'VALUE'`, `'FREE_ITEM'`), `discount_value` (`decimal(15, 2)`), `max_discount_amount` (`decimal(15, 2)`, nullable), `valid_days` (`varchar(20)`, nullable), `valid_time_from` (`time`, nullable), `valid_time_to` (`time`, nullable), `sync_version` (`int8`), `is_active` (`bool`).
-    - `promo_site`: `promo_id` (`int8`, FK ke `promo`), `site_id` (`int4`, FK ke `site`), PK `(promo_id, site_id)`. Hanya boleh berisi `site` yang memiliki `promo.unit_id` di dalam `site_unit` (serta menjual `promo.brand_id` secara efektif bila promo dibatasi 1 brand; kosong = berlaku di seluruh cabang yang memenuhi cakupan unit/brand tersebut).
+    - `promo`: `promo_id` (`int8`, PK), `promo_code` (`varchar(30)`, unique), `promo_name` (`varchar(100)`), `promo_type` (`varchar(30)` — `'ITEM_DISC'`, `'TX_DISC'`, `'BUY_X_GET_Y'`, `'BUNDLE'`), `unit_id` (`int4`, `NULL`, FK ke `unit.unit_id` — kosong/`NULL` berarti berlaku untuk semua unit), `brand_id` (`int4`, `NULL`, FK ke `brand.brand_id`), `partner_id` (`int4`, `NULL`, FK ke `partner.partner_id`), `start_at` (`timestamp`), `end_at` (`timestamp`), `priority` (`int4`, default `100`), `is_combinable` (`bool`, default `false`), `min_tx_amount` (`decimal(15, 2)`, default `0`), `discount_type` (`varchar(15)` — `'NONE'`, `'RATE'`, `'VALUE'`, `'FREE_ITEM'`), `discount_value` (`decimal(15, 2)`), `max_discount_amount` (`decimal(15, 2)`, nullable), `valid_days` (`varchar(20)`, nullable), `valid_time_from` (`time`, nullable), `valid_time_to` (`time`, nullable), `sync_version` (`int8`), `is_active` (`bool`).
+    - `promo_site`: `promo_id` (`int8`, FK ke `promo`), `site_id` (`int4`, FK ke `site`), PK `(promo_id, site_id)`. Hanya boleh berisi `site` yang memenuhi cakupan unit/brand promo tersebut (kosong = berlaku di seluruh cabang yang memenuhi cakupan).
     - `promo_item`: `promo_item_id` (`int8`, PK), `promo_id` (`int8`, FK ke `promo`), `target_type` (`varchar(20)` — `'UNIT'`, `'BRAND'`, `'CATEGORY'`, `'SKU'`), `target_code` (`varchar(100)`), `min_qty` (`decimal(12, 3)`), `item_role` (`varchar(15)` — `'TRIGGER'`, `'REWARD'`).
     - `promo_tier`: `promo_tier_id` (`int8`, PK), `promo_id` (`int8`, FK ke `promo`), `min_qty` (`decimal(12, 3)`), `customer_tier` (`varchar(30)`), `discount_type` (`varchar(15)`), `discount_value` (`decimal(15, 2)`).
-    - **Rule Cakupan Promo terhadap Unit & Brand:**
-      1. Jika `promo.brand_id IS NOT NULL`, maka promo hanya berlaku untuk **1 brand yang sama** (`brand.unit_id` wajib sama dengan `promo.unit_id`).
-      2. Jika `promo.brand_id IS NULL`, maka promo berlaku untuk **semua barang / seluruh brand di dalam 1 unit yang sama** (`promo.unit_id`).
+    - **Rule Cakupan Promo terhadap Unit, Partner & Brand:**
+      1. `promo.unit_id` bersifat opsional: jika diisi, promo dibatasi pada 1 unit tersebut; jika `NULL`, promo berlaku lintas **semua unit**.
+      2. Jika `promo.partner_id IS NOT NULL`, maka promo **hanya berlaku untuk SKU milik partner tersebut** (`sku.partner_id = promo.partner_id`).
+      3. Jika `promo.brand_id IS NOT NULL`, maka promo hanya berlaku untuk **1 brand tersebut** (dan wajib berada di dalam irisan `unit_id` dan `partner_id` yang dipilih).
 14. **`audit_log`**
     - `audit_id` (`int8`, PK, TSID 64-bit), `site_id` (`int4`), `terminal_id` (`int2`), `user_id` (`int8`, FK ke `user`), `action` (`varchar(50)`), `entity_name` (`varchar(50)`), `entity_id` (`varchar(50)`), `reason` (`varchar(255)`, nullable), `created_at` (`timestamp`).
 15. **`salesperson`**
-    - `salesperson_id` (`int8`, PK, auto-increment via `salesperson_id_seq`), `salesperson_code` (`varchar(30)`, unique), `salesperson_name` (`varchar(100)`), `site_id` (`int4`, FK ke `site`), `updated_at` (`timestamp`), `sync_version` (`int8`, default `1`), `is_active` (`bool`).
+    - `salesperson_id` (`int8`, PK, auto-increment via `salesperson_id_seq`), `salesperson_code` (`varchar(30)`, unique), `salesperson_name` (`varchar(100)`), `site_id` (`int4`, FK ke `site`), `partner_id` (`int4`, nullable, FK ke `partner.partner_id` — opsional), `updated_at` (`timestamp`), `sync_version` (`int8`, default `1`), `is_active` (`bool`).
 16. **`siteevent`**
     - `siteevent_id` (`int8`, PK), `site_id` (`int4`, FK ke `site`), `event_code` (`varchar(30)`, unique), `event_name` (`varchar(100)`), `start_at` (`timestamp`), `end_at` (`timestamp`), `is_active` (`bool`).
 17. **`sku_barcode`**

@@ -5,6 +5,7 @@ public record UserSyncItem(
         String username,
         String fullName,
         Integer roleId,
+        Integer partnerId,
         String pinHash,
         Boolean isActive,
         Long syncVersion

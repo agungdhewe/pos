@@ -50,12 +50,13 @@ public class UserController {
             @RequestParam(required = false) String fullName,
             @RequestParam(required = false) String email,
             @RequestParam(required = false) Short roleId,
+            @RequestParam(required = false) Integer partnerId,
             @RequestParam(required = false) Integer unitId,
             @RequestParam(required = false) Integer siteId,
             @RequestParam(required = false) Boolean isActive
     ) {
         List<Object> params = new ArrayList<>();
-        String filterSql = buildFilterSql(username, fullName, email, roleId, unitId, siteId, isActive, params);
+        String filterSql = buildFilterSql(username, fullName, email, roleId, partnerId, unitId, siteId, isActive, params);
         return queryUsers(filterSql + " ORDER BY u.user_id ASC", params.toArray());
     }
 
@@ -65,6 +66,7 @@ public class UserController {
             @RequestParam(required = false) String fullName,
             @RequestParam(required = false) String email,
             @RequestParam(required = false) Short roleId,
+            @RequestParam(required = false) Integer partnerId,
             @RequestParam(required = false) Integer unitId,
             @RequestParam(required = false) Integer siteId,
             @RequestParam(required = false) Boolean isActive,
@@ -73,7 +75,7 @@ public class UserController {
     ) {
         int safeSize = PageResponse.clampSize(size);
         List<Object> filterParams = new ArrayList<>();
-        String filterSql = buildFilterSql(username, fullName, email, roleId, unitId, siteId, isActive, filterParams);
+        String filterSql = buildFilterSql(username, fullName, email, roleId, partnerId, unitId, siteId, isActive, filterParams);
 
         Long countRes = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM \"user\" u JOIN role r ON r.role_id = u.role_id WHERE 1=1" + filterSql,
@@ -98,6 +100,7 @@ public class UserController {
             String fullName,
             String email,
             Short roleId,
+            Integer partnerId,
             Integer unitId,
             Integer siteId,
             Boolean isActive,
@@ -121,6 +124,10 @@ public class UserController {
         if (roleId != null) {
             sql.append(" AND u.role_id = ?");
             params.add(roleId);
+        }
+        if (partnerId != null) {
+            sql.append(" AND u.partner_id = ?");
+            params.add(partnerId);
         }
         if (unitId != null) {
             sql.append(" AND EXISTS (SELECT 1 FROM user_unit uu WHERE uu.user_id = u.user_id AND uu.unit_id = ?)");
@@ -181,6 +188,8 @@ public class UserController {
                     u.role_id,
                     r.role_code,
                     r.role_name,
+                    u.partner_id,
+                    p.partner_name,
                     (u.password_hash IS NOT NULL AND u.password_hash <> '') AS has_password,
                     (u.pin_hash IS NOT NULL AND u.pin_hash <> '') AS has_pin,
                     u.last_login_at,
@@ -190,6 +199,7 @@ public class UserController {
                     u.is_active
                 FROM "user" u
                 JOIN role r ON r.role_id = u.role_id
+                LEFT JOIN partner p ON p.partner_id = u.partner_id
                 WHERE 1=1
                 """ + filterAndOrderSql;
 
@@ -210,6 +220,8 @@ public class UserController {
                     rs.getShort("role_id"),
                     rs.getString("role_code"),
                     rs.getString("role_name"),
+                    rs.getObject("partner_id") != null ? rs.getInt("partner_id") : null,
+                    rs.getString("partner_name"),
                     rs.getBoolean("has_password"),
                     rs.getBoolean("has_pin"),
                     lastLoginTs != null ? lastLoginTs.toLocalDateTime() : null,
@@ -236,6 +248,8 @@ public class UserController {
                     u.role_id,
                     r.role_code,
                     r.role_name,
+                    u.partner_id,
+                    p.partner_name,
                     (u.password_hash IS NOT NULL AND u.password_hash <> '') AS has_password,
                     (u.pin_hash IS NOT NULL AND u.pin_hash <> '') AS has_pin,
                     u.last_login_at,
@@ -245,6 +259,7 @@ public class UserController {
                     u.is_active
                 FROM "user" u
                 JOIN role r ON r.role_id = u.role_id
+                LEFT JOIN partner p ON p.partner_id = u.partner_id
                 WHERE u.user_id = ?
                 """, (rs, rowNum) -> {
             Timestamp lastLoginTs = rs.getTimestamp("last_login_at");
@@ -258,6 +273,8 @@ public class UserController {
                     rs.getShort("role_id"),
                     rs.getString("role_code"),
                     rs.getString("role_name"),
+                    rs.getObject("partner_id") != null ? rs.getInt("partner_id") : null,
+                    rs.getString("partner_name"),
                     rs.getBoolean("has_password"),
                     rs.getBoolean("has_pin"),
                     lastLoginTs != null ? lastLoginTs.toLocalDateTime() : null,
@@ -314,6 +331,8 @@ public class UserController {
                 base.roleId(),
                 base.roleCode(),
                 base.roleName(),
+                base.partnerId(),
+                base.partnerName(),
                 base.hasPassword(),
                 base.hasPin(),
                 base.lastLoginAt(),
@@ -338,6 +357,21 @@ public class UserController {
         }
         if (req.roleId() == null) {
             return ResponseEntity.badRequest().body("Role wajib dipilih.");
+        }
+
+        List<String> roleCodes = jdbcTemplate.query(
+                "SELECT role_code FROM role WHERE role_id = ?",
+                (rs, r) -> rs.getString("role_code"),
+                req.roleId()
+        );
+        boolean isPartnerRole = !roleCodes.isEmpty()
+                ? "PARTNER".equalsIgnoreCase(roleCodes.getFirst())
+                : (req.roleId() == 4);
+        if (isPartnerRole && req.partnerId() == null) {
+            return ResponseEntity.badRequest().body("Partner wajib dipilih apabila Role pengguna adalah Partner.");
+        }
+        if (!isPartnerRole && req.partnerId() != null) {
+            return ResponseEntity.badRequest().body("Partner tidak boleh diisi apabila Role pengguna bukan Partner.");
         }
 
         String normalizedEmail = (req.email() != null && !req.email().isBlank()) ? req.email().trim() : null;
@@ -365,6 +399,7 @@ public class UserController {
         user.setFullName(req.fullName().trim());
         user.setEmail(normalizedEmail);
         user.setRoleId(req.roleId());
+        user.setPartnerId(req.partnerId());
         user.setIsActive(req.isActive() == null || req.isActive());
         user.setUpdatedAt(LocalDateTime.now());
 
@@ -404,7 +439,7 @@ public class UserController {
             return ResponseEntity.ok(saved);
         } catch (DataIntegrityViolationException ex) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body("Username atau email sudah digunakan, atau referensi Role/Unit/Site tidak valid.");
+                    .body("Username atau email sudah digunakan, atau referensi Role/Partner/Unit/Site tidak valid.");
         }
     }
 
@@ -433,6 +468,8 @@ public class UserController {
             Short roleId,
             String roleCode,
             String roleName,
+            Integer partnerId,
+            String partnerName,
             boolean hasPassword,
             boolean hasPin,
             LocalDateTime lastLoginAt,
@@ -454,6 +491,8 @@ public class UserController {
             Short roleId,
             String roleCode,
             String roleName,
+            Integer partnerId,
+            String partnerName,
             boolean hasPassword,
             boolean hasPin,
             LocalDateTime lastLoginAt,
@@ -473,6 +512,7 @@ public class UserController {
             String fullName,
             String email,
             Short roleId,
+            Integer partnerId,
             String passwordHash,
             String pinHash,
             Boolean isActive,

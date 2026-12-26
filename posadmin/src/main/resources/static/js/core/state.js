@@ -6,6 +6,7 @@ export const state = {
     salesRangePicker: null,
     cachedPromoTargetOptions: null,
     allUnitsCache: [],
+    allPartnersCache: [],
     allBrandsCache: [],
     allSitesCache: [],
     allSitetypesCache: [],
@@ -13,6 +14,7 @@ export const state = {
     allRolesCache: [],
     tabPageState: {
         unit: { page: 0, size: 15 },
+        partner: { page: 0, size: 15 },
         brand: { page: 0, size: 15 },
         sku: { page: 0, size: 25 },
         site: { page: 0, size: 15 },

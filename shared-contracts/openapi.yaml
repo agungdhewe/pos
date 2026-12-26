@@ -124,7 +124,7 @@ components:
 
     SkuSyncItem:
       type: object
-      required: [skuId, skuIsdisabled, sellprice, disctype, discvalue, isTaxable, syncVersion]
+      required: [skuId, skuIsdisabled, isConsignment, sellprice, disctype, discvalue, isTaxable, syncVersion]
       properties:
         skuId:
           type: integer
@@ -144,6 +144,12 @@ components:
         skuoptCode:
           type: string
         brandId:
+          type: integer
+          format: int32
+          nullable: true
+        isConsignment:
+          type: boolean
+        partnerId:
           type: integer
           format: int32
           nullable: true
@@ -280,6 +286,10 @@ components:
           type: string
         skuName:
           type: string
+        partnerId:
+          type: integer
+          format: int32
+          nullable: true
         qty:
           type: number
         orisellprice:
@@ -360,6 +370,10 @@ components:
         roleId:
           type: integer
           format: int32
+        partnerId:
+          type: integer
+          format: int32
+          nullable: true
         pinHash:
           type: string
           nullable: true

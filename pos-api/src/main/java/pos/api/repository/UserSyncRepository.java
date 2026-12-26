@@ -9,7 +9,7 @@ import pos.api.dto.UserSyncItem;
 public class UserSyncRepository {
 
     private static final String DELTA_USER_SQL = """
-            SELECT user_id, username, full_name, role_id, pin_hash, is_active, sync_version
+            SELECT user_id, username, full_name, role_id, partner_id, pin_hash, is_active, sync_version
             FROM "user"
             WHERE sync_version > ?
             ORDER BY sync_version ASC, user_id ASC
@@ -30,6 +30,7 @@ public class UserSyncRepository {
                         rs.getString("username"),
                         rs.getString("full_name"),
                         rs.getInt("role_id"),
+                        rs.getObject("partner_id", Integer.class),
                         rs.getString("pin_hash"),
                         rs.getBoolean("is_active"),
                         rs.getLong("sync_version")

@@ -1,5 +1,5 @@
 import { refreshSpSiteFilterDropdown } from '../core/cache.js';
-import { buildUnitSelectOptions, formatCell } from '../core/format.js';
+import { buildUnitSelectOptions, formatCell, populatePartnerSelectEl } from '../core/format.js';
 import { registerMenu } from '../core/registry.js';
 import { loadTab } from '../core/router.js';
 import { resetTabPage, state } from '../core/state.js';
@@ -17,6 +17,7 @@ export function showSalespersonDetail(sp) {
         salespersonCode: sp.salespersonCode,
         salespersonName: sp.salespersonName,
         siteText: sp.siteCode ? `${sp.siteCode} — ${sp.siteName}` : sp.siteId,
+        partnerText: sp.partnerName || (sp.partnerId ? `Partner #${sp.partnerId}` : 'Internal (Tanpa Partner)'),
         unitBadgesHtml,
         statusBadge: formatCell('isActive', sp.isActive),
         syncVersion: sp.syncVersion ?? 1,
@@ -34,10 +35,12 @@ registerMenu('salesperson', {
         const q = document.getElementById('spSearch')?.value.trim() || '';
         const unitId = document.getElementById('spUnitFilter')?.value || '';
         const siteId = document.getElementById('spSiteFilter')?.value || '';
+        const partnerId = document.getElementById('spPartnerFilter')?.value || '';
         const isActive = document.getElementById('spActiveFilter')?.value ?? '';
         if (q) params.set('q', q);
         if (unitId) params.set('unitId', unitId);
         if (siteId) params.set('siteId', siteId);
+        if (partnerId) params.set('partnerId', partnerId);
         if (isActive !== '') params.set('isActive', isActive);
     },
     bindActions(container, rows) {
@@ -57,6 +60,9 @@ registerMenu('salesperson', {
 
         const uSel = document.getElementById('crudSpUnitSelect');
         const sSel = document.getElementById('crudSpSiteSelect');
+        const pSel = document.getElementById('crudSpPartnerSelect');
+        populatePartnerSelectEl(pSel, row?.partnerId, '-- Internal / Tanpa Partner --');
+
         const syncSpSites = preferredSiteId => {
             const uid = uSel.value ? Number(uSel.value) : null;
             const list = state.allSitesCache.filter(s => !uid || (s.unitIds || []).includes(uid));
@@ -76,6 +82,7 @@ registerMenu('salesperson', {
                 salespersonCode: row.salespersonCode ?? '',
                 salespersonName: row.salespersonName ?? '',
                 siteId: row.siteId ?? initialSite?.siteId ?? '',
+                partnerId: row.partnerId ?? '',
                 isActive: row.isActive !== false
             });
         }
@@ -83,6 +90,7 @@ registerMenu('salesperson', {
     buildPayload(payload, _form, isEdit) {
         payload.salespersonId = isEdit && payload.salespersonId ? Number(payload.salespersonId) : null;
         payload.siteId = Number(payload.siteId);
+        payload.partnerId = payload.partnerId ? Number(payload.partnerId) : null;
     },
     describeForDelete(row) {
         return `Salesperson: ${row.salespersonCode} — ${row.salespersonName} (#${row.salespersonId})`;
@@ -103,6 +111,10 @@ registerMenu('salesperson', {
             resetTabPage('salesperson');
             loadTab('salesperson');
         });
+        document.getElementById('spPartnerFilter').addEventListener('change', () => {
+            resetTabPage('salesperson');
+            loadTab('salesperson');
+        });
         document.getElementById('spActiveFilter').addEventListener('change', () => {
             resetTabPage('salesperson');
             loadTab('salesperson');
@@ -118,6 +130,7 @@ registerMenu('salesperson', {
             document.getElementById('spUnitFilter').value = '';
             refreshSpSiteFilterDropdown();
             document.getElementById('spSiteFilter').value = '';
+            document.getElementById('spPartnerFilter').value = '';
             document.getElementById('spActiveFilter').value = '';
             resetTabPage('salesperson');
             loadTab('salesperson');

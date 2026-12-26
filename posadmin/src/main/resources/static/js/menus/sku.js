@@ -1,5 +1,5 @@
 import { refreshSkuBrandFilterDropdown } from '../core/cache.js';
-import { buildUnitSelectOptions, formatNumberComma } from '../core/format.js';
+import { buildUnitSelectOptions, formatNumberComma, populateBrandSelectEl, populatePartnerSelectEl } from '../core/format.js';
 import { registerMenu } from '../core/registry.js';
 import { loadTab } from '../core/router.js';
 import { resetTabPage, state } from '../core/state.js';
@@ -40,6 +40,8 @@ export async function showSkuDetail(sku) {
         skuCodeText: sku.skuCode ?? '-',
         unitText: sku.unitCode ? `${sku.unitCode} — ${sku.unitName}` : '-',
         brandText: sku.brandCode ? `${sku.brandCode} — ${sku.brandName}` : (sku.brandId ?? '-'),
+        isConsignment: Boolean(sku.isConsignment),
+        partnerText: sku.partnerName || (sku.partnerId ? `Partner #${sku.partnerId}` : '-'),
         productCodeText: sku.productCode || '-',
         orictgText: sku.orictg || '-',
         varianceCodeText: sku.varianceCode || '-',
@@ -98,9 +100,13 @@ registerMenu('sku', {
         const q = document.getElementById('skuSearch').value.trim();
         const unitId = document.getElementById('skuUnitFilter')?.value || '';
         const brandId = document.getElementById('brandFilter').value;
+        const isConsignment = document.getElementById('skuConsignmentFilter')?.value ?? '';
+        const partnerId = document.getElementById('skuPartnerFilter')?.value || '';
         if (q) params.set('q', q);
         if (unitId) params.set('unitId', unitId);
         if (brandId) params.set('brandId', brandId);
+        if (isConsignment !== '') params.set('isConsignment', isConsignment);
+        if (partnerId) params.set('partnerId', partnerId);
     },
     bindActions(container, rows) {
         container.querySelectorAll('.view-sku-btn').forEach(btn => {
@@ -120,18 +126,51 @@ registerMenu('sku', {
 
         const uSel = document.getElementById('crudSkuUnitSelect');
         const bSel = document.getElementById('crudSkuBrandSelect');
+        const consChk = document.getElementById('crudSkuIsConsignment');
+        const partnerSel = document.getElementById('crudSkuPartnerSelect');
+        populatePartnerSelectEl(partnerSel, row?.partnerId ?? initialBrand?.partnerId, '-- Pilih Partner Pemilik SKU --');
+
+        const syncConsignmentUi = () => {
+            if (consChk.checked) {
+                partnerSel.disabled = false;
+                partnerSel.required = true;
+            } else {
+                partnerSel.value = '';
+                partnerSel.required = false;
+                partnerSel.disabled = true;
+            }
+        };
+        consChk.addEventListener('change', syncConsignmentUi);
+
+        const applyBrandConsignmentDefault = () => {
+            if (isEdit) return;
+            const chosenBrand = state.allBrandsCache.find(b => String(b.brandId) === String(bSel.value));
+            if (chosenBrand) {
+                consChk.checked = Boolean(chosenBrand.isConsignment);
+                syncConsignmentUi();
+                if (chosenBrand.isConsignment && chosenBrand.partnerId) {
+                    partnerSel.value = String(chosenBrand.partnerId);
+                }
+            }
+        };
+
         const syncSkuBrands = preferredBrandId => {
             const uid = Number(uSel.value);
             const list = state.allBrandsCache.filter(b => b.unitId === uid);
             if (list.length) {
-                bSel.replaceChildren(
-                    ...list.map(b => new Option(`${b.brandCode} — ${b.brandName}`, String(b.brandId), false, b.brandId === preferredBrandId))
-                );
+                bSel.disabled = false;
+                const defaultBrand = list.find(b => b.brandId === preferredBrandId)
+                    || list.find(b => b.isActive !== false)
+                    || list[0];
+                populateBrandSelectEl(bSel, defaultBrand?.brandId ?? '', '-- Pilih Brand --', { brandsList: list });
             } else {
-                bSel.replaceChildren(new Option('-- Belum ada Brand di Unit ini --', ''));
+                bSel.disabled = true;
+                populateBrandSelectEl(bSel, '', '-- Belum ada Brand di Unit ini --', { brandsList: [] });
             }
+            applyBrandConsignmentDefault();
         };
         uSel.addEventListener('change', () => syncSkuBrands(null));
+        bSel.addEventListener('change', applyBrandConsignmentDefault);
         syncSkuBrands(row?.brandId ?? initialBrand?.brandId);
 
         if (row) {
@@ -140,6 +179,8 @@ registerMenu('sku', {
                 brandId: row.brandId ?? initialBrand?.brandId ?? '',
                 skuCode: row.skuCode ?? '',
                 skuName: row.skuName ?? '',
+                isConsignment: Boolean(row.isConsignment),
+                partnerId: row.isConsignment ? (row.partnerId ?? '') : '',
                 productCode: row.productCode ?? '',
                 varianceCode: row.varianceCode ?? '',
                 skuoptCode: row.skuoptCode ?? '',
@@ -151,6 +192,7 @@ registerMenu('sku', {
                 isTaxable: row.isTaxable !== false,
                 isActive: !row.skuIsdisabled
             });
+            syncConsignmentUi();
         }
 
         const dtSel = document.getElementById('crudSkuDisctype');
@@ -167,6 +209,13 @@ registerMenu('sku', {
     buildPayload(payload, formEl) {
         payload.skuId = payload.skuId ? Number(payload.skuId) : null;
         payload.brandId = Number(payload.brandId);
+        payload.isConsignment = Boolean(formEl.querySelector('[name="isConsignment"]')?.checked);
+        const rawPartnerId = document.getElementById('crudSkuPartnerSelect')?.value || '';
+        payload.partnerId = payload.isConsignment && rawPartnerId ? Number(rawPartnerId) : null;
+        if (payload.isConsignment && !payload.partnerId) {
+            showNotice('Partner wajib dipilih apabila SKU berstatus Consignment.', 'warning');
+            return false;
+        }
         payload.sellprice = Number(payload.sellprice || 0);
         payload.disctype = payload.disctype || 'NONE';
         payload.discvalue = payload.disctype === 'NONE' ? 0 : Number(document.getElementById('crudSkuDiscvalue')?.value || 0);
@@ -196,6 +245,14 @@ registerMenu('sku', {
             resetTabPage('sku');
             loadTab('sku');
         });
+        document.getElementById('skuConsignmentFilter').addEventListener('change', () => {
+            resetTabPage('sku');
+            loadTab('sku');
+        });
+        document.getElementById('skuPartnerFilter').addEventListener('change', () => {
+            resetTabPage('sku');
+            loadTab('sku');
+        });
         document.getElementById('skuSearch').addEventListener('keydown', e => {
             if (e.key === 'Enter') {
                 resetTabPage('sku');
@@ -207,6 +264,8 @@ registerMenu('sku', {
             if (skuUnitFilterEl) skuUnitFilterEl.value = '';
             refreshSkuBrandFilterDropdown();
             document.getElementById('brandFilter').value = '';
+            document.getElementById('skuConsignmentFilter').value = '';
+            document.getElementById('skuPartnerFilter').value = '';
             resetTabPage('sku');
             loadTab('sku');
         });

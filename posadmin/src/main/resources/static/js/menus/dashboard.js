@@ -6,6 +6,7 @@ registerMenu('dashboard', {
     renderCustom(content, d) {
         const cards = [
             { label: 'Unit Bisnis', val: d.totalUnits ?? 0, tab: 'unit', color: 'dark', icon: 'bi-diagram-3' },
+            { label: 'Partner', val: d.totalPartners ?? 0, tab: 'partner', color: 'warning', icon: 'bi-briefcase' },
             { label: 'Brand', val: d.totalBrands ?? 0, tab: 'brand', color: 'danger', icon: 'bi-award' },
             { label: 'Master SKU', val: d.totalSkus ?? 0, tab: 'sku', color: 'primary', icon: 'bi-box-seam' },
             { label: 'Site', val: d.totalSites ?? 0, tab: 'site', color: 'success', icon: 'bi-shop' },

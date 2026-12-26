@@ -11,6 +11,8 @@ public record SkuSyncItem(
         String varianceCode,
         String skuoptCode,
         Integer brandId,
+        Boolean isConsignment,
+        Integer partnerId,
         BigDecimal sellprice,
         String disctype,
         BigDecimal discvalue,

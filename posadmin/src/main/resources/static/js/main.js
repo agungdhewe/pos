@@ -1,4 +1,4 @@
-import { loadBrands, loadMe, loadRoles, loadSalesTerminals, loadSitegrades, loadSites, loadSitetypes, loadUnits } from './core/cache.js';
+import { loadBrands, loadMe, loadPartners, loadRoles, loadSalesTerminals, loadSitegrades, loadSites, loadSitetypes, loadUnits } from './core/cache.js';
 import { deleteRow, initCrudForm, openCrudModal } from './core/crud.js';
 import { menuRegistry } from './core/registry.js';
 import { loadTab, setCrudActionHandler } from './core/router.js';
@@ -10,6 +10,7 @@ import { initResizableModals } from './core/ui.js';
 import './menus/dashboard.js';
 import './menus/sales.js';
 import './menus/unit.js';
+import './menus/partner.js';
 import './menus/brand.js';
 import './menus/sku.js';
 import './menus/site.js';
@@ -63,7 +64,7 @@ async function bootstrapApp() {
     initCrudForm();
 
     await loadMe();
-    await Promise.all([loadUnits(), loadBrands(), loadSites(), loadSitetypes(), loadSitegrades(), loadRoles()]);
+    await Promise.all([loadUnits(), loadPartners(), loadBrands(), loadSites(), loadSitetypes(), loadSitegrades(), loadRoles()]);
     loadSalesTerminals('');
     loadTab('dashboard');
 }
