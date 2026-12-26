@@ -2,6 +2,8 @@ export const state = {
     currentTab: 'sku',
     currentRows: [],
     isAdmin: false,
+    userRoleCode: '',
+    userPartnerId: null,
     editingCrudMode: false,
     salesRangePicker: null,
     cachedPromoTargetOptions: null,

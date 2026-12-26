@@ -20,6 +20,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.server.ResponseStatusException;
 import pos.admin.entity.PromoEntity;
 import pos.admin.repository.PromoRepository;
@@ -336,5 +338,47 @@ class PromoControllerTest {
                 new PromoController.PromoItemRequest("SKU", "CLK-SP-001", BigDecimal.ONE, "TRIGGER")
         );
         assertEquals("CLK-SP-001", okItem.targetCode());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void partnerAndUnitScopeRestrictsFindAllAndGetDetails() {
+        PromoRepository repo = mock(PromoRepository.class);
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken("partner_user", "N/A", List.of())
+        );
+        try {
+            when(jdbc.query(anyString(), any(RowMapper.class), any(Object[].class))).thenReturn(List.of());
+            when(jdbc.query(
+                    org.mockito.ArgumentMatchers.contains("SELECT partner_id FROM"),
+                    any(RowMapper.class),
+                    any(Object[].class)
+            )).thenReturn(List.of(7));
+            when(jdbc.query(
+                    org.mockito.ArgumentMatchers.contains("FROM user_unit"),
+                    any(RowMapper.class),
+                    any(Object[].class)
+            )).thenReturn(List.of(2));
+
+            PromoController controller = new PromoController(repo, jdbc);
+            controller.findAll(null, null, null, null, null, null, null);
+            verify(jdbc).query(
+                    org.mockito.ArgumentMatchers.contains("AND p.partner_id = ?"),
+                    any(RowMapper.class),
+                    eq(new Object[]{7, 2})
+            );
+
+            PromoEntity otherPartnerPromo = new PromoEntity();
+            otherPartnerPromo.setPromoId(99L);
+            otherPartnerPromo.setPartnerId(8);
+            otherPartnerPromo.setUnitId(2);
+            when(repo.findById(99L)).thenReturn(Optional.of(otherPartnerPromo));
+
+            ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> controller.getDetails(99L));
+            assertEquals(HttpStatus.FORBIDDEN, ex.getStatusCode());
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
     }
 }

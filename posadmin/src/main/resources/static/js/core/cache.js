@@ -29,9 +29,14 @@ export function refreshPromoBrandFilterDropdown() {
     if (!select) return;
     const unitVal = document.getElementById('promoUnitFilter')?.value || '';
     const partnerVal = document.getElementById('promoPartnerFilter')?.value || '';
+    const allowedUnitSet = Array.isArray(state.allowedUnitIds) && state.allowedUnitIds.length > 0
+        ? new Set(state.allowedUnitIds.map(Number))
+        : null;
+    const effectivePartnerVal = partnerVal
+        || (state.userRoleCode === 'PARTNER' && state.userPartnerId != null ? String(state.userPartnerId) : '');
     const filtered = state.allBrandsCache.filter(b =>
-        (!unitVal || String(b.unitId) === String(unitVal))
-        && (!partnerVal || String(b.partnerId) === String(partnerVal))
+        (!unitVal ? (!allowedUnitSet || allowedUnitSet.has(Number(b.unitId))) : String(b.unitId) === String(unitVal))
+        && (!effectivePartnerVal || String(b.partnerId) === String(effectivePartnerVal))
     );
     const current = filtered.some(b => String(b.brandId) === String(select.value)) ? select.value : '';
     populateBrandSelectEl(select, current, 'Semua Brand', {
@@ -45,7 +50,18 @@ export function refreshSpSiteFilterDropdown() {
     if (!select) return;
     const unitVal = document.getElementById('spUnitFilter')?.value || '';
     const current = select.value;
-    const filtered = state.allSitesCache.filter(s => !unitVal || (s.unitIds || []).includes(Number(unitVal)));
+    const allowedSiteSet = Array.isArray(state.allowedSiteIds) && state.allowedSiteIds.length > 0
+        ? new Set(state.allowedSiteIds.map(Number))
+        : null;
+    const allowedUnitSet = Array.isArray(state.allowedUnitIds) && state.allowedUnitIds.length > 0
+        ? new Set(state.allowedUnitIds.map(Number))
+        : null;
+    const filtered = state.allSitesCache.filter(s =>
+        (!allowedSiteSet || allowedSiteSet.has(Number(s.siteId)))
+        && (!unitVal
+            ? (!allowedUnitSet || (s.unitIds || []).some(uid => allowedUnitSet.has(Number(uid))))
+            : (s.unitIds || []).includes(Number(unitVal)))
+    );
     select.innerHTML = '<option value="">Semua Cabang (Site)</option>' +
         filtered.map(s => `<option value="${s.siteId}">${s.siteCode} - ${s.siteName}</option>`).join('');
     select.value = filtered.some(s => String(s.siteId) === String(current)) ? current : '';
@@ -60,6 +76,7 @@ async function ensureMeLoaded() {
             state.allowedSiteIds = Array.isArray(meData.allowedSiteIds) ? meData.allowedSiteIds : [];
             state.allowedUnitIds = Array.isArray(meData.allowedUnitIds) ? meData.allowedUnitIds : [];
             state.userPartnerId = meData.partnerId ?? null;
+            state.userRoleCode = String(meData.roleCode || '').toUpperCase();
             state.allowedMenus = Array.isArray(meData.allowedMenus) ? meData.allowedMenus : null;
             state.allowViewItemCost = Boolean(meData.allowViewItemCost);
         }
@@ -74,7 +91,7 @@ export async function loadUnits() {
         state.allUnitsCache = await res.json();
         const opts = '<option value="">Semua Unit</option>' +
             state.allUnitsCache.map(u => `<option value="${u.unitId}">${u.unitCode} - ${u.unitName}</option>`).join('');
-        ['skuUnitFilter', 'promoUnitFilter', 'spUnitFilter', 'siteUnitFilter'].forEach(id => {
+        ['skuUnitFilter', 'siteUnitFilter'].forEach(id => {
             const el = document.getElementById(id);
             if (el) {
                 const cur = el.value;
@@ -82,19 +99,24 @@ export async function loadUnits() {
                 el.value = cur;
             }
         });
-        const brandUnitEl = document.getElementById('brandFilterUnit');
-        if (brandUnitEl) {
-            const allowedUnitSet = Array.isArray(state.allowedUnitIds) && state.allowedUnitIds.length > 0
-                ? new Set(state.allowedUnitIds.map(Number))
-                : null;
-            const allowedUnits = allowedUnitSet
-                ? state.allUnitsCache.filter(u => allowedUnitSet.has(Number(u.unitId)))
-                : state.allUnitsCache;
-            const cur = brandUnitEl.value;
-            brandUnitEl.innerHTML = '<option value="">Semua Unit</option>' +
-                allowedUnits.map(u => `<option value="${u.unitId}">${u.unitCode} - ${u.unitName}</option>`).join('');
-            brandUnitEl.value = allowedUnits.some(u => String(u.unitId) === String(cur)) ? cur : '';
-        }
+        const allowedUnitSet = Array.isArray(state.allowedUnitIds) && state.allowedUnitIds.length > 0
+            ? new Set(state.allowedUnitIds.map(Number))
+            : null;
+        const allowedUnits = allowedUnitSet
+            ? state.allUnitsCache.filter(u => allowedUnitSet.has(Number(u.unitId)))
+            : state.allUnitsCache;
+        const allowedUnitOpts = '<option value="">Semua Unit</option>' +
+            allowedUnits.map(u => `<option value="${u.unitId}">${u.unitCode} - ${u.unitName}</option>`).join('');
+        ['brandFilterUnit', 'promoUnitFilter', 'spUnitFilter'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) {
+                const cur = el.value;
+                el.innerHTML = allowedUnitOpts;
+                el.value = allowedUnits.some(u => String(u.unitId) === String(cur)) ? cur : '';
+            }
+        });
+        refreshPromoBrandFilterDropdown();
+        refreshSpSiteFilterDropdown();
     } catch (_) {}
 }
 
@@ -104,10 +126,11 @@ export async function loadPartners() {
         const res = await fetch('/api/admin/partners/options');
         if (!res.ok) return;
         state.allPartnersCache = await res.json();
+        const isPartnerLocked = state.userPartnerId != null && (state.userRoleCode === 'PARTNER' || !state.userRoleCode);
         ['brandFilterPartner', 'skuPartnerFilter', 'promoPartnerFilter', 'spPartnerFilter', 'userFilterPartner'].forEach(id => {
             const el = document.getElementById(id);
             if (el) {
-                if (id === 'brandFilterPartner' && state.userPartnerId != null) {
+                if ((id === 'brandFilterPartner' || id === 'promoPartnerFilter' || id === 'spPartnerFilter') && isPartnerLocked) {
                     el.disabled = true;
                     populatePartnerSelectEl(el, String(state.userPartnerId), 'Semua Partner', { isFilterBar: true });
                 } else {
@@ -116,6 +139,7 @@ export async function loadPartners() {
                 }
             }
         });
+        refreshPromoBrandFilterDropdown();
     } catch (_) {}
 }
 
@@ -240,6 +264,7 @@ export async function loadMe() {
             state.allowedSiteIds = Array.isArray(me.allowedSiteIds) ? me.allowedSiteIds : [];
             state.allowedUnitIds = Array.isArray(me.allowedUnitIds) ? me.allowedUnitIds : [];
             state.userPartnerId = me.partnerId ?? null;
+            state.userRoleCode = String(me.roleCode || '').toUpperCase();
             state.allowedMenus = Array.isArray(me.allowedMenus) ? me.allowedMenus : null;
             state.allowViewItemCost = Boolean(me.allowViewItemCost);
             const userNameEl = document.getElementById('navbarUserName');

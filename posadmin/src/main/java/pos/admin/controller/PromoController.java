@@ -14,6 +14,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -200,7 +202,48 @@ public class PromoController {
             sql.append(" AND p.is_active = ?");
             params.add(isActive);
         }
+        UserPromoScope scope = resolveUserPromoScope();
+        if (scope.partnerId() != null) {
+            sql.append(" AND p.partner_id = ?");
+            params.add(scope.partnerId());
+        }
+        if (scope.allowedUnitIds() != null && !scope.allowedUnitIds().isEmpty()) {
+            sql.append(" AND (p.unit_id IN (");
+            for (int i = 0; i < scope.allowedUnitIds().size(); i++) {
+                if (i > 0) sql.append(", ");
+                sql.append("?");
+                params.add(scope.allowedUnitIds().get(i));
+            }
+            sql.append(") OR p.unit_id IS NULL)");
+        }
         return sql.toString();
+    }
+
+    private record UserPromoScope(Integer partnerId, List<Integer> allowedUnitIds) {}
+
+    private UserPromoScope resolveUserPromoScope() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || auth.getName() == null || auth.getName().isBlank()) {
+            return new UserPromoScope(null, List.of());
+        }
+        List<Integer> partnerRows = jdbcTemplate.query(
+                "SELECT partner_id FROM \"user\" WHERE LOWER(username) = LOWER(?)",
+                (rs, rowNum) -> rs.getObject("partner_id") != null ? rs.getInt("partner_id") : null,
+                auth.getName()
+        );
+        Integer partnerId = partnerRows.isEmpty() ? null : partnerRows.getFirst();
+        List<Integer> unitIds = jdbcTemplate.query(
+                """
+                SELECT uu.unit_id
+                FROM user_unit uu
+                JOIN "user" u ON u.user_id = uu.user_id
+                WHERE LOWER(u.username) = LOWER(?)
+                ORDER BY uu.unit_id ASC
+                """,
+                (rs, rowNum) -> rs.getInt("unit_id"),
+                auth.getName()
+        );
+        return new UserPromoScope(partnerId, unitIds);
     }
 
     private Map<Long, List<PromoBrandDto>> loadAllPromoBrands() {
@@ -382,6 +425,14 @@ public class PromoController {
     public PromoDetailDto getDetails(@PathVariable Long id) {
         PromoEntity promo = promoRepository.findById(Objects.requireNonNull(id))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Promo tidak ditemukan"));
+        UserPromoScope scope = resolveUserPromoScope();
+        if (scope.partnerId() != null && !Objects.equals(scope.partnerId(), promo.getPartnerId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Anda tidak memiliki akses ke promo ini");
+        }
+        if (scope.allowedUnitIds() != null && !scope.allowedUnitIds().isEmpty()
+                && promo.getUnitId() != null && !scope.allowedUnitIds().contains(promo.getUnitId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Anda tidak memiliki akses ke promo unit ini");
+        }
 
         List<PromoBrandDto> brands = jdbcTemplate.query("""
                 SELECT b.brand_id, b.brand_code, b.brand_name

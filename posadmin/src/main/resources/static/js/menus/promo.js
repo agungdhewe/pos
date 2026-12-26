@@ -1159,7 +1159,11 @@ registerMenu('promo', {
         document.getElementById('promoResetBtn')?.addEventListener('click', () => {
             document.getElementById('promoSearch').value = '';
             if (promoUnitFilterEl) promoUnitFilterEl.value = '';
-            if (promoPartnerFilterEl) promoPartnerFilterEl.value = '';
+            if (promoPartnerFilterEl) {
+                promoPartnerFilterEl.value = (state.userRoleCode === 'PARTNER' && state.userPartnerId != null)
+                    ? String(state.userPartnerId)
+                    : '';
+            }
             refreshPromoBrandFilterDropdown();
             if (promoBrandFilterEl) promoBrandFilterEl.value = '';
             document.getElementById('promoTypeFilter').value = '';

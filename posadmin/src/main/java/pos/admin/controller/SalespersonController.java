@@ -12,6 +12,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -146,7 +148,68 @@ public class SalespersonController {
             sql.append(" AND sp.is_active = ?");
             params.add(isActive);
         }
+        UserSalespersonScope scope = resolveUserSalespersonScope();
+        if (scope.partnerId() != null) {
+            sql.append(" AND sp.partner_id = ?");
+            params.add(scope.partnerId());
+        }
+        if (scope.allowedSiteIds() != null && !scope.allowedSiteIds().isEmpty()) {
+            sql.append(" AND sp.site_id IN (");
+            for (int i = 0; i < scope.allowedSiteIds().size(); i++) {
+                if (i > 0) sql.append(", ");
+                sql.append("?");
+                params.add(scope.allowedSiteIds().get(i));
+            }
+            sql.append(")");
+        }
+        if (scope.allowedUnitIds() != null && !scope.allowedUnitIds().isEmpty()) {
+            sql.append(" AND EXISTS (SELECT 1 FROM site_unit su WHERE su.site_id = sp.site_id AND su.unit_id IN (");
+            for (int i = 0; i < scope.allowedUnitIds().size(); i++) {
+                if (i > 0) sql.append(", ");
+                sql.append("?");
+                params.add(scope.allowedUnitIds().get(i));
+            }
+            sql.append("))");
+        }
         return sql.toString();
+    }
+
+    private record UserSalespersonScope(Integer partnerId, List<Integer> allowedUnitIds, List<Integer> allowedSiteIds) {}
+
+    private UserSalespersonScope resolveUserSalespersonScope() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || auth.getName() == null || auth.getName().isBlank()) {
+            return new UserSalespersonScope(null, List.of(), List.of());
+        }
+        List<Integer> partnerRows = jdbcTemplate.query(
+                "SELECT partner_id FROM \"user\" WHERE LOWER(username) = LOWER(?)",
+                (rs, rowNum) -> rs.getObject("partner_id") != null ? rs.getInt("partner_id") : null,
+                auth.getName()
+        );
+        Integer partnerId = partnerRows.isEmpty() ? null : partnerRows.getFirst();
+        List<Integer> unitIds = jdbcTemplate.query(
+                """
+                SELECT uu.unit_id
+                FROM user_unit uu
+                JOIN "user" u ON u.user_id = uu.user_id
+                WHERE LOWER(u.username) = LOWER(?)
+                ORDER BY uu.unit_id ASC
+                """,
+                (rs, rowNum) -> rs.getInt("unit_id"),
+                auth.getName()
+        );
+        List<Integer> siteIds = jdbcTemplate.query(
+                """
+                SELECT us.site_id
+                FROM user_site us
+                JOIN "user" u ON u.user_id = us.user_id
+                WHERE LOWER(u.username) = LOWER(?)
+                ORDER BY us.site_id ASC
+                """,
+                (rs, rowNum) -> rs.getInt("site_id"),
+                auth.getName()
+        );
+        return new UserSalespersonScope(partnerId, unitIds, siteIds);
     }
 
     @GetMapping("/{id}")

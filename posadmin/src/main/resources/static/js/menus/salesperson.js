@@ -130,7 +130,12 @@ registerMenu('salesperson', {
             document.getElementById('spUnitFilter').value = '';
             refreshSpSiteFilterDropdown();
             document.getElementById('spSiteFilter').value = '';
-            document.getElementById('spPartnerFilter').value = '';
+            const partnerEl = document.getElementById('spPartnerFilter');
+            if (partnerEl) {
+                partnerEl.value = (state.userRoleCode === 'PARTNER' && state.userPartnerId != null)
+                    ? String(state.userPartnerId)
+                    : '';
+            }
             document.getElementById('spActiveFilter').value = '';
             resetTabPage('salesperson');
             loadTab('salesperson');
