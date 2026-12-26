@@ -40,6 +40,13 @@ body.app-shell > footer {
     }
 }
 
+.sidebar-menu-search-wrap {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background-color: var(--bs-body-bg);
+}
+
 @media (max-width: 1199.98px) {
     .app-sidebar-col {
         width: 0 !important;
