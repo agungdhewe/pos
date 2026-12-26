@@ -242,14 +242,18 @@ export async function loadMe() {
             state.userPartnerId = me.partnerId ?? null;
             state.allowedMenus = Array.isArray(me.allowedMenus) ? me.allowedMenus : null;
             state.allowViewItemCost = Boolean(me.allowViewItemCost);
-            const userInfoEl = document.getElementById('navbarUserInfo');
-            if (userInfoEl) {
-                const displayName = me.fullName || me.username || '';
+            const userNameEl = document.getElementById('navbarUserName');
+            const userBadgeEl = document.getElementById('navbarUserBadge');
+            if (userNameEl) {
+                userNameEl.textContent = me.fullName || me.username || '';
+            }
+            if (userBadgeEl) {
                 const isPartner = String(me.roleCode || '').toUpperCase() === 'PARTNER';
                 const badgeText = isPartner && me.partnerName
                     ? me.partnerName
                     : (me.roleName || me.roleCode || '');
-                userInfoEl.textContent = badgeText ? `${displayName} (${badgeText})` : displayName;
+                userBadgeEl.textContent = badgeText;
+                userBadgeEl.classList.toggle('d-none', !badgeText);
             }
             const copyEl = document.getElementById('footerCopyright');
             if (copyEl && me.footerCopyright) {
