@@ -57,12 +57,32 @@ public class AuthController {
                 (rs, rowNum) -> rs.getInt("site_id"),
                 authentication.getName()
         );
-        return Map.of(
-                "username", authentication.getName(),
-                "roles", roles,
-                "allowedSiteIds", allowedSiteIds,
-                "footerCopyright", footerCopyright,
-                "buildTime", BUILD_TIME_FMT.format(buildInstant)
+        List<Integer> allowedUnitIds = jdbcTemplate.query(
+                """
+                SELECT uu.unit_id
+                FROM user_unit uu
+                JOIN "user" u ON u.user_id = uu.user_id
+                WHERE LOWER(u.username) = LOWER(?)
+                ORDER BY uu.unit_id ASC
+                """,
+                (rs, rowNum) -> rs.getInt("unit_id"),
+                authentication.getName()
         );
+        List<Integer> partnerRows = jdbcTemplate.query(
+                "SELECT partner_id FROM \"user\" WHERE LOWER(username) = LOWER(?)",
+                (rs, rowNum) -> rs.getObject("partner_id") != null ? rs.getInt("partner_id") : null,
+                authentication.getName()
+        );
+        Integer partnerId = partnerRows.isEmpty() ? null : partnerRows.getFirst();
+
+        Map<String, Object> result = new java.util.HashMap<>();
+        result.put("username", authentication.getName());
+        result.put("roles", roles);
+        result.put("allowedSiteIds", allowedSiteIds);
+        result.put("allowedUnitIds", allowedUnitIds);
+        result.put("partnerId", partnerId);
+        result.put("footerCopyright", footerCopyright);
+        result.put("buildTime", BUILD_TIME_FMT.format(buildInstant));
+        return result;
     }
 }

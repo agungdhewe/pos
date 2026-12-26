@@ -8,6 +8,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -161,7 +163,48 @@ public class BrandController {
             where.append(" AND b.is_active = ?");
             params.add(isActive);
         }
+        UserBrandScope scope = resolveUserBrandScope();
+        if (scope.partnerId() != null) {
+            where.append(" AND b.partner_id = ?");
+            params.add(scope.partnerId());
+        }
+        if (scope.allowedUnitIds() != null && !scope.allowedUnitIds().isEmpty()) {
+            where.append(" AND b.unit_id IN (");
+            for (int i = 0; i < scope.allowedUnitIds().size(); i++) {
+                if (i > 0) where.append(", ");
+                where.append("?");
+                params.add(scope.allowedUnitIds().get(i));
+            }
+            where.append(")");
+        }
         return where.toString();
+    }
+
+    private record UserBrandScope(Integer partnerId, List<Integer> allowedUnitIds) {}
+
+    private UserBrandScope resolveUserBrandScope() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || auth.getName() == null || auth.getName().isBlank()) {
+            return new UserBrandScope(null, List.of());
+        }
+        List<Integer> partnerRows = jdbcTemplate.query(
+                "SELECT partner_id FROM \"user\" WHERE LOWER(username) = LOWER(?)",
+                (rs, rowNum) -> rs.getObject("partner_id") != null ? rs.getInt("partner_id") : null,
+                auth.getName()
+        );
+        Integer partnerId = partnerRows.isEmpty() ? null : partnerRows.getFirst();
+        List<Integer> unitIds = jdbcTemplate.query(
+                """
+                SELECT uu.unit_id
+                FROM user_unit uu
+                JOIN "user" u ON u.user_id = uu.user_id
+                WHERE LOWER(u.username) = LOWER(?)
+                ORDER BY uu.unit_id ASC
+                """,
+                (rs, rowNum) -> rs.getInt("unit_id"),
+                auth.getName()
+        );
+        return new UserBrandScope(partnerId, unitIds);
     }
 
     private List<BrandDto> queryBrandRows(String sql, Object[] args) {
@@ -229,6 +272,13 @@ public class BrandController {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Brand tidak ditemukan");
         }
         BrandHeaderRow h = headers.getFirst();
+        UserBrandScope scope = resolveUserBrandScope();
+        if (scope.partnerId() != null && !Objects.equals(scope.partnerId(), h.partnerId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Anda tidak memiliki akses ke brand partner ini.");
+        }
+        if (scope.allowedUnitIds() != null && !scope.allowedUnitIds().isEmpty() && !scope.allowedUnitIds().contains(h.unitId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Anda tidak memiliki akses ke brand unit ini.");
+        }
 
         List<BrandSiteDto> sites = jdbcTemplate.query("""
                 SELECT

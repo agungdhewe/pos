@@ -159,7 +159,10 @@ registerMenu('brand', {
             document.getElementById('brandFilterName').value = '';
             document.getElementById('brandFilterUnit').value = '';
             document.getElementById('brandFilterConsignment').value = '';
-            document.getElementById('brandFilterPartner').value = '';
+            const partnerEl = document.getElementById('brandFilterPartner');
+            if (partnerEl) {
+                partnerEl.value = state.userPartnerId != null ? String(state.userPartnerId) : '';
+            }
             document.getElementById('brandFilterActive').value = '';
             resetTabPage('brand');
             loadTab('brand');

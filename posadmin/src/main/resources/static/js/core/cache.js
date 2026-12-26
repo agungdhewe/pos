@@ -51,14 +51,28 @@ export function refreshSpSiteFilterDropdown() {
     select.value = filtered.some(s => String(s.siteId) === String(current)) ? current : '';
 }
 
+async function ensureMeLoaded() {
+    if (Array.isArray(state.allowedSiteIds) && Array.isArray(state.allowedUnitIds)) return;
+    try {
+        const meRes = await fetch('/api/admin/me');
+        if (meRes.ok) {
+            const meData = await meRes.json();
+            state.allowedSiteIds = Array.isArray(meData.allowedSiteIds) ? meData.allowedSiteIds : [];
+            state.allowedUnitIds = Array.isArray(meData.allowedUnitIds) ? meData.allowedUnitIds : [];
+            state.userPartnerId = meData.partnerId ?? null;
+        }
+    } catch (_) {}
+}
+
 export async function loadUnits() {
     try {
+        await ensureMeLoaded();
         const res = await fetch('/api/admin/units');
         if (!res.ok) return;
         state.allUnitsCache = await res.json();
         const opts = '<option value="">Semua Unit</option>' +
             state.allUnitsCache.map(u => `<option value="${u.unitId}">${u.unitCode} - ${u.unitName}</option>`).join('');
-        ['skuUnitFilter', 'promoUnitFilter', 'spUnitFilter', 'siteUnitFilter', 'brandFilterUnit'].forEach(id => {
+        ['skuUnitFilter', 'promoUnitFilter', 'spUnitFilter', 'siteUnitFilter'].forEach(id => {
             const el = document.getElementById(id);
             if (el) {
                 const cur = el.value;
@@ -66,19 +80,38 @@ export async function loadUnits() {
                 el.value = cur;
             }
         });
+        const brandUnitEl = document.getElementById('brandFilterUnit');
+        if (brandUnitEl) {
+            const allowedUnitSet = Array.isArray(state.allowedUnitIds) && state.allowedUnitIds.length > 0
+                ? new Set(state.allowedUnitIds.map(Number))
+                : null;
+            const allowedUnits = allowedUnitSet
+                ? state.allUnitsCache.filter(u => allowedUnitSet.has(Number(u.unitId)))
+                : state.allUnitsCache;
+            const cur = brandUnitEl.value;
+            brandUnitEl.innerHTML = '<option value="">Semua Unit</option>' +
+                allowedUnits.map(u => `<option value="${u.unitId}">${u.unitCode} - ${u.unitName}</option>`).join('');
+            brandUnitEl.value = allowedUnits.some(u => String(u.unitId) === String(cur)) ? cur : '';
+        }
     } catch (_) {}
 }
 
 export async function loadPartners() {
     try {
+        await ensureMeLoaded();
         const res = await fetch('/api/admin/partners/options');
         if (!res.ok) return;
         state.allPartnersCache = await res.json();
         ['brandFilterPartner', 'skuPartnerFilter', 'promoPartnerFilter', 'spPartnerFilter', 'userFilterPartner'].forEach(id => {
             const el = document.getElementById(id);
             if (el) {
-                const cur = state.allPartnersCache.some(p => String(p.partnerId) === String(el.value)) ? el.value : '';
-                populatePartnerSelectEl(el, cur, 'Semua Partner', { isFilterBar: true });
+                if (id === 'brandFilterPartner' && state.userPartnerId != null) {
+                    el.disabled = true;
+                    populatePartnerSelectEl(el, String(state.userPartnerId), 'Semua Partner', { isFilterBar: true });
+                } else {
+                    const cur = state.allPartnersCache.some(p => String(p.partnerId) === String(el.value)) ? el.value : '';
+                    populatePartnerSelectEl(el, cur, 'Semua Partner', { isFilterBar: true });
+                }
             }
         });
     } catch (_) {}
@@ -160,15 +193,7 @@ export async function loadSites() {
         }
         const salesSelect = document.getElementById('salesSiteFilter');
         if (salesSelect) {
-            if (!Array.isArray(state.allowedSiteIds)) {
-                try {
-                    const meRes = await fetch('/api/admin/me');
-                    if (meRes.ok) {
-                        const meData = await meRes.json();
-                        state.allowedSiteIds = Array.isArray(meData.allowedSiteIds) ? meData.allowedSiteIds : [];
-                    }
-                } catch (_) {}
-            }
+            await ensureMeLoaded();
             const allowedSet = Array.isArray(state.allowedSiteIds) && state.allowedSiteIds.length > 0
                 ? new Set(state.allowedSiteIds.map(Number))
                 : null;
