@@ -103,6 +103,15 @@ export function formatCell(col, val, row) {
             ? '<span class="badge text-bg-success">Aktif</span>'
             : '<span class="badge text-bg-secondary">Nonaktif</span>';
     }
+    if (col === 'allowWebLogin' || col === 'allowViewItemCost') {
+        return val
+            ? '<span class="badge text-bg-success">Ya</span>'
+            : '<span class="badge text-bg-secondary">Tidak</span>';
+    }
+    if (col === 'roleMenusSummary' && row) {
+        const count = Array.isArray(row.menuKeys) ? row.menuKeys.length : 0;
+        return `<span class="badge bg-info-subtle text-info-emphasis border border-info-subtle">${count} Menu</span>`;
+    }
     if (col === 'online') {
         return val
             ? '<span class="badge text-bg-success"><i class="bi bi-circle-fill me-1" style="font-size:0.5rem;"></i>Online</span>'

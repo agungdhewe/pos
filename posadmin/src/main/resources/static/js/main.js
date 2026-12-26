@@ -64,9 +64,19 @@ async function bootstrapApp() {
     initCrudForm();
 
     await loadMe();
+    const allowedMenuSet = Array.isArray(state.allowedMenus) ? new Set(state.allowedMenus) : null;
+    let firstAllowedTab = null;
+    document.querySelectorAll('#adminTabs .nav-link').forEach(btn => {
+        const tabKey = btn.dataset.tab;
+        const allowed = !allowedMenuSet || allowedMenuSet.has(tabKey);
+        btn.closest('li')?.classList.toggle('d-none', !allowed);
+        if (allowed && !firstAllowedTab) firstAllowedTab = tabKey;
+    });
+    document.getElementById('adminTabs')?.classList.remove('d-none');
     await Promise.all([loadUnits(), loadPartners(), loadBrands(), loadSites(), loadSitetypes(), loadSitegrades(), loadRoles()]);
     loadSalesTerminals('');
-    loadTab('dashboard');
+    const initialTab = (!allowedMenuSet || allowedMenuSet.has('dashboard')) ? 'dashboard' : (firstAllowedTab || 'dashboard');
+    loadTab(initialTab);
 }
 
 bootstrapApp();

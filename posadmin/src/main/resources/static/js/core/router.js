@@ -104,7 +104,7 @@ export async function loadTab(tab) {
             if (handler.renderActions) {
                 actions = handler.renderActions(r, idx, editable, idVal);
             } else if (hasActionsTemplate) {
-                actions = renderTemplate(tab, 'actions', { idx, editable, idVal });
+                actions = renderTemplate(tab, 'actions', { idx, editable, isAdmin: state.isAdmin, idVal });
             } else if (editable) {
                 actions = `<td class="text-nowrap row-actions-cell">
                     <button class="btn btn-outline-primary btn-sm me-1 edit-btn" data-idx="${idx}">Edit</button>

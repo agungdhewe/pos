@@ -11,7 +11,7 @@ export const endpoints = {
     terminal: { title: 'Terminal', url: '/api/admin/terminals', cols: ['terminalId', 'terminalCode', 'siteId', 'terminalName', 'online', 'lastSyncAt', 'isActive'] },
     user: { title: 'User', url: '/api/admin/users', cols: ['userId', 'username', 'fullName', 'email', 'roleLabel', 'partnerLabel', 'managedUnits', 'managedSites', 'lastLoginAt', 'isActive'] },
     salesperson: { title: 'Sales Person (SPG)', url: '/api/admin/salespersons', cols: ['salespersonId', 'salespersonCode', 'salespersonName', 'siteLabel', 'partnerLabel', 'managedUnits', 'totalTxCount', 'totalSalesAmount', 'isActive'] },
-    role: { title: 'Role', url: '/api/admin/roles', cols: ['roleId', 'roleCode', 'roleName'] },
+    role: { title: 'Role', url: '/api/admin/roles', cols: ['roleId', 'roleCode', 'roleName', 'allowWebLogin', 'allowViewItemCost', 'roleMenusSummary'] },
     promo: { title: 'Promo', url: '/api/admin/promos', cols: ['promoId', 'promoCode', 'promoName', 'promoUnitBrand', 'promoType', 'promoBenefit', 'promoPeriod', 'scheduleStatus', 'promoScope', 'priority', 'isActive'] },
     sitePrice: { title: 'Harga per Site', url: '/api/admin/branch-prices', cols: ['siteCode', 'skuCode', 'skuName', 'sellprice', 'disctype', 'discvalue', 'effectiveFrom', 'effectiveTo'] },
     report: { title: 'Laporan Penjualan & Shift', url: '/api/admin/reports/summary' },

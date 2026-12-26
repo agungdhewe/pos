@@ -75,12 +75,63 @@ public class AuthController {
         );
         Integer partnerId = partnerRows.isEmpty() ? null : partnerRows.getFirst();
 
+        List<String> allowedMenus = jdbcTemplate.query(
+                """
+                SELECT rm.menu_key
+                FROM role_menu rm
+                JOIN "user" u ON u.role_id = rm.role_id
+                WHERE LOWER(u.username) = LOWER(?)
+                ORDER BY rm.menu_key ASC
+                """,
+                (rs, rowNum) -> rs.getString("menu_key"),
+                authentication.getName()
+        );
+        List<Boolean> costFlags = jdbcTemplate.query(
+                """
+                SELECT r.allow_view_item_cost
+                FROM role r
+                JOIN "user" u ON u.role_id = r.role_id
+                WHERE LOWER(u.username) = LOWER(?)
+                """,
+                (rs, rowNum) -> rs.getBoolean("allow_view_item_cost"),
+                authentication.getName()
+        );
+        boolean allowViewItemCost = !costFlags.isEmpty() && Boolean.TRUE.equals(costFlags.getFirst());
+
+        List<Map<String, Object>> userMetaRows = jdbcTemplate.queryForList(
+                """
+                SELECT u.full_name, r.role_code, r.role_name, p.partner_name
+                FROM "user" u
+                LEFT JOIN role r ON r.role_id = u.role_id
+                LEFT JOIN partner p ON p.partner_id = u.partner_id
+                WHERE LOWER(u.username) = LOWER(?)
+                """,
+                authentication.getName()
+        );
+        String fullName = authentication.getName();
+        String roleCode = "";
+        String roleName = "";
+        String partnerName = null;
+        if (!userMetaRows.isEmpty()) {
+            Map<String, Object> row = userMetaRows.getFirst();
+            if (row.get("full_name") != null) fullName = String.valueOf(row.get("full_name"));
+            if (row.get("role_code") != null) roleCode = String.valueOf(row.get("role_code"));
+            if (row.get("role_name") != null) roleName = String.valueOf(row.get("role_name"));
+            if (row.get("partner_name") != null) partnerName = String.valueOf(row.get("partner_name"));
+        }
+
         Map<String, Object> result = new java.util.HashMap<>();
         result.put("username", authentication.getName());
+        result.put("fullName", fullName);
+        result.put("roleCode", roleCode);
+        result.put("roleName", roleName);
+        result.put("partnerName", partnerName);
         result.put("roles", roles);
         result.put("allowedSiteIds", allowedSiteIds);
         result.put("allowedUnitIds", allowedUnitIds);
         result.put("partnerId", partnerId);
+        result.put("allowedMenus", allowedMenus);
+        result.put("allowViewItemCost", allowViewItemCost);
         result.put("footerCopyright", footerCopyright);
         result.put("buildTime", BUILD_TIME_FMT.format(buildInstant));
         return result;

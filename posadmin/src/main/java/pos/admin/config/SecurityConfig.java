@@ -5,6 +5,7 @@ import org.springframework.context.ApplicationListener;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.event.AuthenticationSuccessEvent;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -33,12 +34,16 @@ public class SecurityConfig {
             UserEntity user = userRepository.findByUsername(username)
                     .filter(u -> Boolean.TRUE.equals(u.getIsActive()))
                     .orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));
-            String roleCode = Optional.ofNullable(user.getRoleId())
+            pos.admin.entity.RoleEntity role = Optional.ofNullable(user.getRoleId())
                     .flatMap(roleRepository::findById)
-                    .map(role -> role.getRoleCode())
-                    .filter(code -> code != null && !code.isBlank())
+                    .orElseThrow(() -> new DisabledException("Role pengguna tidak ditemukan."));
+            String roleCode = Optional.ofNullable(role.getRoleCode())
+                    .filter(code -> !code.isBlank())
                     .map(code -> code.trim().toUpperCase())
                     .orElse("CASHIER");
+            if (!Boolean.TRUE.equals(role.getAllowWebLogin())) {
+                throw new DisabledException("Role " + roleCode + " tidak diizinkan login ke Web Admin.");
+            }
             return User.withUsername(user.getUsername())
                     .password(user.getPasswordHash() != null ? user.getPasswordHash() : "")
                     .roles(roleCode)
@@ -52,7 +57,7 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/login.html", "/styles.css", "/favicon.ico").permitAll()
-                        .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "SUPERVISOR", "PARTNER")
+                        .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "SUPERVISOR", "PARTNER", "MANAGER")
                         .anyRequest().authenticated()
                 )
                 .formLogin(form -> form

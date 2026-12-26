@@ -60,6 +60,8 @@ async function ensureMeLoaded() {
             state.allowedSiteIds = Array.isArray(meData.allowedSiteIds) ? meData.allowedSiteIds : [];
             state.allowedUnitIds = Array.isArray(meData.allowedUnitIds) ? meData.allowedUnitIds : [];
             state.userPartnerId = meData.partnerId ?? null;
+            state.allowedMenus = Array.isArray(meData.allowedMenus) ? meData.allowedMenus : null;
+            state.allowViewItemCost = Boolean(meData.allowViewItemCost);
         }
     } catch (_) {}
 }
@@ -235,6 +237,20 @@ export async function loadMe() {
         if (res.ok) {
             const me = await res.json();
             state.isAdmin = Array.isArray(me.roles) && me.roles.includes('ROLE_ADMIN');
+            state.allowedSiteIds = Array.isArray(me.allowedSiteIds) ? me.allowedSiteIds : [];
+            state.allowedUnitIds = Array.isArray(me.allowedUnitIds) ? me.allowedUnitIds : [];
+            state.userPartnerId = me.partnerId ?? null;
+            state.allowedMenus = Array.isArray(me.allowedMenus) ? me.allowedMenus : null;
+            state.allowViewItemCost = Boolean(me.allowViewItemCost);
+            const userInfoEl = document.getElementById('navbarUserInfo');
+            if (userInfoEl) {
+                const displayName = me.fullName || me.username || '';
+                const isPartner = String(me.roleCode || '').toUpperCase() === 'PARTNER';
+                const badgeText = isPartner && me.partnerName
+                    ? me.partnerName
+                    : (me.roleName || me.roleCode || '');
+                userInfoEl.textContent = badgeText ? `${displayName} (${badgeText})` : displayName;
+            }
             const copyEl = document.getElementById('footerCopyright');
             if (copyEl && me.footerCopyright) {
                 copyEl.innerHTML = me.footerCopyright;
