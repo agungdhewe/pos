@@ -242,8 +242,16 @@ public class BrandController {
                     (SELECT COUNT(*) FROM sku s WHERE s.brand_id = b.brand_id) AS total_skus,
                     (SELECT COUNT(*) FROM sku s WHERE s.brand_id = b.brand_id AND NOT s.sku_isdisabled) AS active_skus,
                     (SELECT COUNT(*) FROM promoitem p
-                     WHERE EXISTS (SELECT 1 FROM promoitem_brand pb WHERE pb.promoitem_id = p.promoitem_id AND pb.brand_id = b.brand_id)
-                        OR (NOT EXISTS (SELECT 1 FROM promoitem_brand pb0 WHERE pb0.promoitem_id = p.promoitem_id)
+                     WHERE EXISTS (
+                         SELECT 1 FROM promoitem_target pt
+                         WHERE pt.promoitem_id = p.promoitem_id
+                           AND pt.target_type = 'BRAND'
+                           AND (UPPER(pt.target_code) = UPPER(b.brand_code) OR pt.target_code = CAST(b.brand_id AS VARCHAR))
+                     )
+                        OR (NOT EXISTS (
+                         SELECT 1 FROM promoitem_target pt0
+                         WHERE pt0.promoitem_id = p.promoitem_id AND pt0.target_type = 'BRAND'
+                     )
                             AND (p.unit_id = b.unit_id OR p.unit_id IS NULL)
                             AND (p.partner_id IS NULL OR p.partner_id = b.partner_id))
                     ) AS total_promos
@@ -368,9 +376,12 @@ public class BrandController {
             if (!Objects.equals(oldUnitId, req.unitId())) {
                 Long promoRef = jdbcTemplate.queryForObject("""
                         SELECT COUNT(*)
-                        FROM promoitem_brand pb
-                        JOIN promoitem p ON p.promoitem_id = pb.promoitem_id
-                        WHERE pb.brand_id = ? AND p.unit_id IS NOT NULL AND p.unit_id <> ?
+                        FROM promoitem_target pt
+                        JOIN promoitem p ON p.promoitem_id = pt.promoitem_id
+                        JOIN brand br ON br.brand_id = ?
+                        WHERE pt.target_type = 'BRAND'
+                          AND (UPPER(pt.target_code) = UPPER(br.brand_code) OR pt.target_code = CAST(br.brand_id AS VARCHAR))
+                          AND p.unit_id IS NOT NULL AND p.unit_id <> ?
                         """,
                         Long.class, id, req.unitId()
                 );

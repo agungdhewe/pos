@@ -3,7 +3,7 @@
 ---
 
 ## 1. Tujuan & Ruang Lingkup
-- **Fungsi utama:** Mengelola aturan promo terpusat untuk kebutuhan **Department Store (owned & consignment)**, **Fashion**, dan **Swalayan / Mart** — mencakup tipe `ITEM_DISC`, `TX_DISC`, `BUY_X_GET_Y` (GWP / PWP), dan `BUNDLE` dengan cakupan Unit, Partner konsinyasi, Multi-Brand, Site, Pembayaran/BIN, Channel, target item (termasuk `EXCLUDE`), Tier Qty/Nominal/Member, Cost Sharing (`COMPANY` / `PARTNER` / `BANK` / `SHARED`), serta workflow **Request & Approval**.
+- **Fungsi utama:** Mengelola aturan promo terpusat untuk kebutuhan **Department Store (owned & consignment)**, **Fashion**, dan **Swalayan / Mart** — mencakup tipe `ITEM_DISC`, `TX_DISC`, `BUY_X_GET_Y` (GWP / PWP), dan `BUNDLE` dengan kepemilikan Unit/Partner, cakupan Site, Pembayaran/BIN, Channel, target item satu pintu di `promoitem_target` (`BRAND`, `GROUP`, `CATEGORY`, `SEASON`, `PRODUCT`, `SKU`, termasuk `EXCLUDE`), Tier Qty/Nominal/Member, Cost Sharing (`COMPANY` / `PARTNER` / `BANK` / `SHARED`), serta workflow **Request & Approval**.
 - **Endpoint API:** `/api/admin/promoitems` (juga `/api/admin/promos`):
   - **Eksisting:** `GET /`, `GET /{id}/details`, `GET /target-options`, `POST /`, `DELETE /{id}`, mutasi item (`/{id}/items`, `/{id}/items/{itemId}`), site (`/{id}/sites`), dan tier (`/{id}/tiers`, `/{id}/tiers/{tierId}`) (`PromoController`).
   - **Rancangan Baru:** `POST /{id}/request`, `POST /{id}/approve`, `POST /{id}/return`, `POST /{id}/reject`, `POST /{id}/clone`.
@@ -14,11 +14,11 @@
 ## 2. Entitas, Relasi & Aturan Data
 - **Tabel / Entitas utama:** `promoitem` (`PromoEntity`, PK `promoitem_id` `BIGINT`).
 - **Tabel anak (`ON DELETE CASCADE`, PK integer `int2`/`int4`/`int8`):**
-  - `promoitem_brand` — cakupan multi-brand (kosong = semua brand sesuai irisan Unit & Partner).
-  - `promoitem_site` — cakupan site spesifik (kosong = Nasional / semua site sesuai cakupan Unit & Brand).
-  - `promoitem_target` — target item promo:
-    - `target_type`: eksisting `UNIT | BRAND | CATEGORY | SKU`; rancangan *(P1)* menambah `GROUP | SEASON | PRODUCT` (memanfaatkan `gro_id`, `ctg_id`, `sea_id`, `product_code` pada tabel `sku`).
-    - `item_role`: eksisting `TRIGGER | REWARD`; rancangan *(P0)* menambah `EXCLUDE` (pengecualian koleksi/SKU tertentu dari promo).
+  - `promoitem_site` — cakupan site spesifik (kosong = Nasional / semua site sesuai cakupan Unit & Target).
+  - `promoitem_target` — **satu pintu** seluruh aturan item promo *(Opsi B — tabel `promoitem_brand` dan `target_type = 'UNIT'` dihapus)*:
+    - `target_type`: `BRAND | GROUP | CATEGORY | SEASON | PRODUCT | SKU` (nilai `'UNIT'` dihapus karena kepemilikan/cakupan unit sudah diwakili `promoitem.unit_id`).
+    - Referensi master: `BRAND` → `brand.brand_code` (`brand.brand_id`), `GROUP` → `gro.gro_id` (`sku.gro_id`, lihat [group.md](group.md)), `CATEGORY` → `ctg.ctg_id` (`sku.ctg_id`, lihat [category.md](category.md)), `SEASON` → `sea.sea_id` 3 digit (`sku.sea_id`, lihat [season.md](season.md)), dan `PRODUCT` → `sku.product_code`.
+    - `item_role`: `TRIGGER | REWARD | EXCLUDE` (`EXCLUDE` untuk pengecualian koleksi/SKU tertentu dari promo).
     - `target_code`, `min_qty`.
   - `promoitem_tier` — tier diskon bertingkat: `min_qty`, `min_amount` *(P1, default `0`)*, `customer_tier` (`ALL` | `REGULAR` | `MEMBER` | `VIP`), `discount_type`, `discount_value`.
   - `promoitem_payment` *(rancangan P1)* — `(promoitem_payment_id PK, promoitem_id, paymentmethod_id, binset_id nullable)`; kosong = berlaku semua metode pembayaran.
@@ -60,10 +60,11 @@
   3. **`RETURNED`** (`isRequested=false`, `isApproved=false`) — Dikembalikan oleh approver dengan `approval_note`; requestor dapat merevisi dan submit request ulang.
   4. **`APPROVED`** (`isRequested=true`, `isApproved=true`) — Disetujui oleh approver; terkunci dari edit requestor, `sync_version` dinaikkan, dan **hanya promo `APPROVED` + `is_active = TRUE` yang disinkronkan ke `pos-api` / `pos-desktop`**.
   5. **`REJECTED`** (`isRequested=true`, `isApproved=false`) — Ditolak final oleh approver dengan `approval_note`; terkunci dan tidak dapat disinkronkan.
-- **`scheduleStatus`** (dihitung dinamis dari `start_at` dan `end_at` pada promo yang `APPROVED`):
-  1. **`RUNNING`** *(hijau)* — `start_at <= CURRENT_TIMESTAMP <= end_at`
-  2. **`PENDING`** *(kuning)* — `start_at > CURRENT_TIMESTAMP`
-  3. **`FINISH`** *(abu-abu)* — `end_at < CURRENT_TIMESTAMP` (di grid UI baris dibuat *greyed out* kecuali kolom Aksi)
+- **`scheduleStatus`** (dihitung dinamis dari `start_at`, `end_at`, `approval_status`, dan `is_active`):
+  1. **`RUNNING`** *(hijau)* — `start_at <= CURRENT_TIMESTAMP <= end_at` **dan** `approval_status = 'APPROVED'` **dan** `is_active = TRUE`
+  2. **`NOT_RUNNING`** *(merah / Not Running)* — `start_at <= CURRENT_TIMESTAMP <= end_at` **tetapi** `approval_status <> 'APPROVED'` **atau** `is_active = FALSE`
+  3. **`PENDING`** *(kuning)* — `start_at > CURRENT_TIMESTAMP`
+  4. **`FINISH`** *(abu-abu)* — `end_at < CURRENT_TIMESTAMP` (di grid UI baris dibuat *greyed out* kecuali kolom Aksi)
 - **`sync_version`** dinaikkan (`COALESCE(MAX(sync_version), 0) + 1`) saat promo berubah ke `APPROVED` atau saat perubahan `is_active` pada promo yang sudah disetujui.
 
 ---
@@ -98,7 +99,6 @@
   - `PARTNER` → `(0, 100, 0)` (wajib `partner_id IS NOT NULL` atau berlaku pada SKU konsinyasi).
   - `BANK` → `(0, 0, 100)` (disarankan menyertakan `promoitem_payment` dengan `paymentmethod_id` / `binset_id` serta `funding_bank_note`).
   - `SHARED` → minimal 2 pihak bernilai `> 0` dan total wajib `= 100.00`.
-- **Validasi Cakupan Brand (`brandIds`):** jika `unitId != null`, setiap brand yang dipilih wajib memiliki `brand.unit_id == unitId`; jika `partnerId != null`, setiap brand wajib memiliki `brand.partner_id == partnerId`.
 - **Validasi Bundling:** jika `promoType == "BUNDLE"` dan `discountType == "BUNDLE_PRICE"`, `bundlePrice` wajib `> 0` dan `discountValue` dipaksa `0`.
 - **Mode Pencocokan Item (`MIX_MATCH` vs `ALL_REQUIRED`) & Kuota Grup:**
   - `itemMatchMode`: `"MIX_MATCH"` atau `"ALL_REQUIRED"`.
@@ -106,17 +106,19 @@
   - Kelipatan *(P0)*: jika `is_multiple = TRUE`, benefit dapat diterapkan berulang per kelipatan `triggerQty` hingga batas `max_multiple_per_tx` (jika diisi).
   - Mode reward *(P0)*: `reward_apply_mode` menentukan item yang mendapat potongan/gratis (`CHEAPEST` default, `MOST_EXPENSIVE`, atau `FIXED_REWARD`).
 - **Validasi Item Target (`validateItemAgainstPromoScope`):**
-  - Target wajib selaras dengan `unit_id`, `promoitem_brand`, dan `partner_id` milik promo (untuk `BRAND`, diizinkan jika `brand.partner_id == promo.partnerId` atau ada `sku` milik `brand_id` & `partner_id` tersebut; untuk `SKU`, `sku.partner_id` harus sama persis dengan `promo.partnerId`).
+  - Seluruh aturan pemilihan item (`BRAND`, `GROUP`, `CATEGORY`, `SEASON`, `PRODUCT`, `SKU`) dikelola **satu pintu** di `promoitem_target` (tanpa duplikasi `promoitem_brand` maupun `target_type = 'UNIT'`).
+  - Target `TRIGGER` wajib selaras dengan `unit_id` dan `partner_id` milik promo (untuk `BRAND`, jika `promo.unitId != null` maka `brand.unit_id` wajib cocok; jika `promo.partnerId != null`, diizinkan bila `brand.partner_id == promo.partnerId` atau ada `sku` milik `brand_id` & `partner_id` tersebut; untuk `SKU`, `sku.partner_id` harus sama persis dengan `promo.partnerId`). Target `REWARD` diperbolehkan lintas brand untuk skenario GWP/PWP.
+  - Untuk `target_type = 'GROUP'`, `'CATEGORY'`, dan `'SEASON'`, opsi & validasi target mengambil dari tabel master aktif (`gro`, `ctg`, `sea`), dan pencocokan SKU saat eksekusi promo menggunakan `sku.gro_id`, `sku.ctg_id`, serta `sku.sea_id`. *(Karena 1 `gro` punya banyak `ctg`, UI dapat menyediakan filter berjenjang `Group → Category`.)*
   - Baris `item_role = 'EXCLUDE'` *(P0)* mengecualikan item/product/season/brand/SKU tertentu meski masuk cakupan `TRIGGER`.
 - **Validasi Scope Site (`applySitesInternal`):**
-  - Site yang dipilih wajib memiliki `promo.unitId` di `site_unit` (bila `site_unit` tidak kosong & `unitId != null`), serta beririsan dengan `promoitem_brand` di `site_brand` (bila keduanya tidak kosong).
+  - Site yang dipilih wajib memiliki `promo.unitId` di `site_unit` (bila `site_unit` tidak kosong & `unitId != null`), serta bila ada target `BRAND` bertipe `TRIGGER`, site beririsan dengan `site_brand` (bila `site_brand` tidak kosong).
 - **Aturan Prioritas Tier vs Header *(P1)*:**
   - Bila `promoitem_tier` terisi, evaluasi diskon memakai tier yang terpenuhi (`min_qty` dan/atau `min_amount` + `customer_tier`); header berfungsi sebagai fallback/default.
 - **Aturan Tie-Breaker & Stacking *(P2)*:**
   - `stack_mode`: `EXCLUSIVE` (tidak bisa digabung promo lain), `STACKABLE` (dapat digabung), atau `PRIORITY_GROUP` (berkompetisi dalam `stack_group` yang sama).
   - Jika dua promo memiliki `priority` sama, tie-breaker memilih potongan paling besar bagi pelanggan, lalu `promoitem_id` terbaru.
 - **Clone / Duplicate Promo (`POST /{id}/clone`) *(P2)*:**
-  - Menyalin header serta seluruh tabel anak (`brand`, `site`, `target`, `tier`, `payment`, `channel`) ke promo baru berstatus `DRAFT` dengan `promoitem_code` baru.
+  - Menyalin header serta seluruh tabel anak (`site`, `target`, `tier`, `payment`, `channel`) ke promo baru berstatus `DRAFT` dengan `promoitem_code` baru.
 
 ### C. Panduan Skenario Kasus Promo
 1. **Diskon Item Reguler (`ITEM_DISC`):** mis. diskon 10% (maks. Rp 500.000) kategori `SEPATU` brand `GEOX` → `RATE`, `10`, Cap `500000`, `MIX_MATCH`, `triggerQty=1`, `rewardQty=0`, target `CATEGORY` `SEPATU` (`TRIGGER`), opsi `EXCLUDE` untuk SKU New Arrival.
@@ -137,7 +139,7 @@
 ---
 
 ## 6. Pengingat & Catatan Teknis
-- Di UI grid, promo diurutkan berdasarkan siklus jadwal (`Running` → `Pending` → `Finish`), mendukung filter berjenjang `Unit -> Partner -> Brand`, serta checklist multi-SKU saat `targetType = SKU`.
+- Di UI grid, promo diurutkan berdasarkan siklus jadwal (`Running` → `Pending` → `Finish`), mendukung filter berjenjang `Unit -> Partner -> Brand` (filter Brand membaca `promoitem_target` dengan `target_type = 'BRAND'`), serta checklist multi-SKU saat `targetType = SKU`.
 - Waktu & hari berlaku opsional (`valid_time_from`, `valid_time_to`, `valid_days`) untuk skenario *Happy Hour* atau hari tertentu; `priority` lebih kecil dieksekusi lebih dulu.
 - Seluruh parameter baru (**P0/P1/P2**) perlu diselaraskan dengan kontrak `shared-contracts/openapi.yaml` dan *promo engine* offline `pos.desktop.promo.jar` saat memasuki Fase 3.
 

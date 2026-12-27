@@ -4,6 +4,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -82,6 +83,78 @@ public class PromoEntity {
     @Column(name = "valid_time_to")
     private LocalTime validTimeTo;
 
+    @Column(name = "approval_status", nullable = false, length = 20)
+    private String approvalStatus = "DRAFT";
+
+    @Column(name = "created_by")
+    private Long createdBy;
+
+    @Column(name = "requested_by")
+    private Long requestedBy;
+
+    @Column(name = "requested_at")
+    private LocalDateTime requestedAt;
+
+    @Column(name = "approved_by")
+    private Long approvedBy;
+
+    @Column(name = "approved_at")
+    private LocalDateTime approvedAt;
+
+    @Column(name = "approval_note", length = 255)
+    private String approvalNote;
+
+    @Column(name = "cost_bearer", nullable = false, length = 20)
+    private String costBearer = "COMPANY";
+
+    @Column(name = "company_share_pct", nullable = false, precision = 5, scale = 2)
+    private BigDecimal companySharePct = new BigDecimal("100.00");
+
+    @Column(name = "partner_share_pct", nullable = false, precision = 5, scale = 2)
+    private BigDecimal partnerSharePct = BigDecimal.ZERO;
+
+    @Column(name = "bank_share_pct", nullable = false, precision = 5, scale = 2)
+    private BigDecimal bankSharePct = BigDecimal.ZERO;
+
+    @Column(name = "funding_bank_note", length = 100)
+    private String fundingBankNote;
+
+    @Column(name = "is_multiple", nullable = false)
+    private Boolean isMultiple = false;
+
+    @Column(name = "max_multiple_per_tx")
+    private Short maxMultiplePerTx;
+
+    @Column(name = "reward_apply_mode", nullable = false, length = 20)
+    private String rewardApplyMode = "CHEAPEST";
+
+    @Column(name = "max_usage_total")
+    private Integer maxUsageTotal;
+
+    @Column(name = "max_usage_per_site")
+    private Integer maxUsagePerSite;
+
+    @Column(name = "max_usage_per_member")
+    private Integer maxUsagePerMember;
+
+    @Column(name = "max_usage_per_tx")
+    private Integer maxUsagePerTx;
+
+    @Column(name = "discount_value_2", nullable = false, precision = 15, scale = 2)
+    private BigDecimal discountValue2 = BigDecimal.ZERO;
+
+    @Column(name = "stack_mode", nullable = false, length = 20)
+    private String stackMode = "EXCLUSIVE";
+
+    @Column(name = "stack_group", length = 30)
+    private String stackGroup;
+
+    @Column(name = "is_urgent", nullable = false)
+    private Boolean isUrgent = false;
+
+    @Column(name = "urgent_reason", length = 255)
+    private String urgentReason;
+
     public Long getPromoId() { return promoId; }
     public void setPromoId(Long promoId) { this.promoId = promoId; }
     public String getPromoCode() { return promoCode; }
@@ -128,4 +201,68 @@ public class PromoEntity {
     public void setValidTimeFrom(LocalTime validTimeFrom) { this.validTimeFrom = validTimeFrom; }
     public LocalTime getValidTimeTo() { return validTimeTo; }
     public void setValidTimeTo(LocalTime validTimeTo) { this.validTimeTo = validTimeTo; }
+
+    public String getApprovalStatus() { return approvalStatus; }
+    public void setApprovalStatus(String approvalStatus) { this.approvalStatus = approvalStatus; }
+
+    @Transient
+    public boolean getIsRequested() {
+        return "REQUESTED".equals(approvalStatus) || "APPROVED".equals(approvalStatus) || "REJECTED".equals(approvalStatus);
+    }
+
+    @Transient
+    public boolean getIsApproved() {
+        return "APPROVED".equals(approvalStatus);
+    }
+
+    public Long getCreatedBy() { return createdBy; }
+    public void setCreatedBy(Long createdBy) { this.createdBy = createdBy; }
+    public Long getRequestedBy() { return requestedBy; }
+    public void setRequestedBy(Long requestedBy) { this.requestedBy = requestedBy; }
+    public LocalDateTime getRequestedAt() { return requestedAt; }
+    public void setRequestedAt(LocalDateTime requestedAt) { this.requestedAt = requestedAt; }
+    public Long getApprovedBy() { return approvedBy; }
+    public void setApprovedBy(Long approvedBy) { this.approvedBy = approvedBy; }
+    public LocalDateTime getApprovedAt() { return approvedAt; }
+    public void setApprovedAt(LocalDateTime approvedAt) { this.approvedAt = approvedAt; }
+    public String getApprovalNote() { return approvalNote; }
+    public void setApprovalNote(String approvalNote) { this.approvalNote = approvalNote; }
+
+    public String getCostBearer() { return costBearer; }
+    public void setCostBearer(String costBearer) { this.costBearer = costBearer; }
+    public BigDecimal getCompanySharePct() { return companySharePct; }
+    public void setCompanySharePct(BigDecimal companySharePct) { this.companySharePct = companySharePct; }
+    public BigDecimal getPartnerSharePct() { return partnerSharePct; }
+    public void setPartnerSharePct(BigDecimal partnerSharePct) { this.partnerSharePct = partnerSharePct; }
+    public BigDecimal getBankSharePct() { return bankSharePct; }
+    public void setBankSharePct(BigDecimal bankSharePct) { this.bankSharePct = bankSharePct; }
+    public String getFundingBankNote() { return fundingBankNote; }
+    public void setFundingBankNote(String fundingBankNote) { this.fundingBankNote = fundingBankNote; }
+
+    public Boolean getIsMultiple() { return isMultiple; }
+    public void setIsMultiple(Boolean isMultiple) { this.isMultiple = isMultiple; }
+    public Short getMaxMultiplePerTx() { return maxMultiplePerTx; }
+    public void setMaxMultiplePerTx(Short maxMultiplePerTx) { this.maxMultiplePerTx = maxMultiplePerTx; }
+    public String getRewardApplyMode() { return rewardApplyMode; }
+    public void setRewardApplyMode(String rewardApplyMode) { this.rewardApplyMode = rewardApplyMode; }
+
+    public Integer getMaxUsageTotal() { return maxUsageTotal; }
+    public void setMaxUsageTotal(Integer maxUsageTotal) { this.maxUsageTotal = maxUsageTotal; }
+    public Integer getMaxUsagePerSite() { return maxUsagePerSite; }
+    public void setMaxUsagePerSite(Integer maxUsagePerSite) { this.maxUsagePerSite = maxUsagePerSite; }
+    public Integer getMaxUsagePerMember() { return maxUsagePerMember; }
+    public void setMaxUsagePerMember(Integer maxUsagePerMember) { this.maxUsagePerMember = maxUsagePerMember; }
+    public Integer getMaxUsagePerTx() { return maxUsagePerTx; }
+    public void setMaxUsagePerTx(Integer maxUsagePerTx) { this.maxUsagePerTx = maxUsagePerTx; }
+
+    public BigDecimal getDiscountValue2() { return discountValue2; }
+    public void setDiscountValue2(BigDecimal discountValue2) { this.discountValue2 = discountValue2; }
+    public String getStackMode() { return stackMode; }
+    public void setStackMode(String stackMode) { this.stackMode = stackMode; }
+    public String getStackGroup() { return stackGroup; }
+    public void setStackGroup(String stackGroup) { this.stackGroup = stackGroup; }
+    public Boolean getIsUrgent() { return isUrgent; }
+    public void setIsUrgent(Boolean isUrgent) { this.isUrgent = isUrgent; }
+    public String getUrgentReason() { return urgentReason; }
+    public void setUrgentReason(String urgentReason) { this.urgentReason = urgentReason; }
 }

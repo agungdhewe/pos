@@ -1,0 +1,103 @@
+<!-- Filter Bar Season -->
+<template data-tpl="filter">
+    <div class="d-flex flex-wrap align-items-center gap-2 d-none" id="seasonFilterBar">
+        <input type="text" class="form-control form-control-sm" id="seasonSearchInput" placeholder="Cari kode, nama, atau ID season..." style="width: 220px;">
+        <select class="form-select form-select-sm" id="seasonGroupFilter" style="width: 155px;">
+            <option value="">Semua Grup</option>
+            <option value="SS">SS (Spring Summer)</option>
+            <option value="FW">FW (Fall Winter)</option>
+        </select>
+        <select class="form-select form-select-sm" id="seasonActiveFilter" style="width: 135px;">
+            <option value="">Semua Status</option>
+            <option value="true">Aktif</option>
+            <option value="false">Nonaktif</option>
+        </select>
+        <button class="btn btn-primary btn-sm" id="seasonSearchBtn" type="button">Cari</button>
+        <button class="btn btn-outline-secondary btn-sm" id="seasonResetBtn" type="button">Reset</button>
+    </div>
+</template>
+
+<!-- Judul Kolom Grid -->
+<template data-tpl="columns">
+    <th data-col="seaId">Season ID</th>
+    <th data-col="seaCode">Kode</th>
+    <th data-col="seaName">Nama Season</th>
+    <th data-col="seaYear">Tahun</th>
+    <th data-col="seagroup">Grup</th>
+    <th data-col="totalSkus">Jumlah SKU</th>
+    <th data-col="isActive">Status</th>
+</template>
+
+<!-- Kolom Aksi Tabel -->
+<template data-tpl="actions">
+    <td class="text-nowrap">
+        <button class="btn btn-outline-info btn-sm me-1 view-season-btn" data-idx="{{idx}}">
+            <i class="bi bi-eye me-1"></i>View
+        </button>
+        {{#if editable}}
+        <button class="btn btn-outline-primary btn-sm me-1 edit-btn" data-idx="{{idx}}">Edit</button>
+        <button class="btn btn-outline-danger btn-sm del-btn" data-id="{{idVal}}" data-idx="{{idx}}">Hapus</button>
+        {{/if}}
+    </td>
+</template>
+
+<!-- Detail Season Modal -->
+<template data-tpl="detail">
+    <div class="bg-body-tertiary rounded-3 p-3 border">
+        <div class="row g-3 small">
+            <div class="col-6 col-md-3">
+                <div class="text-body-secondary">Season ID / Kode</div>
+                <div class="fw-semibold mt-1">#{{seaId}} — <code>{{seaCode}}</code></div>
+            </div>
+            <div class="col-6 col-md-4">
+                <div class="text-body-secondary">Nama Season</div>
+                <div class="fw-semibold mt-1">{{seaName}}</div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="text-body-secondary">Tahun / Grup</div>
+                <div class="fw-semibold mt-1">{{seaYear}} ({{seagroup}})</div>
+            </div>
+            <div class="col-6 col-md-2">
+                <div class="text-body-secondary">Status</div>
+                <div class="mt-1">{{{statusBadge}}}</div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="text-body-secondary">Jumlah SKU</div>
+                <div class="fw-semibold mt-1">{{totalSkusText}}</div>
+            </div>
+        </div>
+    </div>
+</template>
+
+<!-- Form Tambah / Edit Season -->
+<template data-tpl="form">
+    <div class="row g-2 mb-2">
+        <div class="col-md-4">
+            <label class="form-label small">Tahun Koleksi (4 Digit)</label>
+            <input type="number" min="2000" max="2099" class="form-control form-control-sm" name="seaYear" id="crudSeasonYearInput" value="2026" required {{#if isEdit}}readonly{{/if}}>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small">Grup Musim</label>
+            <select class="form-select form-select-sm" name="seagroup" id="crudSeasonGroupSelect" required {{#if isEdit}}disabled{{/if}}>
+                <option value="SS">SS — Spring Summer</option>
+                <option value="FW">FW — Fall Winter</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small">Season ID</label>
+            <input type="text" class="form-control form-control-sm bg-body-secondary" name="seaId" id="crudSeasonIdInput" readonly tabindex="-1">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small">Kode</label>
+            <input type="text" class="form-control form-control-sm bg-body-secondary" name="seaCode" id="crudSeasonCodeInput" readonly tabindex="-1">
+        </div>
+    </div>
+    <div class="mb-2">
+        <label class="form-label small">Nama Season</label>
+        <input type="text" class="form-control form-control-sm" name="seaName" maxlength="30" placeholder="Mis. Spring Summer 2026" required>
+    </div>
+    <div class="form-check mt-3 pt-2 border-top">
+        <input class="form-check-input" type="checkbox" name="isActive" id="crudActive" checked>
+        <label class="form-check-label small" for="crudActive">Season Aktif</label>
+    </div>
+</template>

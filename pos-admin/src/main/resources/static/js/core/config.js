@@ -5,6 +5,9 @@ export const endpoints = {
     unit: { title: 'Unit Bisnis', url: '/api/admin/units', cols: ['unitId', 'unitCode', 'unitName', 'description', 'totalBrands', 'totalSites', 'totalUsers', 'isActive'] },
     partner: { title: 'Partner (Konsinyasi)', url: '/api/admin/partners', cols: ['partnerId', 'partnerName', 'totalBrands', 'totalSkus', 'totalPromos', 'totalSalespersons', 'totalUsers', 'isActive'] },
     brand: { title: 'Brand', url: '/api/admin/brands', cols: ['brandId', 'brandCode', 'brandName', 'unitLabel', 'consignmentPartnerLabel', 'totalSites', 'totalSkus', 'isActive'] },
+    group: { title: 'Group Produk', url: '/api/admin/groups', cols: ['groId', 'groName', 'groDescr', 'totalCategories', 'totalSkus'] },
+    category: { title: 'Category Produk', url: '/api/admin/categories', cols: ['ctgId', 'ctgCode', 'ctgName', 'groName', 'ctgDescr', 'totalSkus', 'isActive'] },
+    season: { title: 'Season Koleksi', url: '/api/admin/seasons', cols: ['seaId', 'seaCode', 'seaName', 'seaYear', 'seagroup', 'totalSkus', 'isActive'] },
     sku: { title: 'Master SKU', url: '/api/admin/skus', cols: ['skuId', 'skuCode', 'skuName', 'productCode', 'brandLabel', 'unitLabel', 'sellprice', 'skuStatus', 'syncVersion'] },
     site: { title: 'Site', url: '/api/admin/sites', cols: ['siteId', 'siteCode', 'siteName', 'sitetypeLabel', 'sitegradeLabel', 'managedUnits', 'siteBrandsSummary', 'terminalCount', 'isActive'] },
     sitetype: { title: 'Site Type', url: '/api/admin/sitetypes', cols: ['sitetypeId', 'sitetypeName', 'totalSites'] },
@@ -27,6 +30,9 @@ export const PAGINATED_LABELS = {
     unit: 'Unit',
     partner: 'Partner',
     brand: 'Brand',
+    group: 'Group',
+    category: 'Category',
+    season: 'Season',
     sku: 'SKU',
     site: 'Site',
     sitetype: 'Site Type',
@@ -46,7 +52,7 @@ export const PAGINATED_LABELS = {
     auditLog: 'Audit Log'
 };
 
-export const EDITABLE_TABS = ['unit', 'partner', 'brand', 'sku', 'site', 'sitetype', 'sitegrade', 'terminal', 'paymentmethod', 'binset', 'device', 'user', 'salesperson', 'customer', 'promoitem'];
+export const EDITABLE_TABS = ['unit', 'partner', 'brand', 'group', 'category', 'season', 'sku', 'site', 'sitetype', 'sitegrade', 'terminal', 'paymentmethod', 'binset', 'device', 'user', 'salesperson', 'customer', 'promoitem'];
 
 export const DAY_LABELS = [
     { val: '1', label: 'Sen' },
@@ -74,5 +80,8 @@ export const FILTER_BAR_IDS = {
     site: 'siteFilterBar',
     sitetype: 'sitetypeFilterBar',
     sitegrade: 'sitegradeFilterBar',
-    brand: 'brandFilterBar'
+    brand: 'brandFilterBar',
+    group: 'groupFilterBar',
+    category: 'categoryFilterBar',
+    season: 'seasonFilterBar'
 };

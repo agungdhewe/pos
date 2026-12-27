@@ -93,8 +93,6 @@ class PromoControllerTest {
         assertEquals("MIX_MATCH", saved.getItemMatchMode());
         assertEquals(BigDecimal.valueOf(3), saved.getTriggerQty());
         assertEquals(BigDecimal.valueOf(2), saved.getRewardQty());
-        verify(jdbc).update("INSERT INTO promoitem_brand (promoitem_id, brand_id) VALUES (?, ?)", 5L, 102);
-        verify(jdbc).update("INSERT INTO promoitem_brand (promoitem_id, brand_id) VALUES (?, ?)", 5L, 117);
 
         // 2. Rejects invalid itemMatchMode or MIX_MATCH with triggerQty == 0 and minTxAmount == 0
         PromoController.PromoSaveRequest invalidModeReq = new PromoController.PromoSaveRequest(
@@ -282,14 +280,20 @@ class PromoControllerTest {
 
         PromoController.PromoDetailDto details = controller.getDetails(1L);
         assertEquals("P1", details.promo().getPromoCode());
-        assertEquals("RUNNING", details.scheduleStatus());
+        assertEquals("NOT_RUNNING", details.scheduleStatus());
+
+        org.springframework.web.server.ResponseStatusException unitRejected = org.junit.jupiter.api.Assertions.assertThrows(
+                org.springframework.web.server.ResponseStatusException.class,
+                () -> controller.addItem(1L, new PromoController.PromoItemRequest("UNIT", "UNIT-FSH", BigDecimal.ONE, "TRIGGER"))
+        );
+        assertEquals(HttpStatus.BAD_REQUEST, unitRejected.getStatusCode());
 
         PromoController.PromoItemDto addedItem = controller.addItem(
                 1L,
-                new PromoController.PromoItemRequest("UNIT", "UNIT-FSH", BigDecimal.ONE, "TRIGGER")
+                new PromoController.PromoItemRequest("PRODUCT", "PROD-001", BigDecimal.ONE, "TRIGGER")
         );
-        assertEquals("UNIT", addedItem.targetType());
-        assertEquals("UNIT-FSH", addedItem.targetCode());
+        assertEquals("PRODUCT", addedItem.targetType());
+        assertEquals("PROD-001", addedItem.targetCode());
 
         List<Integer> updatedSites = controller.updateSites(1L, new PromoController.PromoSitesRequest(List.of(1, 2)));
         assertEquals(List.of(1, 2), updatedSites);
@@ -325,10 +329,26 @@ class PromoControllerTest {
                 controller.addItem(11L, new PromoController.PromoItemRequest("SKU", "GEOX-SP-001", BigDecimal.ONE, "TRIGGER"))
         );
 
-        when(jdbc.query(anyString(), any(RowMapper.class), eq("FURLA-BG-001")))
-                .thenReturn(List.of(new PromoController.BrandScopeRow(116, 1, 1)));
+        when(jdbc.query(anyString(), any(RowMapper.class), eq("OTHER-UNIT-SKU")))
+                .thenReturn(List.of(new PromoController.BrandScopeRow(201, 2, 1)));
         assertThrows(ResponseStatusException.class, () ->
-                controller.addItem(11L, new PromoController.PromoItemRequest("SKU", "FURLA-BG-001", BigDecimal.ONE, "TRIGGER"))
+                controller.addItem(11L, new PromoController.PromoItemRequest("SKU", "OTHER-UNIT-SKU", BigDecimal.ONE, "TRIGGER"))
+        );
+
+        // Target REWARD diperbolehkan lintas brand/unit untuk skenario GWP/PWP
+        when(jdbc.query(anyString(), any(RowMapper.class), eq("GIFT-CROSS-BRAND")))
+                .thenReturn(List.of(new PromoController.BrandScopeRow(201, 2, null)));
+        PromoController.PromoItemDto rewardItem = controller.addItem(
+                11L,
+                new PromoController.PromoItemRequest("SKU", "GIFT-CROSS-BRAND", BigDecimal.ONE, "REWARD")
+        );
+        assertEquals("REWARD", rewardItem.itemRole());
+
+        // Target PRODUCT di luar Unit/Partner promo ditolak (400)
+        when(jdbc.query(anyString(), any(RowMapper.class), eq("PROD-OUT-OF-SCOPE")))
+                .thenReturn(List.of(new PromoController.BrandScopeRow(201, 2, 2)));
+        assertThrows(ResponseStatusException.class, () ->
+                controller.addItem(11L, new PromoController.PromoItemRequest("PRODUCT", "PROD-OUT-OF-SCOPE", BigDecimal.ONE, "TRIGGER"))
         );
 
         when(jdbc.query(anyString(), any(RowMapper.class), eq("CLK-SP-001")))
@@ -351,10 +371,10 @@ class PromoControllerTest {
         try {
             when(jdbc.query(anyString(), any(RowMapper.class), any(Object[].class))).thenReturn(List.of());
             when(jdbc.query(
-                    org.mockito.ArgumentMatchers.contains("SELECT partner_id FROM"),
+                    org.mockito.ArgumentMatchers.contains("u.partner_id"),
                     any(RowMapper.class),
                     any(Object[].class)
-            )).thenReturn(List.of(7));
+            )).thenReturn(List.of(new PromoController.UserScopeHeader(70L, "PARTNER", 7)));
             when(jdbc.query(
                     org.mockito.ArgumentMatchers.contains("FROM user_unit"),
                     any(RowMapper.class),
@@ -377,6 +397,104 @@ class PromoControllerTest {
 
             ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> controller.getDetails(99L));
             assertEquals(HttpStatus.FORBIDDEN, ex.getStatusCode());
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void workflowRequestApproveReturnRejectAndCostSharing() {
+        PromoRepository repo = mock(PromoRepository.class);
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        when(repo.save(any(PromoEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(jdbc.queryForObject(anyString(), eq(Long.class))).thenReturn(1L);
+
+        PromoController controller = new PromoController(repo, jdbc);
+        controller.setMinLeadDays(3);
+
+        // 1. H-n lead time rejected when not urgent
+        PromoController.PromoSaveRequest tooSoonReq = new PromoController.PromoSaveRequest(
+                null, "SOON-1", "Promo Terlalu Cepat", "ITEM_DISC", 1, null, List.of(),
+                LocalDateTime.now().plusDays(1), LocalDateTime.now().plusDays(10),
+                100, false, BigDecimal.ZERO, "MIX_MATCH", BigDecimal.ONE, BigDecimal.ZERO,
+                "RATE", BigDecimal.TEN, null, null, null, null, null, null, true,
+                "COMPANY", null, null, null, null,
+                false, null, "CHEAPEST", null, null, null, null,
+                "EXCLUSIVE", null, false, null,
+                null, null, null, null, null
+        );
+        assertEquals(HttpStatus.BAD_REQUEST, controller.save(tooSoonReq).getStatusCode());
+
+        // 2. Urgent bypass without reason rejected; with reason succeeds
+        PromoController.PromoSaveRequest urgentNoReason = new PromoController.PromoSaveRequest(
+                null, "URG-1", "Promo Urgent", "ITEM_DISC", 1, null, List.of(),
+                LocalDateTime.now(), LocalDateTime.now().plusDays(5),
+                100, false, BigDecimal.ZERO, "MIX_MATCH", BigDecimal.ONE, BigDecimal.ZERO,
+                "RATE", BigDecimal.TEN, null, null, null, null, null, null, true,
+                "BANK", null, null, null, "BCA Agreement #01",
+                false, null, "CHEAPEST", null, null, null, null,
+                "EXCLUSIVE", null, true, "   ",
+                null, null, null, null, null
+        );
+        assertEquals(HttpStatus.BAD_REQUEST, controller.save(urgentNoReason).getStatusCode());
+
+        // 3. SHARED cost sharing must sum to 100
+        PromoController.PromoSaveRequest badShared = new PromoController.PromoSaveRequest(
+                null, "SHR-BAD", "Bad Shared", "ITEM_DISC", 1, null, List.of(),
+                LocalDateTime.now().plusDays(5), LocalDateTime.now().plusDays(10),
+                100, false, BigDecimal.ZERO, "MIX_MATCH", BigDecimal.ONE, BigDecimal.ZERO,
+                "RATE", BigDecimal.TEN, null, null, null, null, null, null, true,
+                "SHARED", new BigDecimal("40.00"), new BigDecimal("40.00"), BigDecimal.ZERO, null,
+                false, null, "CHEAPEST", null, null, null, null,
+                "EXCLUSIVE", null, false, null,
+                null, null, null, null, null
+        );
+        assertEquals(HttpStatus.BAD_REQUEST, controller.save(badShared).getStatusCode());
+
+        // 4. Separation of Duties & MANAGER-UNIT vs MANAGER RBAC on Approve/Return
+        PromoEntity promo = new PromoEntity();
+        promo.setPromoId(50L);
+        promo.setPromoCode("WF-50");
+        promo.setPromoName("Workflow 50");
+        promo.setPromoType("ITEM_DISC");
+        promo.setUnitId(1);
+        promo.setApprovalStatus("REQUESTED");
+        promo.setRequestedBy(10L);
+        promo.setEndAt(LocalDateTime.now().plusDays(10));
+        when(repo.findById(50L)).thenReturn(Optional.of(promo));
+
+        try {
+            // Same user (requestedBy == 10) cannot approve
+            SecurityContextHolder.getContext().setAuthentication(
+                    new UsernamePasswordAuthenticationToken("req_user", "N/A", List.of())
+            );
+            when(jdbc.query(org.mockito.ArgumentMatchers.contains("u.partner_id"), any(RowMapper.class), any(Object[].class)))
+                    .thenReturn(List.of(new PromoController.UserScopeHeader(10L, "MANAGER-UNIT", null)));
+            when(jdbc.query(org.mockito.ArgumentMatchers.contains("FROM user_unit"), any(RowMapper.class), any(Object[].class)))
+                    .thenReturn(List.of(1));
+            assertEquals(HttpStatus.FORBIDDEN, controller.approve(50L, null).getStatusCode());
+
+            // Different user with MANAGER-UNIT for unit 1 can return (requires note) and approve
+            SecurityContextHolder.getContext().setAuthentication(
+                    new UsernamePasswordAuthenticationToken("mgr_unit1", "N/A", List.of())
+            );
+            when(jdbc.query(org.mockito.ArgumentMatchers.contains("u.partner_id"), any(RowMapper.class), any(Object[].class)))
+                    .thenReturn(List.of(new PromoController.UserScopeHeader(20L, "MANAGER-UNIT", null)));
+            assertEquals(HttpStatus.BAD_REQUEST, controller.returnPromo(50L, new PromoController.PromoApprovalActionRequest("")).getStatusCode());
+            assertEquals(HttpStatus.OK, controller.approve(50L, new PromoController.PromoApprovalActionRequest("OK")).getStatusCode());
+            assertEquals("APPROVED", promo.getApprovalStatus());
+
+            // Locked promo cannot be mutated or deleted
+            assertThrows(ResponseStatusException.class, () -> controller.delete(50L));
+
+            // Schedule status: RUNNING only when APPROVED and isActive == true, otherwise NOT_RUNNING
+            LocalDateTime yesterday = LocalDateTime.now().minusDays(1);
+            LocalDateTime tomorrow = LocalDateTime.now().plusDays(1);
+            assertEquals("RUNNING", PromoController.computeScheduleStatus(yesterday, tomorrow, "APPROVED", true));
+            assertEquals("NOT_RUNNING", PromoController.computeScheduleStatus(yesterday, tomorrow, "APPROVED", false));
+            assertEquals("NOT_RUNNING", PromoController.computeScheduleStatus(yesterday, tomorrow, "DRAFT", true));
+            assertEquals("NOT_RUNNING", PromoController.computeScheduleStatus(yesterday, tomorrow, "REQUESTED", true));
         } finally {
             SecurityContextHolder.clearContext();
         }

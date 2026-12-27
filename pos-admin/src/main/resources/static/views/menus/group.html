@@ -1,0 +1,107 @@
+<!-- Filter Bar Group -->
+<template data-tpl="filter">
+    <div class="d-flex flex-wrap align-items-center gap-2 d-none" id="groupFilterBar">
+        <input type="text" class="form-control form-control-sm" id="groupSearchInput" placeholder="Cari nama atau deskripsi group..." style="width: 220px;">
+        <button class="btn btn-primary btn-sm" id="groupSearchBtn" type="button">Cari</button>
+        <button class="btn btn-outline-secondary btn-sm" id="groupResetBtn" type="button">Reset</button>
+    </div>
+</template>
+
+<!-- Judul Kolom Grid -->
+<template data-tpl="columns">
+    <th data-col="groId">ID</th>
+    <th data-col="groName">Nama Group</th>
+    <th data-col="groDescr">Deskripsi</th>
+    <th data-col="totalCategories">Jumlah Category</th>
+    <th data-col="totalSkus">Jumlah SKU</th>
+</template>
+
+<!-- Kolom Aksi Tabel -->
+<template data-tpl="actions">
+    <td class="text-nowrap">
+        <button class="btn btn-outline-info btn-sm me-1 view-group-btn" data-idx="{{idx}}">
+            <i class="bi bi-eye me-1"></i>View
+        </button>
+        {{#if editable}}
+        <button class="btn btn-outline-primary btn-sm me-1 edit-btn" data-idx="{{idx}}">Edit</button>
+        <button class="btn btn-outline-danger btn-sm del-btn" data-id="{{idVal}}" data-idx="{{idx}}">Hapus</button>
+        {{/if}}
+    </td>
+</template>
+
+<!-- Detail Group Modal -->
+<template data-tpl="detail">
+    <div class="bg-body-tertiary rounded-3 p-3 mb-3 border">
+        <div class="row g-3 small">
+            <div class="col-6 col-md-3">
+                <div class="text-body-secondary">Group ID</div>
+                <div class="fw-semibold mt-1">#{{groId}}</div>
+            </div>
+            <div class="col-6 col-md-4">
+                <div class="text-body-secondary">Nama Group</div>
+                <div class="fw-semibold mt-1">{{groName}}</div>
+            </div>
+            <div class="col-12 col-md-5">
+                <div class="text-body-secondary">Deskripsi</div>
+                <div class="fw-semibold mt-1">{{groDescr}}</div>
+            </div>
+        </div>
+    </div>
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="fw-semibold mb-0">Daftar Category dalam Group</h6>
+        <span class="badge text-bg-primary">{{categoryCount}} Category</span>
+    </div>
+    <div class="table-responsive" style="max-height: 240px; overflow-y: auto;">
+        <table class="table table-sm table-bordered align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Kode Category</th>
+                    <th>Nama Category</th>
+                    <th class="text-end">Jumlah SKU</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>{{{categoryRowsHtml}}}</tbody>
+        </table>
+    </div>
+</template>
+
+<template data-tpl="category-row">
+    <tr>
+        <td>#{{ctgId}}</td>
+        <td><code>{{ctgCode}}</code></td>
+        <td>{{ctgName}}</td>
+        <td class="text-end">{{totalSkusText}}</td>
+        <td>{{{statusBadge}}}</td>
+    </tr>
+</template>
+
+<template data-tpl="category-empty">
+    <tr>
+        <td colspan="5" class="text-center text-muted py-3">Belum ada category pada group ini.</td>
+    </tr>
+</template>
+
+<!-- Form Tambah / Edit Group -->
+<template data-tpl="form">
+    <div class="row g-2 mb-2">
+        <div class="col-md-3">
+            <label class="form-label small">Group ID</label>
+            {{#if isEdit}}
+            <input type="text" class="form-control form-control-sm bg-body-secondary" value="#{{groId}}" readonly tabindex="-1">
+            <input type="hidden" name="groId" value="{{groId}}">
+            {{else}}
+            <input type="text" class="form-control form-control-sm bg-body-secondary text-body-secondary" value="Otomatis" disabled tabindex="-1">
+            {{/if}}
+        </div>
+        <div class="col-md-9">
+            <label class="form-label small">Nama Group</label>
+            <input type="text" class="form-control form-control-sm" name="groName" maxlength="60" placeholder="Mis. APPAREL, FOOTWEAR, BAGS" required>
+        </div>
+    </div>
+    <div class="mb-2">
+        <label class="form-label small">Deskripsi (Opsional)</label>
+        <input type="text" class="form-control form-control-sm" name="groDescr" maxlength="255" placeholder="Keterangan tambahan group...">
+    </div>
+</template>

@@ -208,12 +208,6 @@ CREATE TABLE promoitem (
     is_active           BOOLEAN DEFAULT TRUE NOT NULL
 );
 
-CREATE TABLE promoitem_brand (
-    promoitem_id BIGINT NOT NULL REFERENCES promoitem(promoitem_id),
-    brand_id     INTEGER NOT NULL REFERENCES brand(brand_id),
-    PRIMARY KEY (promoitem_id, brand_id)
-);
-
 CREATE TABLE promoitem_site (
     promoitem_id BIGINT NOT NULL REFERENCES promoitem(promoitem_id),
     site_id      INTEGER NOT NULL REFERENCES site(site_id),
@@ -227,7 +221,7 @@ CREATE TABLE promoitem_target (
     target_code         VARCHAR(100) NOT NULL,
     min_qty             DECIMAL(12, 3) DEFAULT 1 NOT NULL,
     item_role           VARCHAR(15) DEFAULT 'TRIGGER' NOT NULL,
-    CONSTRAINT chk_promoitem_target_type CHECK (target_type IN ('UNIT', 'BRAND', 'CATEGORY', 'SKU')),
+    CONSTRAINT chk_promoitem_target_type CHECK (target_type IN ('BRAND', 'GROUP', 'CATEGORY', 'SEASON', 'PRODUCT', 'SKU')),
     CONSTRAINT chk_promoitem_target_role CHECK (item_role IN ('TRIGGER', 'REWARD'))
 );
 

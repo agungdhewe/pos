@@ -1,0 +1,107 @@
+<!-- Filter Bar Category -->
+<template data-tpl="filter">
+    <div class="d-flex flex-wrap align-items-center gap-2 d-none" id="categoryFilterBar">
+        <input type="text" class="form-control form-control-sm" id="categorySearchInput" placeholder="Cari kode atau nama category..." style="width: 210px;">
+        <select class="form-select form-select-sm" id="categoryGroupFilter" style="width: 175px;">
+            <option value="">Semua Group</option>
+        </select>
+        <select class="form-select form-select-sm" id="categoryActiveFilter" style="width: 135px;">
+            <option value="">Semua Status</option>
+            <option value="true">Aktif</option>
+            <option value="false">Nonaktif</option>
+        </select>
+        <button class="btn btn-primary btn-sm" id="categorySearchBtn" type="button">Cari</button>
+        <button class="btn btn-outline-secondary btn-sm" id="categoryResetBtn" type="button">Reset</button>
+    </div>
+</template>
+
+<!-- Judul Kolom Grid -->
+<template data-tpl="columns">
+    <th data-col="ctgId">ID</th>
+    <th data-col="ctgCode">Kode</th>
+    <th data-col="ctgName">Nama Category</th>
+    <th data-col="groName">Group Induk</th>
+    <th data-col="ctgDescr">Deskripsi</th>
+    <th data-col="totalSkus">Jumlah SKU</th>
+    <th data-col="isActive">Status</th>
+</template>
+
+<!-- Kolom Aksi Tabel -->
+<template data-tpl="actions">
+    <td class="text-nowrap">
+        <button class="btn btn-outline-info btn-sm me-1 view-category-btn" data-idx="{{idx}}">
+            <i class="bi bi-eye me-1"></i>View
+        </button>
+        {{#if editable}}
+        <button class="btn btn-outline-primary btn-sm me-1 edit-btn" data-idx="{{idx}}">Edit</button>
+        <button class="btn btn-outline-danger btn-sm del-btn" data-id="{{idVal}}" data-idx="{{idx}}">Hapus</button>
+        {{/if}}
+    </td>
+</template>
+
+<!-- Detail Category Modal -->
+<template data-tpl="detail">
+    <div class="bg-body-tertiary rounded-3 p-3 border">
+        <div class="row g-3 small">
+            <div class="col-6 col-md-3">
+                <div class="text-body-secondary">Category ID / Kode</div>
+                <div class="fw-semibold mt-1">#{{ctgId}} — <code>{{ctgCode}}</code></div>
+            </div>
+            <div class="col-6 col-md-4">
+                <div class="text-body-secondary">Nama Category</div>
+                <div class="fw-semibold mt-1">{{ctgName}}</div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="text-body-secondary">Group Induk</div>
+                <div class="fw-semibold mt-1">{{groName}}</div>
+            </div>
+            <div class="col-6 col-md-2">
+                <div class="text-body-secondary">Status</div>
+                <div class="mt-1">{{{statusBadge}}}</div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="text-body-secondary">Jumlah SKU</div>
+                <div class="fw-semibold mt-1">{{totalSkusText}}</div>
+            </div>
+            <div class="col-12 col-md-9">
+                <div class="text-body-secondary">Deskripsi</div>
+                <div class="fw-semibold mt-1">{{ctgDescr}}</div>
+            </div>
+        </div>
+    </div>
+</template>
+
+<!-- Form Tambah / Edit Category -->
+<template data-tpl="form">
+    <div class="row g-2 mb-2">
+        <div class="col-md-3">
+            <label class="form-label small">Category ID</label>
+            {{#if isEdit}}
+            <input type="text" class="form-control form-control-sm bg-body-secondary" value="#{{ctgId}}" readonly tabindex="-1">
+            <input type="hidden" name="ctgId" value="{{ctgId}}">
+            {{else}}
+            <input type="text" class="form-control form-control-sm bg-body-secondary text-body-secondary" value="Otomatis" disabled tabindex="-1">
+            {{/if}}
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small">Kode Category</label>
+            <input type="text" class="form-control form-control-sm text-uppercase" name="ctgCode" maxlength="10" placeholder="Mis. SEPATU" required>
+        </div>
+        <div class="col-md-5">
+            <label class="form-label small">Group Induk</label>
+            <select class="form-select form-select-sm" name="groId" id="crudCategoryGroupSelect" required></select>
+        </div>
+    </div>
+    <div class="mb-2">
+        <label class="form-label small">Nama Category</label>
+        <input type="text" class="form-control form-control-sm" name="ctgName" maxlength="60" placeholder="Nama kategori..." required>
+    </div>
+    <div class="mb-2">
+        <label class="form-label small">Deskripsi (Opsional)</label>
+        <input type="text" class="form-control form-control-sm" name="ctgDescr" maxlength="255" placeholder="Keterangan tambahan...">
+    </div>
+    <div class="form-check mt-3 pt-2 border-top">
+        <input class="form-check-input" type="checkbox" name="isActive" id="crudActive" checked>
+        <label class="form-check-label small" for="crudActive">Category Aktif</label>
+    </div>
+</template>

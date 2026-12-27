@@ -21,8 +21,17 @@
         <select class="form-select form-select-sm" id="promoScheduleFilter" style="width: 160px;">
             <option value="">Semua Jadwal</option>
             <option value="RUNNING">Running (Berjalan)</option>
+            <option value="NOT_RUNNING">Not Running (Belum Approve / Nonaktif)</option>
             <option value="PENDING">Pending (Belum Mulai)</option>
             <option value="FINISH">Finish (Sudah Lewat)</option>
+        </select>
+        <select class="form-select form-select-sm" id="promoApprovalFilter" style="width: 155px;">
+            <option value="">Semua Approval</option>
+            <option value="DRAFT">DRAFT</option>
+            <option value="REQUESTED">REQUESTED</option>
+            <option value="RETURNED">RETURNED</option>
+            <option value="APPROVED">APPROVED</option>
+            <option value="REJECTED">REJECTED</option>
         </select>
         <select class="form-select form-select-sm" id="promoActiveFilter" style="width: 130px;">
             <option value="">Semua Status</option>
@@ -51,9 +60,24 @@
         <button class="btn btn-outline-info btn-sm me-1 view-promo-btn" data-idx="{{idx}}" title="Lihat Detail Promo">
             <i class="bi bi-eye me-1"></i>View
         </button>
-        {{#if editable}}
+        {{#if canEdit}}
         <button class="btn btn-outline-primary btn-sm me-1 edit-btn" data-idx="{{idx}}" title="Edit Promo, Item, Site & Rules">Edit</button>
-        <button class="btn btn-outline-danger btn-sm del-btn" data-id="{{idVal}}" data-idx="{{idx}}">Hapus</button>
+        <button class="btn btn-outline-danger btn-sm me-1 del-btn" data-id="{{idVal}}" data-idx="{{idx}}">Hapus</button>
+        {{/if}}
+        {{#if canSubmitRequest}}
+        <button class="btn btn-outline-success btn-sm me-1 req-promo-btn" data-idx="{{idx}}" title="Ajukan Request Approval">
+            <i class="bi bi-send me-1"></i>Ajukan
+        </button>
+        {{/if}}
+        {{#if canApprove}}
+        <button class="btn btn-success btn-sm me-1 approve-promo-btn" data-idx="{{idx}}" title="Setujui Promo">Approve</button>
+        <button class="btn btn-warning btn-sm me-1 return-promo-btn" data-idx="{{idx}}" title="Kembalikan untuk Revisi">Return</button>
+        <button class="btn btn-danger btn-sm me-1 reject-promo-btn" data-idx="{{idx}}" title="Tolak Final">Reject</button>
+        {{/if}}
+        {{#if canClone}}
+        <button class="btn btn-outline-secondary btn-sm clone-promo-btn" data-idx="{{idx}}" title="Duplikat ke Draft Baru">
+            <i class="bi bi-copy"></i>
+        </button>
         {{/if}}
     </td>
 </template>
@@ -71,8 +95,8 @@
                 <div class="fw-semibold mt-1">{{promoName}}</div>
             </div>
             <div class="col-12 col-md-3">
-                <div class="text-body-secondary">Jadwal &amp; Status</div>
-                <div class="mt-1 d-flex flex-wrap gap-1">{{{scheduleBadge}}} {{{statusBadge}}}</div>
+                <div class="text-body-secondary">Jadwal, Approval &amp; Status</div>
+                <div class="mt-1 d-flex flex-wrap gap-1">{{{scheduleBadge}}} {{{approvalBadge}}} {{{statusBadge}}}</div>
             </div>
 
             <div class="col-6 col-md-4">
@@ -114,9 +138,35 @@
                 <div class="fw-semibold mt-1">{{itemMatchSummaryText}}</div>
             </div>
             <div class="col-12 col-md-3">
-                <div class="text-body-secondary">Prioritas &amp; Kombinasi</div>
-                <div class="fw-semibold mt-1">Prioritas {{priority}} • {{combinableText}}</div>
+                <div class="text-body-secondary">Prioritas &amp; Stacking</div>
+                <div class="fw-semibold mt-1">Prioritas {{priority}} • {{stackSummaryText}}</div>
             </div>
+            <div class="col-6 col-md-3">
+                <div class="text-body-secondary">Cost Sharing / Funding</div>
+                <div class="fw-semibold mt-1">{{costSharingSummaryText}}</div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="text-body-secondary">Kelipatan &amp; Reward</div>
+                <div class="fw-semibold mt-1">{{multipleRewardSummaryText}}</div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="text-body-secondary">Kuota Penggunaan</div>
+                <div class="fw-semibold mt-1">{{quotaSummaryText}}</div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="text-body-secondary">Workflow &amp; Catatan</div>
+                <div class="fw-semibold mt-1">{{workflowInfoText}}</div>
+            </div>
+            {{#if hasApprovalNote}}
+            <div class="col-12">
+                <div class="alert alert-warning py-1 px-2 mb-0 small"><strong>Catatan Approval:</strong> {{approvalNote}}</div>
+            </div>
+            {{/if}}
+            {{#if isUrgent}}
+            <div class="col-12">
+                <div class="alert alert-danger py-1 px-2 mb-0 small"><strong>Urgent Bypass H-n:</strong> {{urgentReason}}</div>
+            </div>
+            {{/if}}
         </div>
     </div>
 
@@ -162,6 +212,7 @@
                     <thead>
                         <tr>
                             <th class="text-end">Min Qty</th>
+                            <th class="text-end">Min Nominal</th>
                             <th>Tier Pelanggan</th>
                             <th>Tipe Diskon</th>
                             <th class="text-end">Nilai Diskon</th>
@@ -169,6 +220,26 @@
                     </thead>
                     <tbody>{{{detailTierRowsHtml}}}</tbody>
                 </table>
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-6">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-semibold mb-0"><i class="bi bi-credit-card me-1"></i>Scope Pembayaran &amp; BIN</h6>
+                <span class="badge text-bg-secondary">{{paymentScopeBadgeText}}</span>
+            </div>
+            <div class="border rounded-3 p-2 bg-body" style="max-height: 150px; overflow-y: auto;">
+                {{{detailPaymentsHtml}}}
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-6">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-semibold mb-0"><i class="bi bi-broadcast me-1"></i>Scope Channel</h6>
+                <span class="badge text-bg-secondary">{{channelScopeBadgeText}}</span>
+            </div>
+            <div class="border rounded-3 p-2 bg-body" style="max-height: 150px; overflow-y: auto;">
+                {{{detailChannelsHtml}}}
             </div>
         </div>
     </div>
@@ -217,6 +288,11 @@
                 <i class="bi bi-layers me-1"></i>Tier Qty / Member <span class="badge text-bg-secondary ms-1" id="crudPromoTierCountBadge">0</span>
             </button>
         </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#crudPromoPaymentChannelPane" type="button" role="tab">
+                <i class="bi bi-credit-card me-1"></i>Pembayaran &amp; Channel <span class="badge text-bg-secondary ms-1" id="crudPromoPayChBadge">Semua</span>
+            </button>
+        </li>
     </ul>
 
     <div class="tab-content">
@@ -248,9 +324,9 @@
                 <input type="text" class="form-control form-control-sm" name="promoName" placeholder="Nama program promo..." required>
             </div>
 
-            <!-- Cakupan Unit -> Partner -> Multi-Brand -->
+            <!-- Cakupan Unit -> Partner -->
             <div class="p-3 rounded-3 bg-body-tertiary border mb-3">
-                <div class="row g-2 mb-2">
+                <div class="row g-2">
                     <div class="col-md-6">
                         <label class="form-label small fw-semibold mb-1">1. Unit Bisnis (Opsional)</label>
                         <select class="form-select form-select-sm" name="unitId" id="crudPromoUnitSelect">
@@ -261,31 +337,6 @@
                         <label class="form-label small fw-semibold mb-1">2. Batasi Partner (Opsional)</label>
                         <select class="form-select form-select-sm" name="partnerId" id="crudPromoPartnerSelect"></select>
                     </div>
-                </div>
-
-                <div class="mt-2 pt-2 border-top">
-                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                        <label class="form-label small fw-semibold mb-0">
-                            3. Cakupan Brand (Bisa Pilih &gt; 1 Brand sesuai irisan Unit &amp; Partner)
-                        </label>
-                        <div class="d-flex flex-wrap align-items-center gap-2">
-                            <div class="form-check form-switch mb-0">
-                                <input class="form-check-input" type="checkbox" id="promoBrandActiveOnly" checked>
-                                <label class="form-check-label small" for="promoBrandActiveOnly">Hanya Aktif</label>
-                            </div>
-                            <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2" id="promoBrandSelectVisibleBtn">Pilih Terfilter</button>
-                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" id="promoBrandClearBtn">Kosongkan (Semua Brand)</button>
-                        </div>
-                    </div>
-
-                    <div class="input-group input-group-sm mb-2">
-                        <span class="input-group-text"><i class="bi bi-search"></i></span>
-                        <input type="text" class="form-control" id="promoBrandQuickSearch" placeholder="Cari kode atau nama brand pada irisan Unit &amp; Partner...">
-                    </div>
-
-                    <div id="promoSelectedBrandsSummary" class="d-flex flex-wrap gap-1 mb-2"></div>
-
-                    <div id="promoBrandScrollList" class="border rounded-3 p-2 bg-body" style="max-height: 165px; overflow-y: auto;"></div>
                 </div>
             </div>
 
@@ -306,13 +357,38 @@
                         <label class="form-label small fw-semibold text-primary-emphasis">Harga Paket Bundling (Rp)</label>
                         <input type="number" step="0.01" min="0" class="form-control form-control-sm" name="bundlePrice" id="crudBundlePriceInput" placeholder="Contoh: 3899000">
                     </div>
-                    <div class="col-md-4" id="crudDiscountValueCol">
+                    <div class="col-md-3" id="crudDiscountValueCol">
                         <label class="form-label small" id="crudDiscountValueLabel">Nilai Diskon</label>
                         <input type="number" step="0.01" min="0" class="form-control form-control-sm" name="discountValue" id="crudDiscountValueInput" value="0">
                     </div>
-                    <div class="col-md-4" id="crudMaxDiscountCol">
+                    <div class="col-md-2" id="crudDiscountValue2Col">
+                        <label class="form-label small">Diskon 2 (%)</label>
+                        <input type="number" step="0.01" min="0" max="100" class="form-control form-control-sm" name="discountValue2" id="crudDiscountValue2Input" value="0">
+                    </div>
+                    <div class="col-md-3" id="crudMaxDiscountCol">
                         <label class="form-label small">Maks. Potongan / Cap (Rp)</label>
                         <input type="number" step="0.01" min="0" class="form-control form-control-sm" name="maxDiscountAmount" placeholder="Tanpa batas">
+                    </div>
+                </div>
+
+                <div class="row g-2 mt-2 pt-2 border-top">
+                    <div class="col-md-4">
+                        <div class="form-check mt-4">
+                            <input class="form-check-input" type="checkbox" name="isMultiple" id="crudIsMultiple">
+                            <label class="form-check-label small" for="crudIsMultiple">Berlaku Kelipatan (Multiple)</label>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small mb-1">Maks. Kelipatan / Struk</label>
+                        <input type="number" min="1" class="form-control form-control-sm" name="maxMultiplePerTx" id="crudMaxMultiplePerTx" placeholder="Tanpa batas">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small mb-1">Mode Penerapan Reward</label>
+                        <select class="form-select form-select-sm" name="rewardApplyMode" id="crudRewardApplyMode">
+                            <option value="CHEAPEST">CHEAPEST (Termurah)</option>
+                            <option value="MOST_EXPENSIVE">MOST_EXPENSIVE (Termahal)</option>
+                            <option value="FIXED_REWARD">FIXED_REWARD (Sesuai Urutan)</option>
+                        </select>
                     </div>
                 </div>
 
@@ -378,6 +454,85 @@
                 {{{dayChecksHtml}}}
             </div>
 
+            <!-- Cost Sharing / Funding Diskon -->
+            <div class="p-3 rounded-3 border bg-body-tertiary mb-3">
+                <div class="small fw-semibold mb-2"><i class="bi bi-pie-chart me-1"></i>Cost Sharing / Penanggung Biaya Diskon</div>
+                <div class="row g-2">
+                    <div class="col-md-3">
+                        <label class="form-label small mb-1">Penanggung Biaya</label>
+                        <select class="form-select form-select-sm" name="costBearer" id="crudCostBearerSelect">
+                            <option value="COMPANY">COMPANY (100%)</option>
+                            <option value="PARTNER">PARTNER (100%)</option>
+                            <option value="BANK">BANK (100%)</option>
+                            <option value="SHARED">SHARED (Bagi Beban)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small mb-1">Company (%)</label>
+                        <input type="number" step="0.01" min="0" max="100" class="form-control form-control-sm" name="companySharePct" id="crudCompanySharePct" value="100">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small mb-1">Partner (%)</label>
+                        <input type="number" step="0.01" min="0" max="100" class="form-control form-control-sm" name="partnerSharePct" id="crudPartnerSharePct" value="0">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small mb-1">Bank (%)</label>
+                        <input type="number" step="0.01" min="0" max="100" class="form-control form-control-sm" name="bankSharePct" id="crudBankSharePct" value="0">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small mb-1">Catatan Bank Sponsor</label>
+                        <input type="text" maxlength="100" class="form-control form-control-sm" name="fundingBankNote" placeholder="Nama Bank / No. PKS">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kuota, Stacking & Urgent Bypass -->
+            <div class="p-3 rounded-3 border bg-body-tertiary mb-2">
+                <div class="small fw-semibold mb-2"><i class="bi bi-sliders me-1"></i>Kuota, Stacking &amp; Urgent</div>
+                <div class="row g-2 mb-2">
+                    <div class="col-md-3">
+                        <label class="form-label small mb-1">Max Kuota Total</label>
+                        <input type="number" min="1" class="form-control form-control-sm" name="maxUsageTotal" placeholder="Tak terbatas">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small mb-1">Max / Site</label>
+                        <input type="number" min="1" class="form-control form-control-sm" name="maxUsagePerSite" placeholder="Tak terbatas">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small mb-1">Max / Member</label>
+                        <input type="number" min="1" class="form-control form-control-sm" name="maxUsagePerMember" placeholder="Tak terbatas">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small mb-1">Max / Transaksi</label>
+                        <input type="number" min="1" class="form-control form-control-sm" name="maxUsagePerTx" placeholder="Tak terbatas">
+                    </div>
+                </div>
+                <div class="row g-2">
+                    <div class="col-md-3">
+                        <label class="form-label small mb-1">Stack Mode</label>
+                        <select class="form-select form-select-sm" name="stackMode" id="crudStackModeSelect">
+                            <option value="EXCLUSIVE">EXCLUSIVE</option>
+                            <option value="STACKABLE">STACKABLE</option>
+                            <option value="PRIORITY_GROUP">PRIORITY_GROUP</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small mb-1">Stack Group</label>
+                        <input type="text" maxlength="30" class="form-control form-control-sm" name="stackGroup" id="crudStackGroupInput" placeholder="Nama grup">
+                    </div>
+                    <div class="col-md-2">
+                        <div class="form-check mt-4">
+                            <input class="form-check-input" type="checkbox" name="isUrgent" id="crudIsUrgent">
+                            <label class="form-check-label small text-danger fw-semibold" for="crudIsUrgent">Urgent (H-n)</label>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small mb-1">Alasan Urgent</label>
+                        <input type="text" maxlength="255" class="form-control form-control-sm" name="urgentReason" id="crudUrgentReasonInput" placeholder="Wajib jika Urgent dicentang">
+                    </div>
+                </div>
+            </div>
+
             <div class="d-flex flex-wrap gap-4 mt-3 pt-2 border-top">
                 <div class="form-check">
                     <input class="form-check-input" type="checkbox" name="isCombinable" id="crudCombinable">
@@ -408,6 +563,7 @@
                         <select class="form-select form-select-sm" id="promoItemRole">
                             <option value="TRIGGER">TRIGGER (Syarat / Member Paket)</option>
                             <option value="REWARD">REWARD (Hadiah / Tebus)</option>
+                            <option value="EXCLUDE">EXCLUDE (Pengecualian Item)</option>
                         </select>
                     </div>
                     <div class="col-md-3">
@@ -419,23 +575,31 @@
                     </div>
                 </div>
 
-                <!-- Pilihan Single Target (untuk UNIT / BRAND / CATEGORY) -->
+                <!-- Pilihan Single Target (untuk BRAND / GROUP / CATEGORY / SEASON / PRODUCT) -->
                 <div class="mt-2 d-none" id="promoSingleTargetSelectWrap">
-                    <label class="form-label small mb-1">Pilih Unit / Kategori / Brand</label>
-                    <select class="form-select form-select-sm" id="promoTargetCodeSelect"></select>
+                    <div class="row g-2">
+                        <div class="col-md-4 d-none" id="promoCategoryGroupFilterWrap">
+                            <label class="form-label small mb-1">Filter Group Induk</label>
+                            <select class="form-select form-select-sm" id="promoCategoryGroupFilter"></select>
+                        </div>
+                        <div class="col" id="promoTargetCodeCol">
+                            <label class="form-label small mb-1" id="promoTargetCodeLabel">Pilih Target</label>
+                            <select class="form-select form-select-sm" id="promoTargetCodeSelect"></select>
+                        </div>
+                    </div>
                 </div>
 
-                <!-- Pilihan Multi-SKU Checklist (untuk memilih banyak SKU sekaligus, mis. SKU A, B, C, D, E, F, G) -->
+                <!-- Pilihan Multi-Checklist (SKU / PRODUCT / BRAND) -->
                 <div class="mt-2 pt-2 border-top" id="promoMultiSkuPickerWrap">
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                        <label class="form-label small fw-semibold mb-0">
-                            Pilih Produk / SKU (Bisa Centang Banyak SKU Sekaligus)
+                        <label class="form-label small fw-semibold mb-0" id="promoMultiPickerLabel">
+                            Pilih Produk / SKU (Bisa Centang Banyak Sekaligus)
                         </label>
                         <div class="d-flex flex-wrap align-items-center gap-2">
                             <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2" id="promoSkuSelectVisibleBtn">Centang Terfilter</button>
                             <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" id="promoSkuClearSelectionBtn">Reset Centang</button>
                             <button type="button" class="btn btn-success btn-sm py-0 px-3" id="addCheckedPromoSkusBtn">
-                                + Tambahkan SKU Tercentang (<span id="promoSkuCheckedCountBadge">0</span>)
+                                + Tambahkan Tercentang (<span id="promoSkuCheckedCountBadge">0</span>)
                             </button>
                         </div>
                     </div>
@@ -494,7 +658,11 @@
                         <label class="form-label small mb-1">Min Qty</label>
                         <input type="number" step="0.001" min="0.001" class="form-control form-control-sm" id="tierMinQty" value="1">
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-md-2">
+                        <label class="form-label small mb-1">Min Nominal</label>
+                        <input type="number" step="0.01" min="0" class="form-control form-control-sm" id="tierMinAmount" value="0">
+                    </div>
+                    <div class="col-md-2">
                         <label class="form-label small mb-1">Tier Pelanggan</label>
                         <select class="form-select form-select-sm" id="tierCustomer">
                             <option value="ALL">ALL (Semua)</option>
@@ -503,7 +671,7 @@
                             <option value="VIP">VIP</option>
                         </select>
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-md-2">
                         <label class="form-label small mb-1">Tipe Diskon</label>
                         <select class="form-select form-select-sm" id="tierDiscType">
                             <option value="RATE">RATE (%)</option>
@@ -525,6 +693,7 @@
                     <thead>
                         <tr>
                             <th class="text-end">Min Qty</th>
+                            <th class="text-end">Min Nominal</th>
                             <th>Tier Pelanggan</th>
                             <th>Tipe Diskon</th>
                             <th class="text-end">Nilai Diskon</th>
@@ -533,6 +702,46 @@
                     </thead>
                     <tbody id="crudPromoTiersTbody"></tbody>
                 </table>
+            </div>
+        </div>
+
+        <!-- TAB 5: PEMBAYARAN & CHANNEL -->
+        <div class="tab-pane fade" id="crudPromoPaymentChannelPane" role="tabpanel">
+            <div class="row g-3">
+                <div class="col-12 col-lg-7">
+                    <div class="small fw-semibold mb-2">Scope Metode Pembayaran &amp; BIN Kartu <span class="text-body-secondary fw-normal">(kosongkan = semua pembayaran)</span></div>
+                    <div class="card border bg-body-tertiary p-2 mb-2">
+                        <div class="row g-2 align-items-end">
+                            <div class="col-md-5">
+                                <label class="form-label small mb-1">Metode Pembayaran</label>
+                                <select class="form-select form-select-sm" id="promoPaymentMethodSelect"></select>
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label small mb-1">BIN Set (Opsional)</label>
+                                <select class="form-select form-select-sm" id="promoBinsetSelect"></select>
+                            </div>
+                            <div class="col-md-2">
+                                <button type="button" class="btn btn-success btn-sm w-100" id="addDraftPromoPaymentBtn">+ Tambah</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-bordered align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Metode Pembayaran</th>
+                                    <th>BIN Set</th>
+                                    <th class="text-end">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="crudPromoPaymentsTbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="col-12 col-lg-5">
+                    <div class="small fw-semibold mb-2">Scope Channel Penjualan <span class="text-body-secondary fw-normal">(kosongkan = semua channel)</span></div>
+                    <div class="border rounded-3 p-2 bg-body" id="crudPromoChannelsContainer" style="max-height: 240px; overflow-y: auto;"></div>
+                </div>
             </div>
         </div>
     </div>
@@ -584,10 +793,10 @@
     <div class="col-12 col-lg-6">
         <label class="border rounded-2 px-2 py-1 d-flex align-items-center justify-content-between gap-2 w-100 small" style="cursor:pointer;">
             <span class="d-flex align-items-center gap-2 text-truncate">
-                <input class="form-check-input mt-0 flex-shrink-0 promo-sku-chk" type="checkbox" value="{{skuCode}}" {{#if checked}}checked{{/if}}>
-                <span class="text-truncate" title="{{skuCode}} — {{skuName}} ({{brandCode}} • {{category}} • Rp {{sellpriceText}})">
-                    <code>{{skuCode}}</code> — {{skuName}}
-                    <span class="text-body-secondary">({{brandCode}} • Rp {{sellpriceText}})</span>
+                <input class="form-check-input mt-0 flex-shrink-0 promo-sku-chk" type="checkbox" value="{{code}}" {{#if checked}}checked{{/if}}>
+                <span class="text-truncate" title="{{tooltip}}">
+                    <code>{{code}}</code>{{#if name}} — {{name}}{{/if}}
+                    {{#if meta}}<span class="text-body-secondary">({{meta}})</span>{{/if}}
                 </span>
             </span>
             {{#if alreadyInRole}}<span class="badge bg-success-subtle text-success-emphasis border border-success-subtle flex-shrink-0">Terdaftar</span>{{/if}}
@@ -596,7 +805,7 @@
 </template>
 
 <template data-tpl="sku-picker-empty">
-    <div class="text-center text-body-secondary small py-3">Tidak ada SKU yang cocok pada cakupan Unit / Partner / Brand saat ini.</div>
+    <div class="text-center text-body-secondary small py-3">{{emptyMessage}}</div>
 </template>
 
 <!-- Sub-templates untuk Item, Site, Tier & Hari -->
@@ -637,6 +846,7 @@
 <template data-tpl="tier-row">
     <tr>
         <td class="text-end">{{minQtyText}}</td>
+        <td class="text-end">Rp {{minAmountText}}</td>
         <td><span class="badge text-bg-info">{{customerTier}}</span></td>
         <td>{{discountType}}</td>
         <td class="text-end fw-semibold">{{discountValueText}}</td>
@@ -646,6 +856,49 @@
         </td>
         {{/if}}
     </tr>
+</template>
+
+<template data-tpl="payment-row">
+    <tr>
+        <td>{{paymentMethodLabel}}</td>
+        <td>{{binsetLabel}}</td>
+        <td class="text-end">
+            <button type="button" class="btn btn-outline-danger btn-sm del-draft-payment-btn" data-idx="{{idx}}">Hapus</button>
+        </td>
+    </tr>
+</template>
+
+<template data-tpl="payment-empty">
+    <tr>
+        <td colspan="3" class="text-center text-muted py-2">Berlaku untuk semua metode pembayaran.</td>
+    </tr>
+</template>
+
+<template data-tpl="channel-check">
+    <label class="border rounded-2 px-2 py-1 d-flex align-items-center gap-2 w-100 mb-1 small" style="cursor:pointer;">
+        <input class="form-check-input mt-0 promo-channel-chk" type="checkbox" value="{{channelId}}" {{#if checked}}checked{{/if}}>
+        <span><code>{{channelCode}}</code> — {{channelName}}</span>
+    </label>
+</template>
+
+<template data-tpl="detail-payment-item">
+    <div class="small py-1 px-2 border-bottom">
+        <strong>{{paymentMethodLabel}}</strong> — <span class="text-body-secondary">{{binsetLabel}}</span>
+    </div>
+</template>
+
+<template data-tpl="detail-payment-all">
+    <div class="small text-body-secondary p-2">Berlaku untuk <strong>Semua Metode Pembayaran</strong>.</div>
+</template>
+
+<template data-tpl="detail-channel-item">
+    <div class="small py-1 px-2 border-bottom">
+        <code>{{channelCode}}</code> — {{channelName}}
+    </div>
+</template>
+
+<template data-tpl="detail-channel-all">
+    <div class="small text-body-secondary p-2">Berlaku untuk <strong>Semua Channel</strong>.</div>
 </template>
 
 <template data-tpl="tier-empty">

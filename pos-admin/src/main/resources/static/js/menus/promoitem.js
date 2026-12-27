@@ -77,6 +77,8 @@ export async function showPromoDetail(row) {
         const sites = detail.sites || [];
         const items = detail.items || [];
         const tiers = detail.tiers || [];
+        const payments = detail.payments || [];
+        const channels = detail.channels || [];
         const scheduleStatus = detail.scheduleStatus || row.scheduleStatus || 'RUNNING';
 
         const unitObj = p.unitId ? state.allUnitsCache.find(u => Number(u.unitId) === Number(p.unitId)) : null;
@@ -136,6 +138,7 @@ export async function showPromoDetail(row) {
             (tr, idx) => ({
                 idx,
                 minQtyText: Number(tr.minQty).toLocaleString('id-ID'),
+                minAmountText: formatNumberComma(tr.minAmount ?? 0),
                 customerTier: tr.customerTier,
                 discountType: tr.discountType,
                 discountValueText: tr.discountType === 'RATE'
@@ -144,14 +147,46 @@ export async function showPromoDetail(row) {
                 showAction: false
             }),
             'tier-empty',
-            { colSpan: 4 }
+            { colSpan: 5 }
         );
+
+        const detailPaymentsHtml = payments.length > 0
+            ? renderList('promoitem', 'detail-payment-item', payments, py => ({
+                paymentMethodLabel: `${py.paymentMethodCode} — ${py.paymentMethodName}`,
+                binsetLabel: py.binsetName ? `BIN: ${py.binsetName}` : 'Semua BIN'
+            }))
+            : renderTemplate('promoitem', 'detail-payment-all', {});
+
+        const detailChannelsHtml = channels.length > 0
+            ? renderList('promoitem', 'detail-channel-item', channels, ch => ({
+                channelCode: ch.channelCode,
+                channelName: ch.channelName
+            }))
+            : renderTemplate('promoitem', 'detail-channel-all', {});
+
+        const bearer = String(p.costBearer || 'COMPANY').toUpperCase();
+        const costSharingSummaryText = `${bearer} (Co ${Number(p.companySharePct ?? 100)}% / Prt ${Number(p.partnerSharePct ?? 0)}% / Bank ${Number(p.bankSharePct ?? 0)}%)`
+            + (p.fundingBankNote ? ` • ${p.fundingBankNote}` : '');
+        const multipleRewardSummaryText = (p.isMultiple ? `Kelipatan${p.maxMultiplePerTx ? ' maks ' + p.maxMultiplePerTx + 'x' : ''}` : 'Sekali/tx')
+            + ` • ${p.rewardApplyMode || 'CHEAPEST'}`;
+        const quotaParts = [];
+        if (p.maxUsageTotal) quotaParts.push(`Total: ${p.maxUsageTotal}`);
+        if (p.maxUsagePerSite) quotaParts.push(`Site: ${p.maxUsagePerSite}`);
+        if (p.maxUsagePerMember) quotaParts.push(`Member: ${p.maxUsagePerMember}`);
+        if (p.maxUsagePerTx) quotaParts.push(`Tx: ${p.maxUsagePerTx}`);
+        const quotaSummaryText = quotaParts.length ? quotaParts.join(' • ') : 'Tak Terbatas';
+        const stackSummaryText = `${p.stackMode || 'EXCLUSIVE'}${p.stackGroup ? ' (' + p.stackGroup + ')' : ''}`;
+        const workflowInfoText = [
+            detail.requestedByName ? `Req: ${detail.requestedByName}` : null,
+            detail.approvedByName ? `App: ${detail.approvedByName}` : null
+        ].filter(Boolean).join(' • ') || 'Belum diajukan';
 
         bodyEl.innerHTML = renderTemplate('promoitem', 'detail', {
             promoId: p.promoId,
             promoCode: p.promoCode,
             promoName: p.promoName,
             scheduleBadge: formatCell('scheduleStatus', scheduleStatus, { scheduleStatus }),
+            approvalBadge: formatCell('approvalStatus', p.approvalStatus, p),
             statusBadge: formatCell('isActive', p.isActive, p),
             promoTypeBadge: formatCell('promoType', p.promoType, p),
             promoBenefitBadge: formatCell('promoBenefit', null, p),
@@ -166,13 +201,25 @@ export async function showPromoDetail(row) {
             maxDiscountText: p.maxDiscountAmount != null ? `Rp ${formatNumberComma(p.maxDiscountAmount)}` : 'Tanpa Batas',
             itemMatchSummaryText: describeItemMatchSummary(p),
             priority: p.priority ?? 100,
-            combinableText: p.isCombinable ? 'Dapat Digabung (Combinable)' : 'Tidak Digabung',
+            stackSummaryText,
+            costSharingSummaryText,
+            multipleRewardSummaryText,
+            quotaSummaryText,
+            workflowInfoText,
+            hasApprovalNote: Boolean(p.approvalNote),
+            approvalNote: p.approvalNote || '',
+            isUrgent: Boolean(p.isUrgent),
+            urgentReason: p.urgentReason || '',
             itemCount: items.length,
             detailItemRowsHtml,
             siteScopeBadgeText: sites.length > 0 ? `${sites.length} Site` : 'Semua Site',
             detailSitesHtml,
             tierCount: tiers.length,
-            detailTierRowsHtml
+            detailTierRowsHtml,
+            paymentScopeBadgeText: payments.length > 0 ? `${payments.length} Aturan` : 'Semua',
+            detailPaymentsHtml,
+            channelScopeBadgeText: channels.length > 0 ? `${channels.length} Channel` : 'Semua',
+            detailChannelsHtml
         });
     } catch (err) {
         bodyEl.textContent = `Gagal memuat detail promo: ${err.message}`;
@@ -195,6 +242,7 @@ registerMenu('promoitem', {
         const brandId = document.getElementById('promoBrandFilter')?.value || '';
         const promoType = document.getElementById('promoTypeFilter')?.value || '';
         const scheduleStatus = document.getElementById('promoScheduleFilter')?.value || '';
+        const approvalStatus = document.getElementById('promoApprovalFilter')?.value || '';
         const isActive = document.getElementById('promoActiveFilter')?.value ?? '';
         if (q) params.set('q', q);
         if (unitId) params.set('unitId', unitId);
@@ -202,11 +250,62 @@ registerMenu('promoitem', {
         if (brandId) params.set('brandId', brandId);
         if (promoType) params.set('promoType', promoType);
         if (scheduleStatus) params.set('scheduleStatus', scheduleStatus);
+        if (approvalStatus) params.set('approvalStatus', approvalStatus);
         if (isActive !== '') params.set('isActive', isActive);
+    },
+    renderActions(row, idx, editable, idVal) {
+        const st = String(row?.approvalStatus || 'DRAFT').toUpperCase();
+        const unlocked = st === 'DRAFT' || st === 'RETURNED';
+        const role = String(state.userRoleCode || '').toUpperCase();
+        const isApprover = ['ADMIN', 'MANAGER', 'MANAGER-UNIT'].includes(role);
+        return renderTemplate('promoitem', 'actions', {
+            idx,
+            idVal,
+            canEdit: editable && unlocked,
+            canSubmitRequest: editable && unlocked,
+            canApprove: st === 'REQUESTED' && isApprover,
+            canClone: editable
+        });
     },
     bindActions(container, rows) {
         container.querySelectorAll('.view-promo-btn').forEach(btn => {
             btn.addEventListener('click', () => showPromoDetail(rows[Number(btn.dataset.idx)]));
+        });
+        const runWorkflowAction = async (row, endpoint, bodyObj, successMsg) => {
+            const res = await fetch(`/api/admin/promoitems/${row.promoId}/${endpoint}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: bodyObj ? JSON.stringify(bodyObj) : null
+            });
+            if (!res.ok) {
+                showNotice(await res.text() || `HTTP ${res.status}`, 'danger');
+                return;
+            }
+            showNotice(successMsg, 'success');
+            loadTab('promoitem');
+        };
+        container.querySelectorAll('.req-promo-btn').forEach(btn => {
+            btn.addEventListener('click', () => runWorkflowAction(rows[Number(btn.dataset.idx)], 'request', null, 'Promo diajukan untuk approval.'));
+        });
+        container.querySelectorAll('.approve-promo-btn').forEach(btn => {
+            btn.addEventListener('click', () => runWorkflowAction(rows[Number(btn.dataset.idx)], 'approve', { note: '' }, 'Promo disetujui (APPROVED).'));
+        });
+        container.querySelectorAll('.return-promo-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const note = window.prompt('Masukkan alasan pengembalian (Return) promo:');
+                if (note === null) return;
+                runWorkflowAction(rows[Number(btn.dataset.idx)], 'return', { note }, 'Promo dikembalikan untuk revisi (RETURNED).');
+            });
+        });
+        container.querySelectorAll('.reject-promo-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const note = window.prompt('Masukkan alasan penolakan final (Reject) promo:');
+                if (note === null) return;
+                runWorkflowAction(rows[Number(btn.dataset.idx)], 'reject', { note }, 'Promo ditolak final (REJECTED).');
+            });
+        });
+        container.querySelectorAll('.clone-promo-btn').forEach(btn => {
+            btn.addEventListener('click', () => runWorkflowAction(rows[Number(btn.dataset.idx)], 'clone', {}, 'Promo berhasil diduplikasi ke Draft baru.'));
         });
     },
     async renderForm(body, row, isEdit) {
@@ -222,15 +321,10 @@ registerMenu('promoitem', {
             }
         }
         const p = detail?.promo || row || null;
-        const initialBrandIds = detail?.brands
-            ? detail.brands.map(b => Number(b.brandId))
-            : (Array.isArray(row?.brandIds) ? row.brandIds.map(Number) : []);
-
         activeFormState = {
             fpInstance: null,
             startDateStr: p?.startAt ? p.startAt.slice(0, 10) : '2026-01-01',
             endDateStr: p?.endAt ? p.endAt.slice(0, 10) : '2026-12-31',
-            selectedBrandIds: new Set(initialBrandIds.filter(Boolean)),
             checkedSkuCodes: new Set(),
             selectedSiteIds: new Set((detail?.sites || []).map(s => Number(s.siteId))),
             draftItems: (detail?.items || []).map(it => ({
@@ -242,10 +336,18 @@ registerMenu('promoitem', {
             })),
             draftTiers: (detail?.tiers || []).map(tr => ({
                 minQty: Number(tr.minQty),
+                minAmount: Number(tr.minAmount ?? 0),
                 customerTier: tr.customerTier,
                 discountType: tr.discountType,
                 discountValue: Number(tr.discountValue)
-            }))
+            })),
+            draftPayments: (detail?.payments || []).map(py => ({
+                paymentMethodId: Number(py.paymentMethodId),
+                paymentMethodLabel: `${py.paymentMethodCode} — ${py.paymentMethodName}`,
+                binsetId: py.binsetId != null ? Number(py.binsetId) : null,
+                binsetLabel: py.binsetName || 'Semua BIN'
+            })),
+            selectedChannelIds: new Set((detail?.channels || []).map(ch => Number(ch.channelId)))
         };
 
         const selectedDays = new Set((p?.validDays || '').split(',').map(s => s.trim()).filter(Boolean));
@@ -269,10 +371,6 @@ registerMenu('promoitem', {
         const matchModeSel = document.getElementById('crudItemMatchModeSelect');
         const triggerQtyInput = document.getElementById('crudTriggerQtyInput');
         const rewardQtyInput = document.getElementById('crudRewardQtyInput');
-        const brandSearchEl = document.getElementById('promoBrandQuickSearch');
-        const brandActiveOnlyEl = document.getElementById('promoBrandActiveOnly');
-        const brandScrollListEl = document.getElementById('promoBrandScrollList');
-        const brandSummaryEl = document.getElementById('promoSelectedBrandsSummary');
 
         const isPartnerUser = state.userRoleCode === 'PARTNER' && state.userPartnerId != null;
         populatePartnerSelectEl(pSel, isPartnerUser ? String(state.userPartnerId) : p?.partnerId, 'Semua (Tanpa Batasan Partner)');
@@ -293,6 +391,7 @@ registerMenu('promoitem', {
                 triggerQty: p.triggerQty ?? 1,
                 rewardQty: p.rewardQty ?? 0,
                 discountValue: p.discountValue ?? 0,
+                discountValue2: p.discountValue2 ?? 0,
                 bundlePrice: p.bundlePrice ?? '',
                 maxDiscountAmount: p.maxDiscountAmount ?? '',
                 minTxAmount: p.minTxAmount ?? 0,
@@ -300,7 +399,23 @@ registerMenu('promoitem', {
                 validTimeFrom: p.validTimeFrom ? p.validTimeFrom.slice(0, 5) : '',
                 validTimeTo: p.validTimeTo ? p.validTimeTo.slice(0, 5) : '',
                 isCombinable: Boolean(p.isCombinable),
-                isActive: p.isActive !== false
+                isActive: p.isActive !== false,
+                isMultiple: Boolean(p.isMultiple),
+                maxMultiplePerTx: p.maxMultiplePerTx ?? '',
+                rewardApplyMode: p.rewardApplyMode ?? 'CHEAPEST',
+                costBearer: p.costBearer ?? 'COMPANY',
+                companySharePct: p.companySharePct ?? 100,
+                partnerSharePct: p.partnerSharePct ?? 0,
+                bankSharePct: p.bankSharePct ?? 0,
+                fundingBankNote: p.fundingBankNote ?? '',
+                maxUsageTotal: p.maxUsageTotal ?? '',
+                maxUsagePerSite: p.maxUsagePerSite ?? '',
+                maxUsagePerMember: p.maxUsagePerMember ?? '',
+                maxUsagePerTx: p.maxUsagePerTx ?? '',
+                stackMode: p.stackMode ?? 'EXCLUSIVE',
+                stackGroup: p.stackGroup ?? '',
+                isUrgent: Boolean(p.isUrgent),
+                urgentReason: p.urgentReason ?? ''
             });
         }
 
@@ -459,6 +574,7 @@ registerMenu('promoitem', {
 
             document.getElementById('crudBundlePriceCol')?.classList.toggle('d-none', !isBundlePrice);
             document.getElementById('crudDiscountValueCol')?.classList.toggle('d-none', isBundlePrice || dType === 'NONE');
+            document.getElementById('crudDiscountValue2Col')?.classList.toggle('d-none', dType !== 'RATE');
             document.getElementById('crudMaxDiscountCol')?.classList.toggle('d-none', dType !== 'RATE');
 
             const valLabelEl = document.getElementById('crudDiscountValueLabel');
@@ -508,17 +624,28 @@ registerMenu('promoitem', {
                 const br = (options.brands || []).find(b => b.brandCode === targetCode || String(b.brandId) === targetCode);
                 return br ? br.brandName : targetCode;
             }
-            if (targetType === 'UNIT') {
-                const un = (options.units || []).find(u => u.unitCode === targetCode || String(u.unitId) === targetCode);
-                return un ? `Semua Barang Unit ${un.unitName}` : `Semua Barang Unit ${targetCode}`;
-            }
             return `Kategori ${targetCode}`;
         };
 
+        const getTriggerBrandIds = () => {
+            const ids = new Set();
+            (activeFormState?.draftItems || []).forEach(it => {
+                if (it.targetType === 'BRAND' && it.itemRole === 'TRIGGER') {
+                    const br = (options.brands || []).find(b => b.brandCode === it.targetCode || String(b.brandId) === it.targetCode);
+                    if (br) ids.add(Number(br.brandId));
+                }
+            });
+            return ids;
+        };
+
         const getScopedSkus = () => {
+            const currentRole = document.getElementById('promoItemRole')?.value || 'TRIGGER';
+            if (currentRole === 'REWARD') {
+                return options.skus || [];
+            }
             const uid = getCurrentUnitId();
             const pid = getCurrentPartnerId();
-            const brandSet = activeFormState.selectedBrandIds;
+            const brandSet = getTriggerBrandIds();
             return (options.skus || []).filter(s =>
                 (!uid || Number(s.unitId) === uid)
                 && (brandSet.size === 0 || brandSet.has(Number(s.brandId)))
@@ -526,16 +653,55 @@ registerMenu('promoitem', {
             );
         };
 
-        const getFilteredSkus = () => {
-            const scoped = getScopedSkus();
+        const SEARCHABLE_MULTI_TYPES = new Set(['SKU', 'PRODUCT', 'BRAND']);
+
+        const getMultiPickerItems = () => {
+            const t = targetTypeSel.value || 'SKU';
+            const currentRole = document.getElementById('promoItemRole')?.value || 'TRIGGER';
+            if (t === 'BRAND') {
+                const list = currentRole === 'REWARD'
+                    ? (options.brands || [])
+                    : getAllowedIntersectionBrands();
+                return list.map(b => ({
+                    code: b.brandCode,
+                    name: b.brandName || b.brandCode,
+                    meta: `#${b.brandId}`,
+                    tooltip: `${b.brandCode} — ${b.brandName} (#${b.brandId})`,
+                    searchText: `${b.brandCode} ${b.brandName || ''} ${b.brandId}`.toLowerCase()
+                }));
+            }
+            if (t === 'PRODUCT') {
+                const productMetaMap = new Map();
+                getScopedSkus().forEach(s => {
+                    if (s.productCode && !productMetaMap.has(s.productCode)) {
+                        productMetaMap.set(s.productCode, `${s.brandCode || '-'} • ${s.category || '-'}`);
+                    }
+                });
+                const codes = currentRole === 'REWARD' || (!getCurrentUnitId() && !getCurrentPartnerId() && getTriggerBrandIds().size === 0)
+                    ? (options.products || [])
+                    : Array.from(productMetaMap.keys()).sort();
+                return codes.map(pCode => ({
+                    code: pCode,
+                    name: '',
+                    meta: productMetaMap.get(pCode) || 'PRODUCT',
+                    tooltip: pCode,
+                    searchText: `${pCode} ${productMetaMap.get(pCode) || ''}`.toLowerCase()
+                }));
+            }
+            return getScopedSkus().map(s => ({
+                code: s.skuCode,
+                name: s.skuName || s.skuCode,
+                meta: `${s.brandCode || '-'} • Rp ${formatNumberComma(s.sellprice)}`,
+                tooltip: `${s.skuCode} — ${s.skuName} (${s.brandCode} • ${s.category} • Rp ${formatNumberComma(s.sellprice)})`,
+                searchText: `${s.skuCode} ${s.skuName || ''} ${s.brandCode || ''} ${s.category || ''} ${s.productCode || ''}`.toLowerCase()
+            }));
+        };
+
+        const getFilteredMultiItems = () => {
+            const items = getMultiPickerItems();
             const kw = (skuQuickSearchEl?.value || '').trim().toLowerCase();
-            if (!kw) return scoped;
-            return scoped.filter(s =>
-                s.skuCode.toLowerCase().includes(kw)
-                || (s.skuName || '').toLowerCase().includes(kw)
-                || (s.brandCode || '').toLowerCase().includes(kw)
-                || (s.category || '').toLowerCase().includes(kw)
-            );
+            if (!kw) return items;
+            return items.filter(it => it.searchText.includes(kw));
         };
 
         const updateCheckedSkuBadge = () => {
@@ -547,40 +713,50 @@ registerMenu('promoitem', {
 
         const renderMultiSkuChecklist = () => {
             if (!multiSkuListEl) return;
-            const scopedSet = new Set(getScopedSkus().map(s => s.skuCode));
+            const t = targetTypeSel.value || 'SKU';
+            if (!SEARCHABLE_MULTI_TYPES.has(t)) return;
+
+            const allItems = getMultiPickerItems();
+            const scopedSet = new Set(allItems.map(it => it.code));
             Array.from(activeFormState.checkedSkuCodes).forEach(code => {
                 if (!scopedSet.has(code)) activeFormState.checkedSkuCodes.delete(code);
             });
             updateCheckedSkuBadge();
 
-            const filtered = getFilteredSkus();
+            const filtered = getFilteredMultiItems();
             if (!filtered.length) {
-                multiSkuListEl.innerHTML = renderTemplate('promoitem', 'sku-picker-empty', {});
+                const emptyMessages = {
+                    SKU: 'Tidak ada SKU yang cocok pada cakupan Unit / Partner / Brand saat ini.',
+                    PRODUCT: 'Tidak ada Kode Produk (PRODUCT) yang cocok dengan pencarian/cakupan saat ini.',
+                    BRAND: 'Tidak ada Brand yang cocok dengan pencarian/cakupan saat ini.'
+                };
+                multiSkuListEl.innerHTML = renderTemplate('promoitem', 'sku-picker-empty', {
+                    emptyMessage: emptyMessages[t] || 'Data tidak ditemukan.'
+                });
                 return;
             }
             const currentRole = document.getElementById('promoItemRole')?.value || 'TRIGGER';
             const existingInRole = new Set(
                 activeFormState.draftItems
-                    .filter(it => it.targetType === 'SKU' && it.itemRole === currentRole)
+                    .filter(it => it.targetType === t && it.itemRole === currentRole)
                     .map(it => it.targetCode)
             );
 
             const maxRender = 200;
             const slice = filtered.slice(0, maxRender);
-            const itemsHtml = renderList('promoitem', 'sku-picker-item', slice, s => ({
-                skuCode: s.skuCode,
-                skuName: s.skuName || s.skuCode,
-                brandCode: s.brandCode || '-',
-                category: s.category || '-',
-                sellpriceText: formatNumberComma(s.sellprice),
-                checked: activeFormState.checkedSkuCodes.has(s.skuCode),
-                alreadyInRole: existingInRole.has(s.skuCode)
+            const itemsHtml = renderList('promoitem', 'sku-picker-item', slice, it => ({
+                code: it.code,
+                name: it.name,
+                meta: it.meta,
+                tooltip: it.tooltip,
+                checked: activeFormState.checkedSkuCodes.has(it.code),
+                alreadyInRole: existingInRole.has(it.code)
             }));
 
             multiSkuListEl.innerHTML = renderTemplate('promoitem', 'sku-picker-list', {
                 itemsHtml,
                 hasMoreNote: filtered.length > maxRender,
-                moreNoteText: `Menampilkan ${maxRender} dari ${filtered.length.toLocaleString('id-ID')} SKU. Gunakan kotak pencarian di atas untuk mempersempit daftar.`
+                moreNoteText: `Menampilkan ${maxRender} dari ${filtered.length.toLocaleString('id-ID')} ${t}. Gunakan kotak pencarian di atas untuk mempersempit daftar.`
             });
 
             multiSkuListEl.querySelectorAll('.promo-sku-chk').forEach(chk => {
@@ -592,56 +768,97 @@ registerMenu('promoitem', {
             });
         };
 
-        const refreshItemTargetControls = () => {
-            const uid = getCurrentUnitId();
-            const brandSet = activeFormState.selectedBrandIds;
-            const prevType = targetTypeSel.value || 'SKU';
+        const catGroupWrap = document.getElementById('promoCategoryGroupFilterWrap');
+        const catGroupSel = document.getElementById('promoCategoryGroupFilter');
 
-            const typeOptions = [
-                new Option('SKU (Produk — Bisa Pilih Banyak)', 'SKU'),
-                new Option('CATEGORY (Kategori)', 'CATEGORY'),
-                new Option('BRAND (Merek)', 'BRAND')
-            ];
-            if (brandSet.size === 0) {
-                typeOptions.push(new Option('UNIT (Semua Barang Unit)', 'UNIT'));
-            }
-            targetTypeSel.replaceChildren(...typeOptions);
-            targetTypeSel.value = typeOptions.some(o => o.value === prevType) ? prevType : 'SKU';
-
-            const t = targetTypeSel.value;
-            const isSkuMode = t === 'SKU';
-            document.getElementById('promoMultiSkuPickerWrap')?.classList.toggle('d-none', !isSkuMode);
-            document.getElementById('promoSingleTargetSelectWrap')?.classList.toggle('d-none', isSkuMode);
-            document.getElementById('promoSingleTargetActionCol')?.classList.toggle('d-none', isSkuMode);
-
-            if (isSkuMode) {
-                renderMultiSkuChecklist();
-                return;
-            }
-
-            if (t === 'UNIT') {
-                const unitsList = uid
-                    ? (options.units || []).filter(u => Number(u.unitId) === uid)
-                    : (options.units || []);
+        const populateCategorySelectByGroup = () => {
+            const selectedGroId = catGroupSel?.value ? Number(catGroupSel.value) : null;
+            const catOpts = (options.categoryOptions || []).filter(c => !selectedGroId || Number(c.groId) === selectedGroId);
+            if (catOpts.length) {
                 targetCodeSel.replaceChildren(
-                    ...unitsList.map(u => new Option(`${u.unitCode} — Semua Barang di ${u.unitName}`, u.unitCode))
+                    ...catOpts.map(c => new Option(`${c.ctgCode} — ${c.ctgName} (${c.groName})`, String(c.ctgId)))
                 );
-            } else if (t === 'BRAND') {
-                const allowedBrands = getAllowedIntersectionBrands().filter(b =>
-                    brandSet.size === 0 || brandSet.has(Number(b.brandId))
-                );
-                if (allowedBrands.length) {
-                    targetCodeSel.replaceChildren(
-                        ...allowedBrands.map(b => new Option(`${b.brandCode} — ${b.brandName} (#${b.brandId})`, b.brandCode))
-                    );
-                } else {
-                    targetCodeSel.replaceChildren(new Option('Tidak ada Brand pada cakupan saat ini', ''));
-                }
             } else {
                 const scopedSkus = getScopedSkus();
                 const scopedCats = Array.from(new Set(scopedSkus.map(s => s.category).filter(Boolean))).sort();
                 const cats = scopedCats.length ? scopedCats : (options.categories || []);
                 targetCodeSel.replaceChildren(...cats.map(c => new Option(c, c)));
+            }
+        };
+
+        catGroupSel?.addEventListener('change', populateCategorySelectByGroup);
+
+        const refreshItemTargetControls = () => {
+            const prevType = targetTypeSel.value || 'SKU';
+
+            const typeOptions = [
+                new Option('SKU (Produk — Bisa Pilih Banyak)', 'SKU'),
+                new Option('PRODUCT (Kode Produk — Bisa Pilih Banyak)', 'PRODUCT'),
+                new Option('BRAND (Merek — Bisa Pilih Banyak)', 'BRAND'),
+                new Option('SEASON (Season Fashion)', 'SEASON'),
+                new Option('CATEGORY (Kategori)', 'CATEGORY'),
+                new Option('GROUP (Grup SKU)', 'GROUP')
+            ];
+            targetTypeSel.replaceChildren(...typeOptions);
+            targetTypeSel.value = typeOptions.some(o => o.value === prevType) ? prevType : 'SKU';
+
+            const t = targetTypeSel.value;
+            const isMultiSearchMode = SEARCHABLE_MULTI_TYPES.has(t);
+            document.getElementById('promoMultiSkuPickerWrap')?.classList.toggle('d-none', !isMultiSearchMode);
+            document.getElementById('promoSingleTargetSelectWrap')?.classList.toggle('d-none', isMultiSearchMode);
+            document.getElementById('promoSingleTargetActionCol')?.classList.toggle('d-none', isMultiSearchMode);
+            catGroupWrap?.classList.toggle('d-none', t !== 'CATEGORY');
+
+            if (isMultiSearchMode) {
+                const labelEl = document.getElementById('promoMultiPickerLabel');
+                if (labelEl) {
+                    if (t === 'PRODUCT') labelEl.textContent = 'Pilih Kode Produk / PRODUCT (Bisa Centang Banyak Sekaligus)';
+                    else if (t === 'BRAND') labelEl.textContent = 'Pilih Brand / Merek (Bisa Centang Banyak Sekaligus)';
+                    else labelEl.textContent = 'Pilih Produk / SKU (Bisa Centang Banyak Sekaligus)';
+                }
+                if (skuQuickSearchEl) {
+                    if (t === 'PRODUCT') skuQuickSearchEl.placeholder = 'Ketik kode produk (PRODUCT) untuk memfilter...';
+                    else if (t === 'BRAND') skuQuickSearchEl.placeholder = 'Ketik kode atau nama brand untuk memfilter...';
+                    else skuQuickSearchEl.placeholder = 'Ketik kode SKU, nama produk, brand, atau kategori untuk memfilter...';
+                }
+                renderMultiSkuChecklist();
+                return;
+            }
+
+            if (t === 'GROUP') {
+                const groupOpts = options.groupOptions || [];
+                if (groupOpts.length) {
+                    targetCodeSel.replaceChildren(
+                        ...groupOpts.map(g => new Option(g.groDescr ? `${g.groName} — ${g.groDescr}` : g.groName, String(g.groId)))
+                    );
+                } else {
+                    const groups = options.groups || [];
+                    targetCodeSel.replaceChildren(...groups.map(g => new Option(g, g)));
+                }
+            } else if (t === 'SEASON') {
+                const seasonOpts = options.seasonOptions || [];
+                if (seasonOpts.length) {
+                    targetCodeSel.replaceChildren(
+                        ...seasonOpts.map(s => new Option(`${s.seaCode} — ${s.seaName} (#${s.seaId})`, String(s.seaId)))
+                    );
+                } else {
+                    const seasons = options.seasons || [];
+                    targetCodeSel.replaceChildren(...seasons.map(s => new Option(`Season ${s}`, s)));
+                }
+            } else if (t === 'PRODUCT') {
+                const products = options.products || [];
+                targetCodeSel.replaceChildren(...products.map(pr => new Option(pr, pr)));
+            } else {
+                if (catGroupSel) {
+                    const prevGro = catGroupSel.value;
+                    const groupOpts = options.groupOptions || [];
+                    catGroupSel.replaceChildren(
+                        new Option('Semua Group', ''),
+                        ...groupOpts.map(g => new Option(g.groName, String(g.groId)))
+                    );
+                    if (prevGro && groupOpts.some(g => String(g.groId) === prevGro)) catGroupSel.value = prevGro;
+                }
+                populateCategorySelectByGroup();
             }
         };
 
@@ -672,6 +889,7 @@ registerMenu('promoitem', {
                 btn.addEventListener('click', () => {
                     activeFormState.draftItems.splice(Number(btn.dataset.idx), 1);
                     renderDraftItemsTable();
+                    renderSitesPicker();
                     if (targetTypeSel.value === 'SKU') renderMultiSkuChecklist();
                 });
             });
@@ -680,7 +898,7 @@ registerMenu('promoitem', {
         // Tab 3: Scope Site Checkboxes
         const getEligibleSites = () => {
             const uid = getCurrentUnitId();
-            const brandSet = activeFormState.selectedBrandIds;
+            const brandSet = getTriggerBrandIds();
             return (options.sites || []).filter(s => {
                 const unitMatch = !uid || !(s.unitIds || []).length || s.unitIds.includes(uid);
                 const brandMatch = brandSet.size === 0
@@ -744,6 +962,7 @@ registerMenu('promoitem', {
                 (tr, idx) => ({
                     idx,
                     minQtyText: Number(tr.minQty).toLocaleString('id-ID'),
+                    minAmountText: formatNumberComma(tr.minAmount ?? 0),
                     customerTier: tr.customerTier,
                     discountType: tr.discountType,
                     discountValueText: tr.discountType === 'RATE'
@@ -752,7 +971,7 @@ registerMenu('promoitem', {
                     showAction: true
                 }),
                 'tier-empty',
-                { colSpan: 5 }
+                { colSpan: 6 }
             );
             tbody.querySelectorAll('.del-draft-tier-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
@@ -762,110 +981,13 @@ registerMenu('promoitem', {
             });
         };
 
-        // Multi-Brand Picker Rendering & Sync
-        const getVisibleFilteredBrands = () => {
-            const allowed = getAllowedIntersectionBrands();
-            const kw = brandSearchEl.value.trim().toLowerCase();
-            const activeOnly = brandActiveOnlyEl.checked;
-            return allowed.filter(b => {
-                const keepSelected = activeFormState.selectedBrandIds.has(Number(b.brandId));
-                if (activeOnly && !b.isActive && !keepSelected) return false;
-                if (!kw) return true;
-                return String(b.brandCode || '').toLowerCase().includes(kw)
-                    || String(b.brandName || '').toLowerCase().includes(kw);
-            });
-        };
-
-        const renderBrandSummaryChips = () => {
-            const uid = getCurrentUnitId();
-            const pid = getCurrentPartnerId();
-            const allowedMap = new Map(getAllowedIntersectionBrands().map(b => [Number(b.brandId), b]));
-            const selectedBrands = Array.from(activeFormState.selectedBrandIds)
-                .map(id => allowedMap.get(id))
-                .filter(Boolean);
-
-            brandSummaryEl.innerHTML = renderList(
-                'promoitem',
-                'brand-chip',
-                selectedBrands,
-                b => ({
-                    brandId: b.brandId,
-                    brandCode: b.brandCode,
-                    brandName: b.brandName
-                }),
-                'brand-chip-empty',
-                { emptyScopeLabel: describeAllBrandsScope(uid, pid) }
-            );
-
-            brandSummaryEl.querySelectorAll('.remove-promo-brand-chip').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    activeFormState.selectedBrandIds.delete(Number(btn.dataset.brandId));
-                    renderMultiBrandPicker();
-                    refreshItemTargetControls();
-                    renderSitesPicker();
-                });
-            });
-        };
-
-        const renderMultiBrandPicker = () => {
-            const allowed = getAllowedIntersectionBrands();
-            const allowedIds = new Set(allowed.map(b => Number(b.brandId)));
-            Array.from(activeFormState.selectedBrandIds).forEach(bid => {
-                if (!allowedIds.has(bid)) activeFormState.selectedBrandIds.delete(bid);
-            });
-
-            renderBrandSummaryChips();
-
-            const visible = getVisibleFilteredBrands();
-            if (!visible.length) {
-                brandScrollListEl.innerHTML = renderTemplate('promoitem', 'brand-picker-empty', {});
-                return;
-            }
-            const itemsHtml = renderList('promoitem', 'brand-picker-item', visible, b => ({
-                brandId: b.brandId,
-                brandCode: b.brandCode,
-                brandName: b.brandName,
-                isInactive: !b.isActive,
-                checked: activeFormState.selectedBrandIds.has(Number(b.brandId))
-            }));
-            brandScrollListEl.innerHTML = renderTemplate('promoitem', 'brand-picker-list', { itemsHtml });
-
-            brandScrollListEl.querySelectorAll('.promo-brand-chk').forEach(chk => {
-                chk.addEventListener('change', () => {
-                    const bid = Number(chk.value);
-                    if (chk.checked) activeFormState.selectedBrandIds.add(bid);
-                    else activeFormState.selectedBrandIds.delete(bid);
-                    renderBrandSummaryChips();
-                    refreshItemTargetControls();
-                    renderSitesPicker();
-                });
-            });
-        };
-
         // Event Listeners inside Form
         uSel.addEventListener('change', () => {
-            renderMultiBrandPicker();
             refreshItemTargetControls();
             renderSitesPicker();
         });
         pSel.addEventListener('change', () => {
-            renderMultiBrandPicker();
             refreshItemTargetControls();
-        });
-        brandSearchEl.addEventListener('input', renderMultiBrandPicker);
-        brandActiveOnlyEl.addEventListener('change', renderMultiBrandPicker);
-
-        document.getElementById('promoBrandSelectVisibleBtn')?.addEventListener('click', () => {
-            getVisibleFilteredBrands().forEach(b => activeFormState.selectedBrandIds.add(Number(b.brandId)));
-            renderMultiBrandPicker();
-            refreshItemTargetControls();
-            renderSitesPicker();
-        });
-        document.getElementById('promoBrandClearBtn')?.addEventListener('click', () => {
-            activeFormState.selectedBrandIds.clear();
-            renderMultiBrandPicker();
-            refreshItemTargetControls();
-            renderSitesPicker();
         });
 
         promoTypeSel.addEventListener('change', () => syncDiscountAndBundleFields(null));
@@ -876,18 +998,22 @@ registerMenu('promoitem', {
 
         document.getElementById('promoItemRole')?.addEventListener('change', () => {
             updateRoleQtyLabel();
-            if (targetTypeSel.value === 'SKU') renderMultiSkuChecklist();
+            refreshItemTargetControls();
         });
         document.getElementById('gotoPromoItemsTabBtn')?.addEventListener('click', () => {
             const tabBtn = body.querySelector('[data-bs-target="#crudPromoItemsPane"]');
             if (tabBtn) bootstrap.Tab.getOrCreateInstance(tabBtn).show();
         });
 
-        targetTypeSel.addEventListener('change', refreshItemTargetControls);
+        targetTypeSel.addEventListener('change', () => {
+            activeFormState.checkedSkuCodes.clear();
+            if (skuQuickSearchEl) skuQuickSearchEl.value = '';
+            refreshItemTargetControls();
+        });
         skuQuickSearchEl?.addEventListener('input', renderMultiSkuChecklist);
 
         document.getElementById('promoSkuSelectVisibleBtn')?.addEventListener('click', () => {
-            getFilteredSkus().slice(0, 200).forEach(s => activeFormState.checkedSkuCodes.add(s.skuCode));
+            getFilteredMultiItems().slice(0, 200).forEach(it => activeFormState.checkedSkuCodes.add(it.code));
             renderMultiSkuChecklist();
         });
         document.getElementById('promoSkuClearSelectionBtn')?.addEventListener('click', () => {
@@ -896,8 +1022,9 @@ registerMenu('promoitem', {
         });
 
         document.getElementById('addCheckedPromoSkusBtn')?.addEventListener('click', () => {
+            const tType = targetTypeSel.value || 'SKU';
             if (activeFormState.checkedSkuCodes.size === 0) {
-                showNotice('Centang minimal 1 SKU terlebih dahulu.', 'warning');
+                showNotice(`Centang minimal 1 ${tType} terlebih dahulu.`, 'warning');
                 return;
             }
             const roleSel = document.getElementById('promoItemRole');
@@ -910,15 +1037,15 @@ registerMenu('promoitem', {
             let addedCount = 0;
             activeFormState.checkedSkuCodes.forEach(code => {
                 const duplicate = activeFormState.draftItems.find(
-                    it => it.targetType === 'SKU' && it.targetCode === code && it.itemRole === role
+                    it => it.targetType === tType && it.targetCode === code && it.itemRole === role
                 );
                 if (duplicate) {
                     duplicate.minQty = minQty;
                 } else {
                     activeFormState.draftItems.push({
-                        targetType: 'SKU',
+                        targetType: tType,
                         targetCode: code,
-                        targetLabel: resolveTargetLabel('SKU', code),
+                        targetLabel: resolveTargetLabel(tType, code),
                         itemRole: role,
                         minQty
                     });
@@ -934,9 +1061,10 @@ registerMenu('promoitem', {
                 }
             }
             renderDraftItemsTable();
+            renderSitesPicker();
             renderMultiSkuChecklist();
             if (addedCount > 0) {
-                showNotice(`${addedCount} SKU berhasil ditambahkan ke daftar item promo.`, 'success');
+                showNotice(`${addedCount} ${tType} berhasil ditambahkan ke daftar item promo.`, 'success');
             }
         });
 
@@ -995,6 +1123,7 @@ registerMenu('promoitem', {
 
         document.getElementById('addDraftPromoTierBtn')?.addEventListener('click', () => {
             const minQty = Number(document.getElementById('tierMinQty').value || 1);
+            const minAmount = Number(document.getElementById('tierMinAmount')?.value || 0);
             const customerTier = document.getElementById('tierCustomer').value || 'ALL';
             const discountType = document.getElementById('tierDiscType').value || 'RATE';
             const discountValue = Number(document.getElementById('tierDiscValue').value || 0);
@@ -1004,6 +1133,7 @@ registerMenu('promoitem', {
             }
             activeFormState.draftTiers.push({
                 minQty,
+                minAmount,
                 customerTier,
                 discountType,
                 discountValue
@@ -1011,13 +1141,115 @@ registerMenu('promoitem', {
             renderDraftTiersTable();
         });
 
+        // Cost Sharing Bearer Auto-Sync
+        const costBearerSel = document.getElementById('crudCostBearerSelect');
+        const companyShareEl = document.getElementById('crudCompanySharePct');
+        const partnerShareEl = document.getElementById('crudPartnerSharePct');
+        const bankShareEl = document.getElementById('crudBankSharePct');
+        const syncCostBearerUi = (applyDefaults = false) => {
+            const bearer = costBearerSel?.value || 'COMPANY';
+            const isShared = bearer === 'SHARED';
+            if (applyDefaults && !isShared) {
+                if (companyShareEl) companyShareEl.value = bearer === 'COMPANY' ? '100' : '0';
+                if (partnerShareEl) partnerShareEl.value = bearer === 'PARTNER' ? '100' : '0';
+                if (bankShareEl) bankShareEl.value = bearer === 'BANK' ? '100' : '0';
+            }
+            if (companyShareEl) companyShareEl.readOnly = !isShared;
+            if (partnerShareEl) partnerShareEl.readOnly = !isShared;
+            if (bankShareEl) bankShareEl.readOnly = !isShared;
+        };
+        costBearerSel?.addEventListener('change', () => syncCostBearerUi(true));
+        syncCostBearerUi(false);
+
+        // Tab 5: Payment Methods, BIN & Channels
+        const pmSel = document.getElementById('promoPaymentMethodSelect');
+        const bsSel = document.getElementById('promoBinsetSelect');
+        if (pmSel) {
+            pmSel.replaceChildren(
+                ...(options.paymentMethods || []).map(pm => new Option(`${pm.paymentMethodCode} — ${pm.paymentMethodName}`, String(pm.paymentMethodId)))
+            );
+        }
+        if (bsSel) {
+            bsSel.replaceChildren(
+                new Option('Semua BIN', ''),
+                ...(options.binsets || []).map(bs => new Option(bs.binsetName, String(bs.binsetId)))
+            );
+        }
+        const updatePayChBadge = () => {
+            const b = document.getElementById('crudPromoPayChBadge');
+            if (!b) return;
+            const total = activeFormState.draftPayments.length + activeFormState.selectedChannelIds.size;
+            b.textContent = total > 0 ? String(total) : 'Semua';
+        };
+        const renderDraftPaymentsTable = () => {
+            const tbody = document.getElementById('crudPromoPaymentsTbody');
+            updatePayChBadge();
+            if (!tbody) return;
+            tbody.innerHTML = renderList(
+                'promoitem',
+                'payment-row',
+                activeFormState.draftPayments,
+                (py, idx) => ({
+                    idx,
+                    paymentMethodLabel: py.paymentMethodLabel,
+                    binsetLabel: py.binsetLabel || 'Semua BIN'
+                }),
+                'payment-empty'
+            );
+            tbody.querySelectorAll('.del-draft-payment-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    activeFormState.draftPayments.splice(Number(btn.dataset.idx), 1);
+                    renderDraftPaymentsTable();
+                });
+            });
+        };
+        document.getElementById('addDraftPromoPaymentBtn')?.addEventListener('click', () => {
+            const pmId = pmSel?.value ? Number(pmSel.value) : null;
+            if (!pmId) return;
+            const bsId = bsSel?.value ? Number(bsSel.value) : null;
+            const pmLabel = pmSel.options[pmSel.selectedIndex]?.text || `#${pmId}`;
+            const bsLabel = bsId ? (bsSel.options[bsSel.selectedIndex]?.text || `BIN #${bsId}`) : 'Semua BIN';
+            activeFormState.draftPayments.push({
+                paymentMethodId: pmId,
+                paymentMethodLabel: pmLabel,
+                binsetId: bsId,
+                binsetLabel: bsLabel
+            });
+            renderDraftPaymentsTable();
+        });
+        const renderChannelsPicker = () => {
+            const container = document.getElementById('crudPromoChannelsContainer');
+            updatePayChBadge();
+            if (!container) return;
+            container.innerHTML = renderList(
+                'promoitem',
+                'channel-check',
+                options.channels || [],
+                ch => ({
+                    channelId: ch.channelId,
+                    channelCode: ch.channelCode,
+                    channelName: ch.channelName,
+                    checked: activeFormState.selectedChannelIds.has(Number(ch.channelId))
+                })
+            );
+            container.querySelectorAll('.promo-channel-chk').forEach(chk => {
+                chk.addEventListener('change', () => {
+                    const cid = Number(chk.value);
+                    if (chk.checked) activeFormState.selectedChannelIds.add(cid);
+                    else activeFormState.selectedChannelIds.delete(cid);
+                    updatePayChBadge();
+                });
+            });
+        };
+
         // Initial Renders
         syncDiscountAndBundleFields(p?.discountType || (p?.promoType === 'BUNDLE' ? 'BUNDLE_PRICE' : 'RATE'));
-        renderMultiBrandPicker();
         refreshItemTargetControls();
         renderDraftItemsTable();
         renderSitesPicker();
         renderDraftTiersTable();
+        renderDraftPaymentsTable();
+        renderChannelsPicker();
     },
     buildPayload(payload, formEl) {
         if (!activeFormState?.startDateStr) {
@@ -1032,7 +1264,7 @@ registerMenu('promoitem', {
         payload.partnerId = (state.userRoleCode === 'PARTNER' && state.userPartnerId != null)
             ? Number(state.userPartnerId)
             : (payload.partnerId ? Number(payload.partnerId) : null);
-        payload.brandIds = Array.from(activeFormState.selectedBrandIds);
+        payload.brandIds = [];
 
         payload.startAt = `${startDate}T00:00:00`;
         payload.endAt = `${endDate}T23:59:59`;
@@ -1092,6 +1324,31 @@ registerMenu('promoitem', {
         const days = Array.from(formEl.querySelectorAll('.promo-day-chk:checked')).map(c => c.value);
         payload.validDays = days.length > 0 && days.length < 7 ? days.join(',') : null;
 
+        payload.discountValue2 = payload.discountType === 'RATE' ? Number(payload.discountValue2 || 0) : 0;
+        payload.isMultiple = Boolean(formEl.querySelector('[name="isMultiple"]')?.checked);
+        payload.maxMultiplePerTx = payload.maxMultiplePerTx !== '' && payload.maxMultiplePerTx != null ? Number(payload.maxMultiplePerTx) : null;
+        payload.rewardApplyMode = payload.rewardApplyMode || 'CHEAPEST';
+
+        payload.costBearer = payload.costBearer || 'COMPANY';
+        payload.companySharePct = Number(payload.companySharePct ?? 100);
+        payload.partnerSharePct = Number(payload.partnerSharePct ?? 0);
+        payload.bankSharePct = Number(payload.bankSharePct ?? 0);
+        payload.fundingBankNote = payload.fundingBankNote && payload.fundingBankNote.trim() ? payload.fundingBankNote.trim() : null;
+
+        payload.maxUsageTotal = payload.maxUsageTotal !== '' && payload.maxUsageTotal != null ? Number(payload.maxUsageTotal) : null;
+        payload.maxUsagePerSite = payload.maxUsagePerSite !== '' && payload.maxUsagePerSite != null ? Number(payload.maxUsagePerSite) : null;
+        payload.maxUsagePerMember = payload.maxUsagePerMember !== '' && payload.maxUsagePerMember != null ? Number(payload.maxUsagePerMember) : null;
+        payload.maxUsagePerTx = payload.maxUsagePerTx !== '' && payload.maxUsagePerTx != null ? Number(payload.maxUsagePerTx) : null;
+
+        payload.stackMode = payload.stackMode || 'EXCLUSIVE';
+        payload.stackGroup = payload.stackGroup && payload.stackGroup.trim() ? payload.stackGroup.trim() : null;
+        payload.isUrgent = Boolean(formEl.querySelector('[name="isUrgent"]')?.checked);
+        payload.urgentReason = payload.urgentReason && payload.urgentReason.trim() ? payload.urgentReason.trim() : null;
+        if (payload.isUrgent && !payload.urgentReason) {
+            showNotice('Alasan Urgent wajib diisi apabila centang Urgent (H-n) aktif.', 'warning');
+            return false;
+        }
+
         payload.siteIds = Array.from(activeFormState.selectedSiteIds);
         payload.items = activeFormState.draftItems.map(it => ({
             targetType: it.targetType,
@@ -1101,10 +1358,16 @@ registerMenu('promoitem', {
         }));
         payload.tiers = activeFormState.draftTiers.map(tr => ({
             minQty: Number(tr.minQty),
+            minAmount: Number(tr.minAmount ?? 0),
             customerTier: tr.customerTier,
             discountType: tr.discountType,
             discountValue: Number(tr.discountValue)
         }));
+        payload.payments = activeFormState.draftPayments.map(py => ({
+            paymentMethodId: Number(py.paymentMethodId),
+            binsetId: py.binsetId != null ? Number(py.binsetId) : null
+        }));
+        payload.channelIds = Array.from(activeFormState.selectedChannelIds);
         return true;
     },
     describeForDelete(row) {
@@ -1153,6 +1416,10 @@ registerMenu('promoitem', {
             resetTabPage('promoitem');
             loadTab('promoitem');
         });
+        document.getElementById('promoApprovalFilter')?.addEventListener('change', () => {
+            resetTabPage('promoitem');
+            loadTab('promoitem');
+        });
         document.getElementById('promoActiveFilter')?.addEventListener('change', () => {
             resetTabPage('promoitem');
             loadTab('promoitem');
@@ -1176,6 +1443,8 @@ registerMenu('promoitem', {
             document.getElementById('promoTypeFilter').value = '';
             const scheduleEl = document.getElementById('promoScheduleFilter');
             if (scheduleEl) scheduleEl.value = '';
+            const approvalEl = document.getElementById('promoApprovalFilter');
+            if (approvalEl) approvalEl.value = '';
             document.getElementById('promoActiveFilter').value = '';
             resetTabPage('promoitem');
             loadTab('promoitem');

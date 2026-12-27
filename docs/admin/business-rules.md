@@ -58,7 +58,7 @@ Dokumen ini adalah *business rules* lintas modul pada **`pos-admin`**. Untuk det
 4. **Promo (`promoitem`):**
    - Mendukung `ITEM_DISC`, `TX_DISC`, `BUY_X_GET_Y` (GWP/PWP), dan `BUNDLE` (`BUNDLE_PRICE` / `VALUE` / `RATE`).
    - Siklus jadwal dihitung dinamis: `RUNNING` (`start_at <= now <= end_at`), `PENDING` (`start_at > now`), `FINISH` (`end_at < now`).
-   - Target item (`promoitem_target`) dan site (`promoitem_site`) divalidasi ketat agar konsisten dengan `unit_id`, `partner_id`, dan `promoitem_brand` milik promo.
+   - Target item (`promoitem_target`) adalah **satu pintu** untuk seluruh aturan item (`BRAND`, `GROUP`, `CATEGORY`, `SEASON`, `PRODUCT`, `SKU` dengan role `TRIGGER` / `REWARD` / `EXCLUDE`), tanpa tabel duplikat `promoitem_brand` maupun `target_type = 'UNIT'`; `unit_id` dan `partner_id` di header `promoitem` digunakan untuk kepemilikan & routing approval.
    - **Rancangan Workflow Request & Approval:** menggunakan status `DRAFT` → `REQUESTED` (`is_requested = TRUE`, requestor terkunci) → `APPROVED` (`is_approved = TRUE`, layak sinkronisasi) / `RETURNED` / `REJECTED`, validasi lead time `H-n` (`promo.min_lead_days`), serta approval oleh `MANAGER-UNIT` (`unit_id IS NOT NULL`) atau `MANAGER` (`unit_id IS NULL`).
 
 ---
@@ -82,7 +82,7 @@ Dokumen ini adalah *business rules* lintas modul pada **`pos-admin`**. Untuk det
 
 1. **Kebijakan Penghapusan:**
    - Mayoritas master menggunakan **Hard Delete** yang dilindungi oleh pengecekan dependensi / constraint FK PostgreSQL (`409 Conflict` jika sudah dipakai di transaksi atau tabel anak, disertai saran menonaktifkan lewat `is_active = false` atau `sku_isdisabled = true`).
-   - Penghapusan dengan cascade otomatis ke tabel anak berlaku pada: `user` (`user_unit`, `user_site`), `sku` (`sku_barcode`, `sku_branch_price` jika belum pernah ditransaksikan), `binset` (`bin`), dan `promoitem` (`promoitem_brand`, `promoitem_site`, `promoitem_target`, `promoitem_tier` jika belum dipakai di transaksi).
+   - Penghapusan dengan cascade otomatis ke tabel anak berlaku pada: `user` (`user_unit`, `user_site`), `sku` (`sku_barcode`, `sku_branch_price` jika belum pernah ditransaksikan), `binset` (`bin`), dan `promoitem` (`promoitem_site`, `promoitem_target`, `promoitem_tier`, `promoitem_payment`, `promoitem_channel` jika belum dipakai di transaksi).
 2. **Propagasi `sync_version`:**
    - Setiap mutasi pada `unit`, `site`, `user`, `salesperson`, `sku`, `sku_barcode`, `sku_branch_price`, dan `promoitem` menaikkan `sync_version` agar `pos-api` dapat melakukan *delta sync* ke `pos-desktop`.
 3. **Audit Trail (`audit_log`):**
@@ -110,6 +110,9 @@ Dokumen ini adalah *business rules* lintas modul pada **`pos-admin`**. Untuk det
 | | Metode Pembayaran | [paymentmethod.md](modules/paymentmethod.md) |
 | | Binset & BIN | [binset.md](modules/binset.md) |
 | **Produk, Promo & Pihak** | Master SKU & Barcode | [sku.md](modules/sku.md) |
+| | Group Produk *(rancangan)* | [group.md](modules/group.md) |
+| | Category Produk *(rancangan)* | [category.md](modules/category.md) |
+| | Season Koleksi *(rancangan)* | [season.md](modules/season.md) |
 | | Harga Khusus Site | [site-price.md](modules/site-price.md) |
 | | Promo | [promoitem.md](modules/promoitem.md) |
 | | Pelanggan (Customer) | [customer.md](modules/customer.md) |

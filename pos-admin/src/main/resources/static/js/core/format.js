@@ -210,8 +210,9 @@ export function formatCell(col, val, row) {
             return `<span class="fw-semibold text-info-emphasis">Tebus Rp ${formatNumberComma(row.discountValue)}</span>`;
         }
         if (row.discountType === 'RATE') {
+            const d2 = Number(row.discountValue2 ?? 0) > 0 ? ` + ${Number(row.discountValue2)}%` : '';
             const cap = row.maxDiscountAmount != null ? ` <span class="text-body-secondary small">(maks Rp ${formatNumberComma(row.maxDiscountAmount)})</span>` : '';
-            return `<span class="fw-semibold">${Number(row.discountValue ?? 0)}%</span>${cap}`;
+            return `<span class="fw-semibold">${Number(row.discountValue ?? 0)}%${d2}</span>${cap}`;
         }
         if (row.discountType === 'VALUE') {
             return `<span class="fw-semibold">Rp ${formatNumberComma(row.discountValue)}</span>`;
@@ -225,6 +226,9 @@ export function formatCell(col, val, row) {
         const st = String(val || row?.scheduleStatus || '').toUpperCase();
         if (st === 'RUNNING') {
             return '<span class="badge text-bg-success"><i class="bi bi-play-circle-fill me-1"></i>Running</span>';
+        }
+        if (st === 'NOT_RUNNING') {
+            return '<span class="badge bg-danger-subtle text-danger-emphasis border border-danger-subtle"><i class="bi bi-pause-circle-fill me-1"></i>Not Running</span>';
         }
         if (st === 'PENDING') {
             return '<span class="badge text-bg-warning text-dark"><i class="bi bi-clock-fill me-1"></i>Pending</span>';
@@ -383,8 +387,20 @@ export function formatCell(col, val, row) {
     if (col === 'promoTypeScope' && row) {
         return `<div><div>${formatCell('promoType', row.promoType, row)}</div><div class="mt-1">${formatCell('promoScope', null, row)}</div></div>`;
     }
+    if (col === 'approvalStatus') {
+        const st = String(val || row?.approvalStatus || 'DRAFT').toUpperCase();
+        const map = {
+            DRAFT: '<span class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle">DRAFT</span>',
+            REQUESTED: '<span class="badge bg-info-subtle text-info-emphasis border border-info-subtle"><i class="bi bi-send me-1"></i>REQUESTED</span>',
+            RETURNED: '<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle"><i class="bi bi-arrow-return-left me-1"></i>RETURNED</span>',
+            APPROVED: '<span class="badge text-bg-success"><i class="bi bi-check-circle me-1"></i>APPROVED</span>',
+            REJECTED: '<span class="badge text-bg-danger"><i class="bi bi-x-circle me-1"></i>REJECTED</span>'
+        };
+        return map[st] || escapeHtml(st);
+    }
     if (col === 'promoSchedulePeriod' && row) {
-        return `<div><div>${formatCell('scheduleStatus', row.scheduleStatus, row)}</div><div class="mt-1">${formatCell('promoPeriod', null, row)}</div></div>`;
+        const urgentBadge = row.isUrgent ? ' <span class="badge text-bg-danger">URGENT</span>' : '';
+        return `<div><div class="d-flex flex-wrap gap-1">${formatCell('scheduleStatus', row.scheduleStatus, row)}${formatCell('approvalStatus', row.approvalStatus, row)}${urgentBadge}</div><div class="mt-1">${formatCell('promoPeriod', null, row)}</div></div>`;
     }
     if (col === 'promoUnitBrand' && row) {
         const uBadge = row.unitId
