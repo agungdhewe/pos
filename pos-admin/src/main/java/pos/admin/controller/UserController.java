@@ -3,10 +3,13 @@ package pos.admin.controller;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.regex.Pattern;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -364,9 +367,13 @@ public class UserController {
                 (rs, r) -> rs.getString("role_code"),
                 req.roleId()
         );
-        boolean isPartnerRole = !roleCodes.isEmpty()
-                ? "PARTNER".equalsIgnoreCase(roleCodes.getFirst())
+        String roleCode = !roleCodes.isEmpty() ? roleCodes.getFirst() : null;
+        boolean isPartnerRole = roleCode != null
+                ? "PARTNER".equalsIgnoreCase(roleCode)
                 : (req.roleId() == 4);
+        boolean isManagerRole = roleCode != null
+                ? "MANAGER".equalsIgnoreCase(roleCode)
+                : (req.roleId() == 5);
         if (isPartnerRole && req.partnerId() == null) {
             return ResponseEntity.badRequest().body("Partner wajib dipilih apabila Role pengguna adalah Partner.");
         }
@@ -377,6 +384,30 @@ public class UserController {
         String normalizedEmail = (req.email() != null && !req.email().isBlank()) ? req.email().trim() : null;
         if (normalizedEmail != null && !EMAIL_PATTERN.matcher(normalizedEmail).matches()) {
             return ResponseEntity.badRequest().body("Format email tidak valid.");
+        }
+
+        List<Integer> unitIds = (!isManagerRole && req.unitIds() != null)
+                ? req.unitIds().stream().filter(Objects::nonNull).distinct().toList()
+                : List.of();
+        List<Integer> siteIds = req.siteIds() != null
+                ? req.siteIds().stream().filter(Objects::nonNull).distinct().toList()
+                : List.of();
+
+        if (!unitIds.isEmpty() && !siteIds.isEmpty()) {
+            String unitPlaceholders = String.join(",", Collections.nCopies(unitIds.size(), "?"));
+            String sitePlaceholders = String.join(",", Collections.nCopies(siteIds.size(), "?"));
+            String siteUnitSql = "SELECT DISTINCT site_id FROM site_unit WHERE unit_id IN ("
+                    + unitPlaceholders + ") AND site_id IN (" + sitePlaceholders + ")";
+            List<Object> siteUnitParams = new ArrayList<>(unitIds.size() + siteIds.size());
+            siteUnitParams.addAll(unitIds);
+            siteUnitParams.addAll(siteIds);
+            Set<Integer> validSiteSet = new HashSet<>(
+                    jdbcTemplate.query(siteUnitSql, (rs, r) -> rs.getInt("site_id"), siteUnitParams.toArray())
+            );
+            if (!validSiteSet.containsAll(siteIds)) {
+                return ResponseEntity.badRequest()
+                        .body("Site yang dipilih harus termasuk dalam cakupan Unit Bisnis yang dipilih.");
+            }
         }
 
         UserEntity user;
@@ -421,17 +452,11 @@ public class UserController {
             userRepository.flush();
 
             jdbcTemplate.update("DELETE FROM user_unit WHERE user_id = ?", userId);
-            List<Integer> unitIds = req.unitIds() != null
-                    ? req.unitIds().stream().filter(Objects::nonNull).distinct().toList()
-                    : List.of();
             for (Integer unitId : unitIds) {
                 jdbcTemplate.update("INSERT INTO user_unit (user_id, unit_id) VALUES (?, ?)", userId, unitId);
             }
 
             jdbcTemplate.update("DELETE FROM user_site WHERE user_id = ?", userId);
-            List<Integer> siteIds = req.siteIds() != null
-                    ? req.siteIds().stream().filter(Objects::nonNull).distinct().toList()
-                    : List.of();
             for (Integer siteId : siteIds) {
                 jdbcTemplate.update("INSERT INTO user_site (user_id, site_id) VALUES (?, ?)", userId, siteId);
             }

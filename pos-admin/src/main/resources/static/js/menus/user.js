@@ -107,7 +107,8 @@ registerMenu('user', {
                 { roleId: 2, roleCode: 'SUPERVISOR', roleName: 'Supervisor' },
                 { roleId: 3, roleCode: 'CASHIER', roleName: 'Kasir' },
                 { roleId: 4, roleCode: 'PARTNER', roleName: 'Partner' },
-                { roleId: 5, roleCode: 'MANAGER', roleName: 'Manager' }
+                { roleId: 5, roleCode: 'MANAGER', roleName: 'Manager' },
+                { roleId: 6, roleCode: 'MANAGER-UNIT', roleName: 'Manager Unit' }
             ];
         body.innerHTML = renderTemplate('user', 'form', {
             isEdit,
@@ -133,10 +134,32 @@ registerMenu('user', {
         const pinInputEl = document.getElementById('crudUserPinInput');
         const unitSectionEl = document.getElementById('crudUserUnitSection');
 
+        const isPosRoleSelected = () => {
+            const roleCode = getSelectedRoleCode();
+            return roleCode === 'CASHIER' || roleCode === 'SUPERVISOR';
+        };
+
+        const isManagerSelected = () => getSelectedRoleCode() === 'MANAGER';
+
+        const syncUnitSectionDisabledState = () => {
+            const disabled = isManagerSelected();
+            if (unitSectionEl) {
+                unitSectionEl.classList.toggle('opacity-75', disabled);
+            }
+            ['userUnitOnlyActive', 'userUnitSelectFilteredBtn', 'userUnitClearBtn', 'userUnitSearchInput'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.disabled = disabled;
+            });
+            document.querySelectorAll('#userUnitScrollList .user-unit-item-chk').forEach(chk => {
+                chk.disabled = disabled;
+            });
+        };
+
         const syncRoleDependentUi = () => {
             const roleCode = getSelectedRoleCode();
             const isPartner = roleCode === 'PARTNER';
             const isPosRole = roleCode === 'CASHIER' || roleCode === 'SUPERVISOR';
+            const isManager = roleCode === 'MANAGER';
 
             if (isPartner) {
                 partnerSel.disabled = false;
@@ -150,6 +173,11 @@ registerMenu('user', {
             if (unitSectionEl) {
                 unitSectionEl.classList.toggle('d-none', isPosRole);
             }
+            if (isManager) {
+                selectedUnitSet.clear();
+            }
+            syncUnitSectionDisabledState();
+
             if (pinColEl) {
                 pinColEl.classList.toggle('d-none', !isPosRole);
             }
@@ -157,13 +185,8 @@ registerMenu('user', {
                 pinInputEl.value = '';
             }
         };
-        roleSel.addEventListener('change', syncRoleDependentUi);
 
         const siteUnitFilterSel = document.getElementById('userSiteUnitSubFilter');
-        siteUnitFilterSel.replaceChildren(
-            new Option('Semua Unit', ''),
-            ...state.allUnitsCache.map(u => new Option(`${u.unitCode} — ${u.unitName}`, String(u.unitId)))
-        );
 
         if (row) {
             fillForm(body, {
@@ -216,7 +239,7 @@ registerMenu('user', {
             chipsEl.querySelectorAll('.remove-unit-chip').forEach(btn => {
                 btn.addEventListener('click', () => {
                     selectedUnitSet.delete(Number(btn.dataset.uid));
-                    renderUnitPicker();
+                    onUnitSelectionChanged();
                 });
             });
 
@@ -237,26 +260,28 @@ registerMenu('user', {
             );
 
             listEl.querySelectorAll('.user-unit-item-chk').forEach(chk => {
+                chk.disabled = isManagerSelected();
                 chk.addEventListener('change', () => {
+                    if (isManagerSelected()) return;
                     const uid = Number(chk.value);
                     if (chk.checked) selectedUnitSet.add(uid);
                     else selectedUnitSet.delete(uid);
-                    renderUnitPicker();
+                    onUnitSelectionChanged();
                 });
             });
+            syncUnitSectionDisabledState();
         };
 
         searchInp.addEventListener('input', renderUnitPicker);
         onlyActiveChk.addEventListener('change', renderUnitPicker);
         document.getElementById('userUnitSelectFilteredBtn').addEventListener('click', () => {
             getFilteredUnits().forEach(u => selectedUnitSet.add(u.unitId));
-            renderUnitPicker();
+            onUnitSelectionChanged();
         });
         document.getElementById('userUnitClearBtn').addEventListener('click', () => {
             selectedUnitSet.clear();
-            renderUnitPicker();
+            onUnitSelectionChanged();
         });
-        renderUnitPicker();
 
         const siteSearchInp = document.getElementById('userSiteSearchInput');
         const siteUnitSubSel = document.getElementById('userSiteUnitSubFilter');
@@ -266,11 +291,46 @@ registerMenu('user', {
         const siteBadgeEl = document.getElementById('userSiteCountBadge');
         const hiddenSiteCsvEl = document.getElementById('selectedSiteIdsCsv');
 
+        const getEligibleSites = () => {
+            if (!isPosRoleSelected() && selectedUnitSet.size > 0) {
+                return state.allSitesCache.filter(s => (s.unitIds || []).some(uid => selectedUnitSet.has(uid)));
+            }
+            return state.allSitesCache;
+        };
+
+        const pruneSitesBySelectedUnits = () => {
+            if (isPosRoleSelected() || selectedUnitSet.size === 0) return;
+            for (const sid of Array.from(selectedSiteSet)) {
+                const s = state.allSitesCache.find(x => x.siteId === sid);
+                if (!s || !(s.unitIds || []).some(uid => selectedUnitSet.has(uid))) {
+                    selectedSiteSet.delete(sid);
+                }
+            }
+        };
+
+        const syncSiteUnitSubFilter = () => {
+            const prevVal = siteUnitSubSel.value;
+            const restrictToUnits = !isPosRoleSelected() && selectedUnitSet.size > 0;
+            const unitOptions = restrictToUnits
+                ? state.allUnitsCache.filter(u => selectedUnitSet.has(u.unitId))
+                : state.allUnitsCache;
+            const defaultLabel = restrictToUnits ? 'Semua Unit Terpilih' : 'Semua Unit';
+            siteUnitSubSel.replaceChildren(
+                new Option(defaultLabel, ''),
+                ...unitOptions.map(u => new Option(`${u.unitCode} — ${u.unitName}`, String(u.unitId)))
+            );
+            if (prevVal && (!restrictToUnits || selectedUnitSet.has(Number(prevVal)))) {
+                siteUnitSubSel.value = prevVal;
+            } else {
+                siteUnitSubSel.value = '';
+            }
+        };
+
         const getFilteredSites = () => {
             const kw = siteSearchInp.value.trim().toLowerCase();
             const subUid = siteUnitSubSel.value ? Number(siteUnitSubSel.value) : null;
             const onlyAct = siteOnlyActiveChk.checked;
-            return state.allSitesCache.filter(s => {
+            return getEligibleSites().filter(s => {
                 if (onlyAct && !s.isActive && !selectedSiteSet.has(s.siteId)) return false;
                 if (subUid && !(s.unitIds || []).includes(subUid)) return false;
                 if (!kw) return true;
@@ -280,9 +340,10 @@ registerMenu('user', {
         };
 
         const renderUserSitePicker = () => {
+            const eligibleSites = getEligibleSites();
             const sortedSiteIds = Array.from(selectedSiteSet).sort((a, b) => a - b);
             hiddenSiteCsvEl.value = sortedSiteIds.join(',');
-            siteBadgeEl.textContent = `${sortedSiteIds.length} / ${state.allSitesCache.length} dipilih`;
+            siteBadgeEl.textContent = `${sortedSiteIds.length} / ${eligibleSites.length} dipilih`;
 
             siteChipsEl.innerHTML = renderList(
                 'user',
@@ -330,6 +391,21 @@ registerMenu('user', {
             });
         };
 
+        const onUnitSelectionChanged = () => {
+            renderUnitPicker();
+            pruneSitesBySelectedUnits();
+            syncSiteUnitSubFilter();
+            renderUserSitePicker();
+        };
+
+        roleSel.addEventListener('change', () => {
+            syncRoleDependentUi();
+            renderUnitPicker();
+            pruneSitesBySelectedUnits();
+            syncSiteUnitSubFilter();
+            renderUserSitePicker();
+        });
+
         siteSearchInp.addEventListener('input', renderUserSitePicker);
         siteUnitSubSel.addEventListener('change', renderUserSitePicker);
         siteOnlyActiveChk.addEventListener('change', renderUserSitePicker);
@@ -341,6 +417,9 @@ registerMenu('user', {
             selectedSiteSet.clear();
             renderUserSitePicker();
         });
+        renderUnitPicker();
+        pruneSitesBySelectedUnits();
+        syncSiteUnitSubFilter();
         renderUserSitePicker();
     },
     buildPayload(payload, _form, isEdit) {
@@ -359,8 +438,9 @@ registerMenu('user', {
         payload.email = payload.email && payload.email.trim() ? payload.email.trim() : null;
         const roleCode = chosenRole
             ? String(chosenRole.roleCode || '').toUpperCase()
-            : (payload.roleId === 4 ? 'PARTNER' : (payload.roleId === 2 ? 'SUPERVISOR' : (payload.roleId === 3 ? 'CASHIER' : (payload.roleId === 5 ? 'MANAGER' : 'ADMIN'))));
+            : (payload.roleId === 4 ? 'PARTNER' : (payload.roleId === 2 ? 'SUPERVISOR' : (payload.roleId === 3 ? 'CASHIER' : (payload.roleId === 5 ? 'MANAGER' : (payload.roleId === 6 ? 'MANAGER-UNIT' : 'ADMIN')))));
         const isPosRole = roleCode === 'CASHIER' || roleCode === 'SUPERVISOR';
+        const isManagerRole = roleCode === 'MANAGER';
 
         if (!payload.passwordHash) delete payload.passwordHash;
         if (!isPosRole || !payload.pinHash) delete payload.pinHash;
@@ -368,7 +448,7 @@ registerMenu('user', {
         const siteCsv = payload.selectedSiteIdsCsv || '';
         delete payload.selectedUnitIdsCsv;
         delete payload.selectedSiteIdsCsv;
-        payload.unitIds = isPosRole ? [] : (csv ? csv.split(',').filter(Boolean).map(Number) : []);
+        payload.unitIds = (isPosRole || isManagerRole) ? [] : (csv ? csv.split(',').filter(Boolean).map(Number) : []);
         payload.siteIds = siteCsv ? siteCsv.split(',').filter(Boolean).map(Number) : [];
     },
     describeForDelete(row) {

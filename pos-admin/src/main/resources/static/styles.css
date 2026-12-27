@@ -34,17 +34,47 @@ body.app-shell > footer {
 
 @media (min-width: 1200px) {
     .app-sidebar-col {
+        display: flex;
+        flex-direction: column;
         align-self: stretch;
         min-height: 0;
-        overflow-y: auto;
+        overflow: hidden;
+    }
+
+    .app-sidebar-col > #sidebarMenu {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 0;
+        min-height: 0;
     }
 }
 
+#sidebarMenu .sidebar-offcanvas-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
 .sidebar-menu-search-wrap {
-    position: sticky;
-    top: 0;
     z-index: 3;
     background-color: var(--bs-body-bg);
+}
+
+.sidebar-menu-scroll {
+    flex: 1 1 0;
+    min-height: 0;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+}
+
+.sidebar-pinned-item {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background-color: var(--bs-body-bg);
+    padding-bottom: 0.25rem;
 }
 
 /* Dashboard Welcome Banner — Cool & Netral untuk Light dan Dark Mode */

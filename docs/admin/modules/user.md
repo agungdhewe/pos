@@ -34,9 +34,14 @@
 - **Aturan Role Partner** (divalidasi di `UserController` dan trigger DB `trg_user_partner_role_check`):
   - Jika role adalah `PARTNER` (`role_code = 'PARTNER'`, fallback `roleId == 4`), `partnerId` **wajib diisi** (`400`).
   - Jika role selain `PARTNER`, `partnerId` **wajib `null`** (`400`).
+- **Aturan Role `MANAGER`:**
+  - Apabila role yang dipilih adalah `MANAGER`, pemilihan **Unit (`user_unit`) dinonaktifkan (*disabled*) dan dikosongkan** di UI (serta tidak disimpan/dikosongkan di backend), karena otomatis akan mengelola **semua unit**.
 - `email` opsional (string kosong diubah ke `null`); jika diisi wajib cocok pola `^[^@\s]+@[^@\s]+\.[^@\s]+$` (`400`).
 - **Password & PIN:** jika diisi dan belum diawali `"$2a$"`, di-hash dengan `BCryptPasswordEncoder`; jika kosong/null saat update, hash lama dipertahankan. Tidak ada validasi panjang minimum di controller.
 - **Relasi `user_unit` & `user_site`:** diganti penuh secara transaksional (`DELETE` lalu `INSERT` ID unik non-null).
+- **Aturan Keselarasan `user_site` terhadap `user_unit`:**
+  - Pemilihan site yang dikelola (`siteIds`) **wajib berdasarkan unit yang dipilih (`unitIds`)** — user tidak boleh memilih/menyimpan site yang tidak termasuk dalam cakupan unitnya (tidak memiliki irisan di `site_unit`).
+  - Jika `unitIds` diisi, backend wajib memvalidasi setiap `siteId` berada pada `site_unit` untuk salah satu `unitIds` terpilih (`400 Bad Request` jika tidak cocok); jika `unitIds` diubah/dikurangi di UI, pilihan site yang tidak lagi masuk cakupan unit harus otomatis tersaring/direset.
 - Duplikasi `username` atau `email` mengembalikan `409 Conflict`; update `userId` tidak ditemukan mengembalikan `404 Not Found`.
 
 ---

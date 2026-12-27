@@ -356,15 +356,26 @@ INSERT INTO txstatus (txstatus_id, txstatus_code, txstatus_name) VALUES
 (3, 'RETURN', 'Retur')
 ON CONFLICT (txstatus_id) DO NOTHING;
 
-INSERT INTO role (role_id, role_code, role_name) VALUES
-(1, 'ADMIN', 'Administrator'),
-(2, 'SUPERVISOR', 'Supervisor'),
-(3, 'CASHIER', 'Kasir'),
-(4, 'PARTNER', 'Partner'),
-(5, 'MANAGER', 'Manager')
+INSERT INTO role (role_id, role_code, role_name, allow_web_login, allow_view_item_cost) VALUES
+(1, 'ADMIN',        'Administrator', TRUE,  TRUE),
+(2, 'SUPERVISOR',   'Supervisor',    TRUE,  FALSE),
+(3, 'CASHIER',      'Kasir',         FALSE, FALSE),
+(4, 'PARTNER',      'Partner',       TRUE,  FALSE),
+(5, 'MANAGER',      'Manager',       TRUE,  TRUE),
+(6, 'MANAGER-UNIT', 'Manager Unit',  TRUE,  TRUE)
 ON CONFLICT (role_id) DO UPDATE
-SET role_code = EXCLUDED.role_code,
-    role_name = EXCLUDED.role_name;
+SET role_code            = EXCLUDED.role_code,
+    role_name            = EXCLUDED.role_name,
+    allow_web_login      = EXCLUDED.allow_web_login,
+    allow_view_item_cost = EXCLUDED.allow_view_item_cost;
+
+INSERT INTO role_menu (role_id, menu_key)
+SELECT 6, m FROM unnest(ARRAY[
+    'dashboard', 'sales', 'unit', 'partner', 'brand', 'sku',
+    'site', 'terminal', 'salesperson', 'promoitem', 'sitePrice', 'report', 'auditLog',
+    'customer', 'paymentmethod', 'device', 'shift', 'binset'
+]) AS m
+ON CONFLICT (role_id, menu_key) DO NOTHING;
 
 -- ============================================================================
 -- 5. Users (13 Pengguna: termasuk Role PARTNER), Multi-Unit (user_unit) & Multi-Site (user_site)

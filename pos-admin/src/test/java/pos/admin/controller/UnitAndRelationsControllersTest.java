@@ -3,9 +3,11 @@ package pos.admin.controller;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -187,15 +189,47 @@ class UnitAndRelationsControllersTest {
         ));
         assertEquals(HttpStatus.BAD_REQUEST, nonPartnerWithId.getStatusCode());
 
-        // Valid Partner user succeeds
+        // 1c. Site-unit alignment validation: when unitIds is non-empty, all siteIds must belong to selected units in site_unit
+        when(jdbc.query(
+                eq("SELECT DISTINCT site_id FROM site_unit WHERE unit_id IN (?) AND site_id IN (?)"),
+                any(RowMapper.class),
+                eq(1), eq(99)
+        )).thenReturn(List.of());
+        ResponseEntity<?> siteOutsideUnit = controller.save(new UserController.UserSaveRequest(
+                null, "mgr_bad_site", "Manager Bad Site", "mgr_bad@metro.com", (short) 2, null, "secret", "123456", true, List.of(1), List.of(99)
+        ));
+        assertEquals(HttpStatus.BAD_REQUEST, siteOutsideUnit.getStatusCode());
+
+        // Valid Partner user succeeds (site 1 belongs to unit 1)
+        when(jdbc.query(
+                eq("SELECT DISTINCT site_id FROM site_unit WHERE unit_id IN (?) AND site_id IN (?)"),
+                any(RowMapper.class),
+                eq(1), eq(1)
+        )).thenReturn(List.of(1));
         ResponseEntity<?> validPartnerUser = controller.save(new UserController.UserSaveRequest(
                 null, "partner_mode", "PIC Mitra Mode", "pic@mitramode.co.id", (short) 4, 1, "secret", null, true, List.of(1), List.of(1)
         ));
         assertEquals(HttpStatus.OK, validPartnerUser.getStatusCode());
         assertEquals(1, ((UserEntity) validPartnerUser.getBody()).getPartnerId());
 
+        // 1d. MANAGER role automatically clears unitIds (manages all units)
+        when(jdbc.query(anyString(), any(RowMapper.class), eq((short) 5))).thenReturn(List.of("MANAGER"));
+        when(jdbc.queryForObject(anyString(), eq(Long.class))).thenReturn(12L, 4L);
+        ResponseEntity<?> mgrRes = controller.save(new UserController.UserSaveRequest(
+                null, "mgr_all_unit", "Manager All Unit", "mgr@metro.com", (short) 5, null, "secret", null, true, List.of(1, 2), List.of(1)
+        ));
+        assertEquals(HttpStatus.OK, mgrRes.getStatusCode());
+        verify(jdbc).update("DELETE FROM user_unit WHERE user_id = ?", 12L);
+        verify(jdbc, never()).update(eq("INSERT INTO user_unit (user_id, unit_id) VALUES (?, ?)"), eq(12L), anyInt());
+        verify(jdbc).update("INSERT INTO user_site (user_id, site_id) VALUES (?, ?)", 12L, 1);
+
         // 2. New user auto-increments userId (null passed in), saves email, multiple units & multiple sites
         when(jdbc.queryForObject(anyString(), eq(Long.class))).thenReturn(11L, 3L);
+        when(jdbc.query(
+                eq("SELECT DISTINCT site_id FROM site_unit WHERE unit_id IN (?,?) AND site_id IN (?,?,?)"),
+                any(RowMapper.class),
+                eq(1), eq(2), eq(1), eq(2), eq(4)
+        )).thenReturn(List.of(1, 2, 4));
         ResponseEntity<?> res = controller.save(new UserController.UserSaveRequest(
                 null, "mgr01", "Manager Multi Unit & Site", "mgr01@metroindonesia.com", (short) 2, null, "secret", "123456", true, List.of(1, 2), List.of(1, 2, 4)
         ));

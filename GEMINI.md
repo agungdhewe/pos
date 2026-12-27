@@ -25,14 +25,14 @@ Gunakan dokumen ini bersama [docs/admin/database-schema.md](docs/admin/database-
    - **`pos-api` (`pos.api`)**: REST API khusus sinkronisasi (`pos-desktop` <-> PostgreSQL). Tidak boleh mengaktifkan Flyway auto-migrate (`spring.flyway.enabled=false`).
    - **`pos-admin` (`pos.admin`)**: Back-office admin (Spring Boot), satu-satunya modul yang menjalankan migrasi Flyway dari `shared-db/migrations/`.
      - **Frontend Vanilla & Modular (1-ke-1, Pisahkan HTML dari JS)**:
-       - Gunakan Vanilla HTML, CSS, dan JavaScript modern (ES Modules) di `pos-admin/src/main/resources/static/` tanpa framework frontend eksternal (React, Vue, Angular, dll.).
+       - Gunakan Vanilla HTML, CSS, dan **JavaScript ES6+ (ES Modules)** (`import`/`export`, `const`/`let`, tanpa `var`) di `pos-admin/src/main/resources/static/` tanpa framework frontend eksternal (React, Vue, Angular, dll.).
        - `static/index.html` hanya berfungsi sebagai *shell* layout utama (navbar, sidebar, `#filterBarContainer`, `#content`, dan modal global bersama); jangan menumpuk markup spesifik menu di `index.html`.
        - Setiap menu wajib ditulis modular (1-ke-1) dengan memisahkan HTML dari JS:
          - Markup tampilan disimpan di `static/views/menus/<namaMenu>.html` menggunakan `<template data-tpl="...">` (`filter`, `actions`, `view`, `detail`, `form`, `modal`, dll.).
          - Logika bisnis, event handler, dan fetch API disimpan di `static/js/menus/<namaMenu>.js` dan dirender melalui helper di `static/js/core/template.js` (`renderTemplate`, `renderList`, `fillForm`) serta API DOM standar (mis. `new Option(...)`).
        - **Dilarang menulis markup HTML inline** di dalam `static/js/menus/*.js` agar kode tetap *readable* dan *editable*.
    - **Single Source of Truth**:
-     - **`shared-db/`**: Skema database PostgreSQL dikelola di `shared-db/migrations/` dan skema database lokal Firebird dikelola di `shared-db/firebird/`.
+     - **`shared-db/`**: Skema database PostgreSQL dikelola di `shared-db/migrations/` dan skema database lokal Firebird dikelola di `shared-db/firebird/`. Primary key wajib menggunakan tipe integer (`int2`/`SMALLINT`, `int4`/`INTEGER`, atau `int8`/`BIGINT`/TSID) — dilarang memakai string (`VARCHAR`/`CHAR`/UUID string) sebagai PK agar index efisien dan optimal saat `JOIN`/`WHERE` (kode bisnis seperti `*_code` tetap `VARCHAR` dengan `UNIQUE`). Setiap pembuatan tabel baru wajib disertai deskripsi tabel (`COMMENT ON TABLE ...`), termasuk deskripsi field/kolomnya (`COMMENT ON COLUMN ...`) apabila memungkinkan.
      - **`shared-contracts/openapi.yaml`**: Kontrak API sinkronisasi. Setiap perubahan endpoint sync wajib memperbarui `openapi.yaml` terlebih dahulu.
 4. **Kualitas & Keamanan Enterprise**
    - Semua endpoint sync transaksi wajib **idempotent** (gunakan UUID transaksi / idempotency key).

@@ -11,7 +11,13 @@
 
 ## 2. Entitas, Relasi & Aturan Data
 - **Tabel / Entitas utama:** `role` (`RoleEntity`, PK `role_id` `SMALLINT`), `role_menu (role_id, menu_key)` (`ON DELETE CASCADE`).
-- **Role bawaan (seed migrasi):** `1=ADMIN`, `2=SUPERVISOR`, `3=CASHIER`, `4=PARTNER`, `5=MANAGER`.
+- **Role bawaan:**
+  - `1=ADMIN` (akses penuh sistem)
+  - `2=SUPERVISOR` (pengawasan operasional site)
+  - `3=CASHIER` (kasir POS desktop)
+  - `4=PARTNER` (principal konsinyasi)
+  - `5=MANAGER` (manajer lintas unit / pusat; berwenang melakukan **approval `promoitem` yang berlaku untuk semua unit** `unit_id IS NULL`)
+  - `6=MANAGER-UNIT` *(Rancangan Baru)* (manajer per unit bisnis; berwenang melakukan **approval `promoitem` khusus untuk `unit_id` yang terdaftar pada `user_unit`-nya**)
 - **Aturan field & constraint:**
   - `role_code` unik (maks. 20 karakter), `role_name` maks. 50 karakter.
   - `role_menu` ber-PK komposit `(role_id, menu_key)`.
@@ -20,8 +26,8 @@
 
 ## 3. Status & Siklus Hidup
 - Tidak ada status aktif/nonaktif per role.
-- `allow_web_login`: `TRUE` untuk `ADMIN`, `SUPERVISOR`, `PARTNER`, `MANAGER`; `FALSE` untuk `CASHIER` (default `V16`).
-- `allow_view_item_cost`: `TRUE` untuk `ADMIN` dan `MANAGER`; `FALSE` untuk role lainnya (default `V16`).
+- `allow_web_login`: `TRUE` untuk `ADMIN`, `SUPERVISOR`, `PARTNER`, `MANAGER`, `MANAGER-UNIT` *(rancangan)*; `FALSE` untuk `CASHIER` (default `V16`).
+- `allow_view_item_cost`: `TRUE` untuk `ADMIN`, `MANAGER`, dan `MANAGER-UNIT` *(rancangan)*; `FALSE` untuk `SUPERVISOR`, `CASHIER`, `PARTNER`.
 
 ---
 
@@ -50,5 +56,6 @@
 ---
 
 ## 8. Hak Akses (*RBAC* & Cakupan Data)
-- **Otorisasi Endpoint:** `PUT /{id}/permissions` wajib `ADMIN` (`@PreAuthorize("hasRole('ADMIN')")`); `GET /api/admin/roles` dapat diakses role yang terautentikasi di `/api/admin/**`.
-- **Cakupan Data:** Global (seluruh role).
+- **Otorisasi Endpoint:** `PUT /{id}/permissions` wajib `ADMIN` (`@PreAuthorize("hasRole('ADMIN')")`); `GET /api/admin/roles` dapat diakses role yang terautentikasi di `/api/admin/**` (termasuk `MANAGER-UNIT` setelah ditambahkan ke `SecurityConfig`).
+- **Cakupan Data:** Global (seluruh role). Untuk `MANAGER-UNIT`, pembatasan unit dilakukan melalui `user_unit` dan divalidasi di modul terkait (seperti `promoitem`).
+

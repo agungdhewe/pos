@@ -13,9 +13,9 @@ Dokumen ini adalah *business rules* lintas modul pada **`pos-admin`**. Untuk det
    - Session timeout adalah **30 menit**; backend penyimpanan session dikendalikan oleh `SPRING_SESSION_STORE_TYPE` (`redis` default, atau `none` untuk in-memory).
    - `StartupDependencyCheck` menerapkan prinsip *fail-fast* saat startup: aplikasi berhenti jika koneksi PostgreSQL atau Redis (saat aktif) gagal.
 2. **Role & Otorisasi Endpoint:**
-   - Seluruh endpoint `/api/admin/**` mensyaratkan salah satu role: `ADMIN`, `SUPERVISOR`, `PARTNER`, `MANAGER`, `CASHIER`.
-   - Role bawaan di tabel `role`: `1=ADMIN`, `2=SUPERVISOR`, `3=CASHIER` (`allow_web_login=FALSE`), `4=PARTNER`, `5=MANAGER`.
-   - Operasi tulis (`POST`, `PUT`, `DELETE`) pada hampir semua modul dibatasi `@PreAuthorize("hasRole('ADMIN')")`, kecuali **`SkuController`** dan **`PromoController`** yang mengizinkan `ADMIN` dan `PARTNER`.
+   - Seluruh endpoint `/api/admin/**` mensyaratkan salah satu role: `ADMIN`, `SUPERVISOR`, `PARTNER`, `MANAGER`, `MANAGER-UNIT` *(rancangan)*, `CASHIER`.
+   - Role bawaan di tabel `role`: `1=ADMIN`, `2=SUPERVISOR`, `3=CASHIER` (`allow_web_login=FALSE`), `4=PARTNER`, `5=MANAGER` (analitik & approval promo lintas/semua unit `unit_id IS NULL`), `6=MANAGER-UNIT` *(rancangan)* (approval promo per unit sesuai `user_unit`, `allow_web_login=TRUE`, `allow_view_item_cost=TRUE`).
+   - Operasi tulis (`POST`, `PUT`, `DELETE`) pada hampir semua modul dibatasi `@PreAuthorize("hasRole('ADMIN')")`, kecuali **`SkuController`** dan **`PromoController`** yang mengizinkan `ADMIN` dan `PARTNER` (serta `MANAGER` / `MANAGER-UNIT` untuk aksi approval promo pada rancangan workflow `promoitem`).
    - Hak akses menu sidebar (`role_menu`) dan visibilitas harga pokok (`allow_view_item_cost`) dikembalikan oleh `GET /api/admin/me` untuk filtering UI; hak akses `ADMIN` bersifat permanen dan tidak dapat diubah via API.
 3. **Cakupan Data (*Data Scope*) per User:**
    - Data scope pengguna ditentukan oleh `"user".partner_id`, tabel `user_unit`, dan tabel `user_site`.
@@ -59,6 +59,7 @@ Dokumen ini adalah *business rules* lintas modul pada **`pos-admin`**. Untuk det
    - Mendukung `ITEM_DISC`, `TX_DISC`, `BUY_X_GET_Y` (GWP/PWP), dan `BUNDLE` (`BUNDLE_PRICE` / `VALUE` / `RATE`).
    - Siklus jadwal dihitung dinamis: `RUNNING` (`start_at <= now <= end_at`), `PENDING` (`start_at > now`), `FINISH` (`end_at < now`).
    - Target item (`promoitem_target`) dan site (`promoitem_site`) divalidasi ketat agar konsisten dengan `unit_id`, `partner_id`, dan `promoitem_brand` milik promo.
+   - **Rancangan Workflow Request & Approval:** menggunakan status `DRAFT` → `REQUESTED` (`is_requested = TRUE`, requestor terkunci) → `APPROVED` (`is_approved = TRUE`, layak sinkronisasi) / `RETURNED` / `REJECTED`, validasi lead time `H-n` (`promo.min_lead_days`), serta approval oleh `MANAGER-UNIT` (`unit_id IS NOT NULL`) atau `MANAGER` (`unit_id IS NULL`).
 
 ---
 
