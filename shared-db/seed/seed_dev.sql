@@ -1,5 +1,5 @@
 -- seed_dev.sql — Sample development data for Enterprise POS System (PostgreSQL 18)
--- Dataset skala menengah-besar: 6 Unit Bisnis, 6 Partner, 60 Brand, 15 Cabang (Site), 22 Terminal, 13 User, 16 Salesperson, 28+ SKU, 12 Promo
+-- Dataset skala menengah-besar: 6 Unit Bisnis, 6 Partner, 60 Brand, 15 Site, 22 Terminal, 13 User, 16 Salesperson, 28+ SKU, 12 Promo
 
 BEGIN;
 
@@ -136,7 +136,7 @@ ON CONFLICT (sitegrade_id) DO UPDATE
 SET sitegrade_name = EXCLUDED.sitegrade_name;
 
 -- ============================================================================
--- 2b. Sites (15 Cabang: 14 Aktif, 1 Nonaktif)
+-- 2b. Sites (15 Site: 14 Aktif, 1 Nonaktif)
 --     Setiap Site mempunyai 1 sitetype_id, 1 sitegrade_id, >= 1 Unit (site_unit),
 --     dan opsional daftar Brand (site_brand; kosong = semua brand di unit terpilih)
 -- ============================================================================
@@ -168,7 +168,7 @@ SET site_code    = EXCLUDED.site_code,
     is_active    = EXCLUDED.is_active,
     updated_at   = CURRENT_TIMESTAMP;
 
--- Relasi site_unit untuk 15 Cabang
+-- Relasi site_unit untuk 15 Site
 INSERT INTO site_unit (site_id, unit_id) VALUES
 -- 1. JKT01 (Flagship 5 Unit, site_brand kosong -> semua 57 brand dari Unit 1,2,4,5,6)
 (1, 1), (1, 2), (1, 4), (1, 5), (1, 6),
@@ -202,7 +202,7 @@ INSERT INTO site_unit (site_id, unit_id) VALUES
 (15, 1), (15, 3)
 ON CONFLICT (site_id, unit_id) DO NOTHING;
 
--- Relasi site_brand (Hanya diisi untuk cabang mode Brand Spesifik: Site 2, 3, 7, 9, 10, 11, 12, 14)
+-- Relasi site_brand (Hanya diisi untuk site mode Brand Spesifik: Site 2, 3, 7, 9, 10, 11, 12, 14)
 -- Site 1, 4, 5, 6, 8, 13, 15 sengaja dikosongkan agar mewakili aturan "otomatis semua brand pada unit terpilih"
 INSERT INTO site_brand (site_id, brand_id) VALUES
 -- Site 2 (JKT02): 12 Brand pilihan dari Unit 1, 2, 4
@@ -236,7 +236,7 @@ INSERT INTO site_brand (site_id, brand_id) VALUES
 ON CONFLICT (site_id, brand_id) DO NOTHING;
 
 -- ============================================================================
--- 3. Terminals & Terminal Status (22 Terminal tersebar di 15 Cabang)
+-- 3. Terminals & Terminal Status (22 Terminal tersebar di 15 Site)
 -- ============================================================================
 INSERT INTO terminal (terminal_id, terminal_code, site_id, terminal_name, is_active) VALUES
 (1,  'T01', 1,  'Kasir Utama 1 - Pondok Indah', TRUE),
@@ -407,7 +407,7 @@ INSERT INTO user_unit (user_id, unit_id) VALUES
 ON CONFLICT (user_id, unit_id) DO NOTHING;
 
 INSERT INTO user_site (user_id, site_id) VALUES
--- Admin Pusat mengelola seluruh 14 cabang aktif
+-- Admin Pusat mengelola seluruh 14 site aktif
 (1, 1), (1, 2), (1, 3), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (1, 9), (1, 10), (1, 11), (1, 12), (1, 13), (1, 14),
 -- SPV Area Jakarta & Bodetabek
 (2, 1), (2, 2), (2, 5), (2, 6), (2, 7), (2, 8), (2, 9),
@@ -419,7 +419,7 @@ INSERT INTO user_site (user_id, site_id) VALUES
 (5, 3), (5, 10), (5, 11), (5, 12),
 -- SPV Sumatera (Medan & Batam)
 (6, 14), (6, 15),
--- Kasir cabang lainnya
+-- Kasir site lainnya
 (7, 5),
 (8, 4),
 (9, 13),
@@ -595,7 +595,7 @@ WHERE s.sku_id >= 10100
 ON CONFLICT (barcode_id) DO NOTHING;
 
 -- ============================================================================
--- 7. Harga Khusus Cabang (sku_branch_price)
+-- 7. Harga Khusus Site (sku_branch_price)
 -- ============================================================================
 INSERT INTO sku_branch_price (
     site_id, sku_id, sellprice, disctype, discvalue, effective_from, effective_to, sync_version
@@ -609,7 +609,7 @@ INSERT INTO sku_branch_price (
 ON CONFLICT (site_id, sku_id, effective_from) DO NOTHING;
 
 -- ============================================================================
--- 8. Customers, Salespersons (16 SPG di 15 Cabang) & Site Events
+-- 8. Customers, Salespersons (16 SPG di 15 Site) & Site Events
 -- ============================================================================
 INSERT INTO customer (customer_id, customer_code, customer_name, gender, phone, email, is_active) VALUES
 (1, 'WALKIN',   'Walk-in Customer',   NULL, NULL,           NULL,                        TRUE),
@@ -801,7 +801,7 @@ INSERT INTO audit_log (audit_id, site_id, terminal_id, user_id, action, entity_n
 (1, 1, 1, 3, 'CLOSE_SHIFT', 'shift',    '1',     'Tutup shift sore sesuai kas fisik', CURRENT_DATE - INTERVAL '1 day' + TIME '17:05:00'),
 (2, 1, 1, 2, 'VOID_TX',     'sales_tx', '10004', 'Salah input ukuran sepatu',         CURRENT_DATE + TIME '11:30:00'),
 (3, 1, 1, 2, 'RETURN_TX',   'sales_tx', '10005', 'Tukar ukuran 42 ke 43',             CURRENT_DATE + TIME '12:10:00'),
-(4, 5, 8, 2, 'PRICE_CHECK', 'sku',      '1014',  'Verifikasi harga cabang JKT03',     CURRENT_DATE + TIME '13:10:00')
+(4, 5, 8, 2, 'PRICE_CHECK', 'sku',      '1014',  'Verifikasi harga site JKT03',     CURRENT_DATE + TIME '13:10:00')
 ON CONFLICT (audit_id) DO NOTHING;
 
 -- ============================================================================

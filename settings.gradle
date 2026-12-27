@@ -2,4 +2,4 @@ rootProject.name = 'pos-system'
 
 include 'pos-desktop'
 include 'pos-api'
-include 'posadmin'
+include 'pos-admin'

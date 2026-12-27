@@ -1,0 +1,54 @@
+# Modul: Role & Menu Access
+
+---
+
+## 1. Tujuan & Ruang Lingkup
+- **Fungsi utama:** Mengelola daftar role RBAC, izin login web (`allow_web_login`), izin melihat harga pokok (`allow_view_item_cost`), dan pemetaan menu sidebar (`role_menu`).
+- **Endpoint API:** `GET /api/admin/roles`, `PUT /api/admin/roles/{id}/permissions` (`RoleController`).
+- **Tampilan UI:** `static/views/menus/role.html` & `static/js/menus/role.js`.
+
+---
+
+## 2. Entitas, Relasi & Aturan Data
+- **Tabel / Entitas utama:** `role` (`RoleEntity`, PK `role_id` `SMALLINT`), `role_menu (role_id, menu_key)` (`ON DELETE CASCADE`).
+- **Role bawaan (seed migrasi):** `1=ADMIN`, `2=SUPERVISOR`, `3=CASHIER`, `4=PARTNER`, `5=MANAGER`.
+- **Aturan field & constraint:**
+  - `role_code` unik (maks. 20 karakter), `role_name` maks. 50 karakter.
+  - `role_menu` ber-PK komposit `(role_id, menu_key)`.
+
+---
+
+## 3. Status & Siklus Hidup
+- Tidak ada status aktif/nonaktif per role.
+- `allow_web_login`: `TRUE` untuk `ADMIN`, `SUPERVISOR`, `PARTNER`, `MANAGER`; `FALSE` untuk `CASHIER` (default `V16`).
+- `allow_view_item_cost`: `TRUE` untuk `ADMIN` dan `MANAGER`; `FALSE` untuk role lainnya (default `V16`).
+
+---
+
+## 4. Aturan Bisnis & Validasi
+- `PUT /api/admin/roles/{id}/permissions` bersifat transaksional (`@Transactional`):
+  - Jika `id` tidak ditemukan → `404 Not Found`.
+  - Jika `role_code` adalah `ADMIN` → ditolak `400 Bad Request` (*hak akses role `ADMIN` bersifat permanen*).
+  - Memperbarui `allowWebLogin`, `allowViewItemCost`, serta mengganti penuh daftar `role_menu` (`DELETE` lalu `INSERT` `menuKeys` unik non-blank).
+
+---
+
+## 5. Kebijakan Penghapusan (*Soft Delete* / *Hard Delete*)
+- Tidak ada endpoint create atau delete role; role bersifat tetap dari migrasi database.
+
+---
+
+## 6. Pengingat & Catatan Teknis
+- `role_menu` dikembalikan melalui `/api/admin/me` (`allowedMenus`) untuk memfilter tampilan menu di frontend (`cache.js`, `main.js`, `dashboard.js`).
+- Penegakan otorisasi backend tetap bertumpu pada `SecurityConfig` dan `@PreAuthorize` per controller, bukan dari `role_menu`.
+
+---
+
+## 7. Audit Trail
+- Belum ada pencatatan otomatis ke `audit_log` saat mengubah izin role.
+
+---
+
+## 8. Hak Akses (*RBAC* & Cakupan Data)
+- **Otorisasi Endpoint:** `PUT /{id}/permissions` wajib `ADMIN` (`@PreAuthorize("hasRole('ADMIN')")`); `GET /api/admin/roles` dapat diakses role yang terautentikasi di `/api/admin/**`.
+- **Cakupan Data:** Global (seluruh role).

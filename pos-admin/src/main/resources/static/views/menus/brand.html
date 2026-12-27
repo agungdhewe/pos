@@ -1,0 +1,196 @@
+<!-- Filter Bar Brand -->
+<template data-tpl="filter">
+    <div class="d-flex flex-wrap align-items-center gap-2 d-none" id="brandFilterBar">
+        <input type="text" class="form-control form-control-sm" id="brandFilterCode" placeholder="Filter kode brand..." style="width: 160px;">
+        <input type="text" class="form-control form-control-sm" id="brandFilterName" placeholder="Filter nama brand..." style="width: 190px;">
+        <select class="form-select form-select-sm" id="brandFilterUnit" style="width: 185px;">
+            <option value="">Semua Unit</option>
+        </select>
+        <select class="form-select form-select-sm" id="brandFilterConsignment" style="width: 150px;">
+            <option value="">Semua Tipe</option>
+            <option value="true">Consignment</option>
+            <option value="false">Reguler</option>
+        </select>
+        <select class="form-select form-select-sm" id="brandFilterPartner" style="width: 185px;">
+            <option value="">Semua Partner</option>
+        </select>
+        <select class="form-select form-select-sm" id="brandFilterActive" style="width: 140px;">
+            <option value="">Semua Status</option>
+            <option value="true">Aktif</option>
+            <option value="false">Nonaktif</option>
+        </select>
+        <button class="btn btn-primary btn-sm" id="brandSearchBtn" type="button">Cari</button>
+        <button class="btn btn-outline-secondary btn-sm" id="brandResetBtn" type="button">Reset</button>
+    </div>
+</template>
+
+<!-- Judul Kolom Grid (data-col = nama field pada endpoints.brand.cols di config.js) -->
+<template data-tpl="columns">
+    <th data-col="brandId">ID</th>
+    <th data-col="brandCode">Code</th>
+    <th data-col="brandName">Name</th>
+    <th data-col="unitLabel">Unit</th>
+    <th data-col="consignmentPartnerLabel">Type</th>
+    <th data-col="totalSites">Sites</th>
+    <th data-col="totalSkus">SKUs</th>
+    <th data-col="isActive">Status</th>
+</template>
+
+
+<!-- Kolom Aksi Tabel -->
+<template data-tpl="actions">
+    <td class="text-nowrap">
+        <button class="btn btn-outline-info btn-sm me-1 view-brand-btn" data-idx="{{idx}}" title="Lihat Detail Brand & Daftar Site">
+            <i class="bi bi-eye me-1"></i>View
+        </button>
+        {{#if editable}}
+        <button class="btn btn-outline-primary btn-sm me-1 edit-btn" data-idx="{{idx}}">Edit</button>
+        <button class="btn btn-outline-danger btn-sm del-btn" data-id="{{idVal}}" data-idx="{{idx}}">Hapus</button>
+        {{/if}}
+    </td>
+</template>
+
+<!-- Detail Brand Modal -->
+<template data-tpl="detail">
+    <div class="bg-body-tertiary rounded-3 p-3 mb-3">
+        <div class="row g-3 small">
+            <div class="col-6 col-md-4">
+                <div class="text-body-secondary">Brand ID / Kode Brand</div>
+                <div class="fw-semibold">#{{brandId}} — <code>{{brandCode}}</code></div>
+            </div>
+            <div class="col-6 col-md-5">
+                <div class="text-body-secondary">Nama Brand</div>
+                <div class="fw-semibold">{{brandName}}</div>
+            </div>
+            <div class="col-12 col-md-3">
+                <div class="text-body-secondary">Status Brand</div>
+                <div class="mt-1">{{{statusBadge}}}</div>
+            </div>
+            <div class="col-12 col-md-6">
+                <div class="text-body-secondary">Unit Bisnis Induk (1 Brand &rarr; 1 Unit)</div>
+                <div class="fw-semibold mt-1">
+                    <span class="badge text-bg-light border text-dark me-1"><i class="bi bi-diagram-3 me-1"></i>{{unitBadgeText}}</span>
+                    {{unitName}}
+                    {{#if unitInactive}}<span class="badge text-bg-secondary ms-1">Unit Nonaktif</span>{{/if}}
+                </div>
+            </div>
+            <div class="col-12 col-md-6">
+                <div class="text-body-secondary">Kepemilikan / Konsinyasi</div>
+                <div class="fw-semibold mt-1">
+                    {{#if isConsignment}}
+                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle me-1">Consignment</span>{{partnerText}}
+                    {{else}}
+                    <span class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle">Reguler (Non-Consignment)</span>
+                    {{/if}}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-2 mb-4">
+        <div class="col-12 col-md-4">
+            <div class="border rounded-3 p-2 px-3 bg-body h-100">
+                <div class="small text-body-secondary"><i class="bi bi-shop me-1"></i>Tersedia di Site</div>
+                <div class="fs-5 fw-bold text-info-emphasis">{{totalSitesText}} <span class="fs-6 fw-normal text-body-secondary">Site</span></div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4">
+            <div class="border rounded-3 p-2 px-3 bg-body h-100">
+                <div class="small text-body-secondary"><i class="bi bi-box-seam me-1"></i>Total SKU Produk</div>
+                <div class="fs-5 fw-bold text-primary-emphasis">{{totalSkusText}} <span class="small fw-normal text-body-secondary">({{activeSkusText}} aktif)</span></div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4">
+            <div class="border rounded-3 p-2 px-3 bg-body h-100">
+                <div class="small text-body-secondary"><i class="bi bi-tags me-1"></i>Promo Berlaku</div>
+                <div class="fs-5 fw-bold">{{totalPromosText}}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="fw-semibold mb-0">Daftar Site Tempat Brand Ini Tersedia</h6>
+        <span class="badge text-bg-info">{{siteCount}} Site</span>
+    </div>
+    <div class="table-responsive" style="max-height: 240px; overflow-y: auto;">
+        <table class="table table-sm table-bordered align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Kode Site</th>
+                    <th>Nama Site</th>
+                    <th>Sumber Cakupan</th>
+                    <th class="text-center">Terminal</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>{{{siteRowsHtml}}}</tbody>
+        </table>
+    </div>
+</template>
+
+<template data-tpl="site-row">
+    <tr>
+        <td>#{{siteId}}</td>
+        <td><code>{{siteCode}}</code></td>
+        <td class="fw-medium">{{siteName}}</td>
+        <td>
+            {{#if allUnitBrands}}
+            <span class="badge text-bg-success-subtle text-success-emphasis border"><i class="bi bi-check2-all me-1"></i>Otomatis (Semua Brand Unit)</span>
+            {{else}}
+            <span class="badge text-bg-primary-subtle text-primary-emphasis border"><i class="bi bi-funnel me-1"></i>Pilihan Spesifik (site_brand)</span>
+            {{/if}}
+        </td>
+        <td class="text-center">{{terminalCountText}}</td>
+        <td>{{{statusBadge}}}</td>
+    </tr>
+</template>
+
+<template data-tpl="site-empty">
+    <tr>
+        <td colspan="6" class="text-center text-muted py-3">Brand ini belum tersedia di site mana pun.</td>
+    </tr>
+</template>
+
+<!-- Form Tambah / Edit Brand -->
+<template data-tpl="form">
+    <div class="row g-2 mb-2">
+        <div class="col-4">
+            <label class="form-label small">Brand ID</label>
+            {{#if isEdit}}
+            <input type="text" class="form-control form-control-sm bg-body-secondary" value="#{{brandId}}" readonly tabindex="-1">
+            <input type="hidden" name="brandId" value="{{brandId}}">
+            {{else}}
+            <input type="text" class="form-control form-control-sm bg-body-secondary text-body-secondary" value="Otomatis" disabled tabindex="-1">
+            {{/if}}
+        </div>
+        <div class="col-8">
+            <label class="form-label small">Unit Bisnis (1 Brand &rarr; 1 Unit)</label>
+            <select class="form-select form-select-sm" name="unitId" required>
+                {{{unitOptionsHtml}}}
+            </select>
+        </div>
+    </div>
+    <div class="mb-2">
+        <label class="form-label small">Kode Brand (Maks. 30 karakter)</label>
+        <input type="text" class="form-control form-control-sm" name="brandCode" maxlength="30" placeholder="Mis. ADIDAS" required>
+    </div>
+    <div class="mb-2">
+        <label class="form-label small">Nama Brand (Maks. 100 karakter)</label>
+        <input type="text" class="form-control form-control-sm" name="brandName" maxlength="100" placeholder="Mis. Adidas Originals" required>
+    </div>
+    <div class="border rounded-3 p-2 px-3 bg-body-tertiary mb-2">
+        <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" name="isConsignment" id="crudBrandIsConsignment">
+            <label class="form-check-label small fw-semibold" for="crudBrandIsConsignment">Brand Konsinyasi (Consignment)</label>
+        </div>
+        <div>
+            <label class="form-label small mb-1">Partner Pemilik Brand <span class="text-body-secondary">(Wajib jika Consignment)</span></label>
+            <select class="form-select form-select-sm" name="partnerId" id="crudBrandPartnerSelect" disabled></select>
+        </div>
+    </div>
+    <div class="form-check mt-3 pt-2 border-top">
+        <input class="form-check-input" type="checkbox" name="isActive" id="crudActive" checked>
+        <label class="form-check-label small" for="crudActive">Brand Aktif</label>
+    </div>
+</template>

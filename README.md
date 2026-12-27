@@ -7,14 +7,14 @@ Monorepo untuk sistem Point of Sale (POS) berbasis **Java 25** dan **Gradle** de
 Sistem terdiri dari tiga aplikasi utama yang saling terhubung:
 
 ```
- [pos-desktop]  --(sync REST)-->  [pos-api]  -->  [PostgreSQL]  <--  [posadmin]
+ [pos-desktop]  --(sync REST)-->  [pos-api]  -->  [PostgreSQL]  <--  [pos-admin]
   Kasir offline                    Sync API        DB pusat           Back-office
   (Firebird lokal)                 port 8081                          port 8080
 ```
 
-### `posadmin/` — Back-Office Admin
+### `pos-admin/` — Back-Office Admin
 - Spring Boot + Vanilla HTML/CSS/JS (tanpa framework frontend).
-- CRUD master data (produk, kategori, pajak, satuan, harga per cabang), aturan promo, cabang, terminal, user & RBAC (Admin, Supervisor, Kasir).
+- CRUD master data (produk, kategori, pajak, satuan, harga per site), aturan promo, site, terminal, user & RBAC (Admin, Supervisor, Kasir).
 - Monitoring status sinkronisasi terminal dan laporan penjualan/shift.
 - **Satu-satunya modul yang menjalankan migrasi Flyway** dari `shared-db/migrations/`.
 - Port default: **8080**.
@@ -27,7 +27,7 @@ Sistem terdiri dari tiga aplikasi utama yang saling terhubung:
 
 ### `pos-desktop/` — Aplikasi Kasir
 - JavaFX 25 + FXML, database lokal Firebird (*offline-first*: tetap bisa transaksi tanpa koneksi).
-- Modular per-JAR dengan *self-update*: `pos.jar`, `printer.jar`, `edc.jar`, `pos-api.jar`, `promo.jar`.
+- Modular per-JAR dengan *self-update*: `pos.desktop.jar`, `pos.desktop.printer.jar`, `pos.desktop.edc.jar`, `pos.desktop.apiclient.jar`, `pos.desktop.promo.jar`.
 - Main class: `com.pos.desktop.MainApp`.
 
 ### Modul pendukung
@@ -45,7 +45,7 @@ Sistem terdiri dari tiga aplikasi utama yang saling terhubung:
 
 1. JDK 25 (`java -version`).
 2. Docker (untuk PostgreSQL via `docker-compose.yml`) atau PostgreSQL lokal.
-3. File `.env` di root project (dibaca otomatis oleh `posadmin` & `pos-api`) berisi kredensial database. **Jangan commit file ini.**
+3. File `.env` di root project (dibaca otomatis oleh `pos-admin` & `pos-api`) berisi kredensial database. **Jangan commit file ini.**
 
 Jalankan database terlebih dahulu:
 
@@ -53,7 +53,7 @@ Jalankan database terlebih dahulu:
 docker compose up -d
 ```
 
-> Urutan yang disarankan: **PostgreSQL → posadmin** (menjalankan migrasi Flyway) **→ pos-api → pos-desktop**.
+> Urutan yang disarankan: **PostgreSQL → pos-admin** (menjalankan migrasi Flyway) **→ pos-api → pos-desktop**.
 
 ## Build Semua Modul
 
@@ -69,22 +69,22 @@ gradlew.bat test
 
 ---
 
-## 1. posadmin
+## 1. pos-admin
 
 ```bash
 # Compile saja
-./gradlew :posadmin:compileJava
+./gradlew :pos-admin:compileJava
 
 # Build (compile + test + JAR)
-./gradlew :posadmin:build
+./gradlew :pos-admin:build
 # Build tanpa test
-./gradlew :posadmin:build -x test
+./gradlew :pos-admin:build -x test
 
 # Jalankan (mode development)
-./gradlew :posadmin:bootRun
+./gradlew :pos-admin:bootRun
 
 # Jalankan dari JAR hasil build
-java -jar posadmin/build/libs/posadmin-*.jar
+java -jar pos-admin/build/libs/pos-admin-*.jar
 ```
 
 Akses: <http://localhost:8080>. (Windows: ganti `./gradlew` dengan `gradlew.bat`.)
@@ -137,7 +137,7 @@ taskkill /PID <PID> /F
 Stop-Process -Id (Get-NetTCPConnection -LocalPort 8081).OwningProcess -Force
 ```
 
-> Cara yang sama berlaku untuk `posadmin` dengan mengganti port menjadi **8080**.
+> Cara yang sama berlaku untuk `pos-admin` dengan mengganti port menjadi **8080**.
 > Jika dijalankan via `bootRun`, menekan `Ctrl+C` di terminal tersebut juga menghentikan service. Bila daemon Gradle masih menahan proses, jalankan `./gradlew --stop`.
 
 ## 3. pos-desktop
@@ -196,6 +196,5 @@ netstat -ano | findstr :3050   # Windows
 
 ## Panduan & Dokumentasi
 
-- [docs/setup.md](docs/setup.md) — Setup environment dan struktur direktori.
-- [docs/database-schema.md](docs/database-schema.md) — Spesifikasi skema database.
+- [docs/admin/database-schema.md](docs/admin/database-schema.md) — Spesifikasi skema database.
 - [GEMINI.md](GEMINI.md) — Panduan arsitektur, rencana fitur, dan aturan teknis pengembangan.

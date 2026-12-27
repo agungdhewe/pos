@@ -1,0 +1,180 @@
+<!-- View Dashboard Khusus Role: SUPERVISOR -->
+<template data-tpl="view">
+    <div class="p-3 p-lg-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-3 mb-4 rounded-3 dashboard-welcome-banner">
+            <div>
+                <div class="fw-bold"><i class="bi bi-clipboard2-pulse-fill me-2"></i>Dashboard Operasional Toko — Supervisor</div>
+                <div class="small dashboard-welcome-sub">Selamat datang, <strong>{{fullName}}</strong>. Pengawasan operasional harian kasir, shift aktif, kesehatan terminal, serta otorisasi Void/Retur di site Anda.</div>
+                <div class="mt-2 d-flex flex-wrap align-items-center gap-1">
+                    <span class="small fw-semibold me-1">Site Diawasi:</span>
+                    {{{siteBadgesHtml}}}
+                </div>
+            </div>
+            <span class="badge dashboard-role-badge">ROLE: SUPERVISOR</span>
+        </div>
+
+        <!-- 4 KPI Operasional Supervisor -->
+        <div class="row g-3 mb-4">
+            <div class="col-sm-6 col-xl-3">
+                <div class="card border-0 shadow-sm h-100 bg-body-tertiary">
+                    <div class="card-body d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="text-body-secondary small fw-medium">Penjualan Site Hari Ini</div>
+                            <div class="fs-4 fw-bold my-1 text-success">Rp {{todaySalesAmount}}</div>
+                            <div class="small text-body-secondary">{{todayTxCount}} Struk • {{todaySalesQty}} Qty</div>
+                        </div>
+                        <div class="rounded-3 p-3 bg-success-subtle text-success fs-4"><i class="bi bi-receipt"></i></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <div class="card border-0 shadow-sm h-100 bg-body-tertiary">
+                    <div class="card-body d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="text-body-secondary small fw-medium">Shift Kasir Sedang Buka</div>
+                            <div class="fs-3 fw-bold my-1 text-primary">{{openShiftsCount}} Shift</div>
+                            {{#if canOpenShift}}
+                            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none dash-nav" data-tab="shift">
+                                Detail Rekonsiliasi Shift <i class="bi bi-arrow-right"></i>
+                            </button>
+                            {{/if}}
+                        </div>
+                        <div class="rounded-3 p-3 bg-primary-subtle text-primary fs-4"><i class="bi bi-unlock-fill"></i></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <div class="card border-0 shadow-sm h-100 bg-body-tertiary">
+                    <div class="card-body d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="text-body-secondary small fw-medium">Terminal Kasir Site</div>
+                            <div class="fs-5 fw-bold my-1">
+                                <span class="text-success">{{onlineTerminals}} Online</span>
+                                <span class="text-body-secondary mx-1">/</span>
+                                <span class="text-secondary">{{offlineTerminals}} Offline</span>
+                            </div>
+                            {{#if canOpenTerminal}}
+                            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none dash-nav" data-tab="terminal">
+                                Cek Koneksi Terminal <i class="bi bi-arrow-right"></i>
+                            </button>
+                            {{/if}}
+                        </div>
+                        <div class="rounded-3 p-3 bg-info-subtle text-info fs-4"><i class="bi bi-pc-display"></i></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <div class="card border-0 shadow-sm h-100 bg-body-tertiary">
+                    <div class="card-body d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="text-body-secondary small fw-medium">Pengawasan Void &amp; Retur Hari Ini</div>
+                            <div class="fs-5 fw-bold my-1">
+                                <span class="text-danger">{{todayVoidCount}} Void</span>
+                                <span class="text-body-secondary mx-1">•</span>
+                                <span class="text-warning-emphasis">{{todayReturnCount}} Retur</span>
+                            </div>
+                            {{#if canOpenSales}}
+                            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none dash-nav" data-tab="sales">
+                                Periksa Struk <i class="bi bi-arrow-right"></i>
+                            </button>
+                            {{/if}}
+                        </div>
+                        <div class="rounded-3 p-3 bg-danger-subtle text-danger fs-4"><i class="bi bi-exclamation-octagon"></i></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2 Tabel Pengawasan Harian Toko -->
+        <div class="row g-3">
+            <div class="col-lg-6">
+                <div class="card border shadow-sm h-100">
+                    <div class="card-header bg-body d-flex justify-content-between align-items-center py-2">
+                        <span class="fw-semibold small"><i class="bi bi-clock-history me-1 text-primary"></i>Shift Kasir Aktif (OPEN) Saat Ini</span>
+                        {{#if canOpenShift}}
+                        <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 dash-nav" data-tab="shift">Semua Shift</button>
+                        {{/if}}
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Site / Term</th>
+                                    <th>Kasir</th>
+                                    <th>Jam Buka</th>
+                                    <th class="text-end">Modal Awal</th>
+                                    <th class="text-end">Sales Sementara</th>
+                                </tr>
+                            </thead>
+                            <tbody>{{{openShiftRowsHtml}}}</tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="card border shadow-sm h-100">
+                    <div class="card-header bg-body d-flex justify-content-between align-items-center py-2">
+                        <span class="fw-semibold small"><i class="bi bi-arrow-counterclockwise me-1 text-danger"></i>Transaksi Void &amp; Retur Terbaru di Site Anda</span>
+                        {{#if canOpenSales}}
+                        <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 dash-nav" data-tab="sales">Semua Transaksi</button>
+                        {{/if}}
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>No. Struk</th>
+                                    <th>Status</th>
+                                    <th>Kasir</th>
+                                    <th>Alasan</th>
+                                    <th class="text-end">Nominal</th>
+                                </tr>
+                            </thead>
+                            <tbody>{{{voidReturnRowsHtml}}}</tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</template>
+
+<template data-tpl="site-badge">
+    <span class="badge bg-body text-body border">{{siteCode}}</span>
+</template>
+
+<template data-tpl="site-badge-all">
+    <span class="badge bg-body text-body border">Semua Site</span>
+</template>
+
+<template data-tpl="shift-row">
+    <tr>
+        <td><code>{{siteCode}}</code> / {{terminalCode}}</td>
+        <td class="fw-medium small">{{cashierName}}</td>
+        <td class="small text-nowrap">{{openedAtText}}</td>
+        <td class="text-end small">Rp {{openingCashText}}</td>
+        <td class="text-end fw-semibold text-success">Rp {{currentSalesText}}</td>
+    </tr>
+</template>
+
+<template data-tpl="shift-empty">
+    <tr>
+        <td colspan="5" class="text-center text-muted py-3">Tidak ada shift kasir yang sedang OPEN saat ini.</td>
+    </tr>
+</template>
+
+<template data-tpl="alert-row">
+    <tr>
+        <td><code class="small">{{txNumber}}</code><div class="text-body-secondary" style="font-size:0.72rem;">{{siteCode}} • {{txDateText}}</div></td>
+        <td>{{{statusBadge}}}</td>
+        <td class="small">{{cashierName}}</td>
+        <td class="small text-truncate" style="max-width: 150px;" title="{{voidReason}}">{{voidReason}}</td>
+        <td class="text-end fw-semibold">Rp {{netAmountText}}</td>
+    </tr>
+</template>
+
+<template data-tpl="alert-empty">
+    <tr>
+        <td colspan="5" class="text-center text-muted py-3">Tidak ada transaksi Void atau Retur tercatat.</td>
+    </tr>
+</template>

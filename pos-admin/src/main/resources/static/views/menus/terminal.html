@@ -1,0 +1,122 @@
+<!-- Filter Bar Terminal -->
+<template data-tpl="filter">
+    <div class="d-flex flex-wrap align-items-center gap-2 d-none" id="terminalFilterBar">
+        <select class="form-select form-select-sm" id="siteFilter" style="width: 200px;">
+            <option value="">Semua Site</option>
+        </select>
+        <select class="form-select form-select-sm" id="terminalActiveFilter" style="width: 140px;">
+            <option value="">Semua Status</option>
+            <option value="true">Aktif</option>
+            <option value="false">Nonaktif</option>
+        </select>
+    </div>
+</template>
+
+<!-- Judul Kolom Grid (data-col = nama field pada endpoints.terminal.cols di config.js) -->
+<template data-tpl="columns">
+    <th data-col="terminalId">ID</th>
+    <th data-col="terminalCode">Code</th>
+    <th data-col="siteId">Site</th>
+    <th data-col="terminalName">Name</th>
+    <th data-col="online">Connection</th>
+    <th data-col="lastSyncAt">Synchronization</th>
+    <th data-col="isActive">Status</th>    
+</template>
+
+<!-- Kolom Aksi Tabel -->
+<template data-tpl="actions">
+    <td class="text-nowrap">
+        <button class="btn btn-outline-info btn-sm me-1 view-term-btn" data-idx="{{idx}}">
+            <i class="bi bi-eye me-1"></i>View
+        </button>
+        {{#if editable}}
+        <button class="btn btn-outline-primary btn-sm me-1 edit-btn" data-idx="{{idx}}">Edit</button>
+        <button class="btn btn-outline-danger btn-sm del-btn" data-id="{{idVal}}" data-idx="{{idx}}">Hapus</button>
+        {{/if}}
+    </td>
+</template>
+
+<!-- Detail Terminal Modal -->
+<template data-tpl="detail">
+    <div class="bg-body-tertiary rounded-3 p-3 mb-4">
+        <div class="row g-3 small">
+            <div class="col-6 col-md-4">
+                <div class="text-body-secondary">Terminal ID</div>
+                <div class="fw-semibold">{{terminalId}}</div>
+            </div>
+            <div class="col-6 col-md-4">
+                <div class="text-body-secondary">Kode</div>
+                <div class="fw-semibold"><code>{{terminalCode}}</code></div>
+            </div>
+            <div class="col-6 col-md-4">
+                <div class="text-body-secondary">Site ID</div>
+                <div class="fw-semibold">{{siteId}}</div>
+            </div>
+            <div class="col-12 col-md-4">
+                <div class="text-body-secondary">Nama</div>
+                <div class="fw-semibold">{{terminalName}}</div>
+            </div>
+            <div class="col-6 col-md-4">
+                <div class="text-body-secondary">Koneksi</div>
+                <div class="mt-1">{{{onlineBadge}}}</div>
+            </div>
+            <div class="col-6 col-md-4">
+                <div class="text-body-secondary">Status</div>
+                <div class="mt-1">{{{statusBadge}}}</div>
+            </div>
+            <div class="col-6 col-md-4">
+                <div class="text-body-secondary">Terakhir Sinkronisasi</div>
+                <div class="fw-semibold">{{lastSyncAtText}}</div>
+            </div>
+            <div class="col-6 col-md-4">
+                <div class="text-body-secondary">Versi POS</div>
+                <div class="fw-semibold">{{posVersionText}}</div>
+            </div>
+        </div>
+    </div>
+    <h6 class="fw-semibold mb-2">Ringkasan Penjualan Hari Ini</h6>
+    <div class="row g-3">
+        <div class="col-md-4">
+            <div class="card border-0 bg-body-tertiary p-3">
+                <div class="small text-body-secondary">Total Transaksi</div>
+                <div class="fs-4 fw-bold">{{todayTxCountText}}</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 bg-body-tertiary p-3">
+                <div class="small text-body-secondary">Total Qty</div>
+                <div class="fs-4 fw-bold">{{todaySalesQtyText}}</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 bg-body-tertiary p-3">
+                <div class="small text-body-secondary">Total Sales</div>
+                <div class="fs-5 fw-bold text-success">Rp {{todaySalesAmountText}}</div>
+            </div>
+        </div>
+    </div>
+</template>
+
+<!-- Form Tambah / Edit Terminal -->
+<template data-tpl="form">
+    <div class="mb-2">
+        <label class="form-label small">Terminal ID</label>
+        <input type="number" class="form-control form-control-sm" name="terminalId" {{#if isEdit}}readonly{{else}}required{{/if}}>
+    </div>
+    <div class="mb-2">
+        <label class="form-label small">Terminal Code</label>
+        <input type="text" class="form-control form-control-sm" name="terminalCode" required>
+    </div>
+    <div class="mb-2">
+        <label class="form-label small">Site</label>
+        <select class="form-select form-select-sm" name="siteId" id="crudTerminalSiteSelect" required></select>
+    </div>
+    <div class="mb-2">
+        <label class="form-label small">Terminal Name</label>
+        <input type="text" class="form-control form-control-sm" name="terminalName" required>
+    </div>
+    <div class="form-check mt-2">
+        <input class="form-check-input" type="checkbox" name="isActive" id="crudActive" checked>
+        <label class="form-check-label small" for="crudActive">Aktif</label>
+    </div>
+</template>

@@ -1,0 +1,355 @@
+<!-- Filter Bar Site -->
+<template data-tpl="filter">
+    <div class="d-flex flex-wrap align-items-center gap-2 d-none" id="siteFilterBar">
+        <input type="text" class="form-control form-control-sm" id="siteSearchInput" placeholder="Cari kode / nama site..." style="width: 200px;">
+        <select class="form-select form-select-sm" id="siteTypeFilter" style="width: 150px;">
+            <option value="">Semua Tipe</option>
+        </select>
+        <select class="form-select form-select-sm" id="siteGradeFilter" style="width: 140px;">
+            <option value="">Semua Grade</option>
+        </select>
+        <select class="form-select form-select-sm" id="siteUnitFilter" style="width: 165px;">
+            <option value="">Semua Unit</option>
+        </select>
+        <select class="form-select form-select-sm" id="siteBrandFilter" style="width: 165px;">
+            <option value="">Semua Brand</option>
+        </select>
+        <select class="form-select form-select-sm" id="siteActiveFilter" style="width: 135px;">
+            <option value="">Semua Status</option>
+            <option value="true">Aktif</option>
+            <option value="false">Nonaktif</option>
+        </select>
+        <button class="btn btn-primary btn-sm" id="siteSearchBtn" type="button">Cari</button>
+        <button class="btn btn-outline-secondary btn-sm" id="siteResetBtn" type="button">Reset</button>
+    </div>
+</template>
+
+<!-- Judul Kolom Grid (data-col = nama field pada endpoints.site.cols di config.js) -->
+<template data-tpl="columns">
+    <th data-col="siteId">ID</th>
+    <th data-col="siteCode">Code</th>
+    <th data-col="siteName">Name</th>
+    <th data-col="sitetypeLabel">Type</th>
+    <th data-col="sitegradeLabel">Grade</th>
+    <th data-col="managedUnits">Managed Units</th>
+    <th data-col="siteBrandsSummary">Brands</th>
+    <th data-col="terminalCount">Terminals</th>
+    <th data-col="isActive">Status</th>
+</template>
+
+<!-- Kolom Aksi Tabel -->
+<template data-tpl="actions">
+    <td class="text-nowrap">
+        <button class="btn btn-outline-info btn-sm me-1 view-site-btn" data-idx="{{idx}}" title="Lihat Detail Site">
+            <i class="bi bi-eye me-1"></i>View
+        </button>
+        {{#if editable}}
+        <button class="btn btn-outline-primary btn-sm me-1 edit-btn" data-idx="{{idx}}">Edit</button>
+        <button class="btn btn-outline-danger btn-sm del-btn" data-id="{{idVal}}" data-idx="{{idx}}">Hapus</button>
+        {{/if}}
+    </td>
+</template>
+
+<!-- Detail Site Modal -->
+<template data-tpl="detail">
+    <div class="bg-body-tertiary rounded-3 p-3 mb-4">
+        <div class="row g-3 small">
+            <div class="col-6 col-md-4">
+                <div class="text-body-secondary">Site ID / Kode</div>
+                <div class="fw-semibold">#{{siteId}} — <code>{{siteCode}}</code></div>
+            </div>
+            <div class="col-6 col-md-4">
+                <div class="text-body-secondary">Nama Site</div>
+                <div class="fw-semibold">{{siteName}}</div>
+            </div>
+            <div class="col-12 col-md-4">
+                <div class="text-body-secondary">Status & Terminal</div>
+                <div class="mt-1">{{{statusBadge}}} <span class="ms-2 fw-semibold">{{terminalCount}} Terminal</span></div>
+            </div>
+            <div class="col-6 col-md-4">
+                <div class="text-body-secondary">Tipe &amp; Grade Site</div>
+                <div class="mt-1">{{{sitetypeBadge}}} <span class="ms-1">{{{sitegradeBadge}}}</span></div>
+            </div>
+            <div class="col-6 col-md-4">
+                <div class="text-body-secondary">Jumlah Unit Bisnis</div>
+                <div class="fw-semibold">{{unitCount}} Unit</div>
+            </div>
+            <div class="col-12 col-md-4">
+                <div class="text-body-secondary">Mode Cakupan Brand</div>
+                <div class="mt-1">
+                    {{#if allUnitBrands}}
+                    <span class="badge text-bg-success"><i class="bi bi-check2-all me-1"></i>Otomatis Semua Brand Unit</span>
+                    {{else}}
+                    <span class="badge text-bg-primary">Pilihan Brand Spesifik ({{specificBrandCount}})</span>
+                    {{/if}}
+                </div>
+            </div>
+            <div class="col-12 col-md-4">
+                <div class="text-body-secondary">Update Terakhir & Sync</div>
+                <div class="fw-semibold">{{updatedAtText}} <span class="text-body-secondary">(v{{syncVersion}})</span></div>
+            </div>
+            <div class="col-12 col-md-4">
+                <div class="text-body-secondary">Site Title</div>
+                <div class="fw-semibold">{{#if siteTitle}}{{siteTitle}}{{else}}<span class="text-body-secondary fw-normal">-</span>{{/if}}</div>
+            </div>
+            <div class="col-6 col-md-4">
+                <div class="text-body-secondary">Telepon</div>
+                <div class="fw-semibold">{{#if sitePhone}}{{sitePhone}}{{else}}<span class="text-body-secondary fw-normal">-</span>{{/if}}</div>
+            </div>
+            <div class="col-6 col-md-4">
+                <div class="text-body-secondary">Email</div>
+                <div class="fw-semibold">
+                    {{#if siteEmail}}
+                    <a href="mailto:{{siteEmail}}" class="text-decoration-none">{{siteEmail}}</a>
+                    {{else}}
+                    <span class="text-body-secondary fw-normal">-</span>
+                    {{/if}}
+                </div>
+            </div>
+            <div class="col-12">
+                <div class="text-body-secondary">Alamat Site</div>
+                <div class="fw-semibold">{{#if siteAddress}}{{siteAddress}}{{else}}<span class="text-body-secondary fw-normal">-</span>{{/if}}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="fw-semibold mb-0">Unit Bisnis pada Site Ini (<code>site_unit</code>)</h6>
+        <span class="badge text-bg-secondary">{{unitCount}} Unit</span>
+    </div>
+    <div class="table-responsive mb-4" style="max-height: 170px; overflow-y: auto;">
+        <table class="table table-sm table-bordered align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Kode Unit</th>
+                    <th>Nama Unit</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>{{{unitRowsHtml}}}</tbody>
+        </table>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="fw-semibold mb-0">Daftar Brand Berlaku Efektif ({{brandScopeTitle}})</h6>
+        <span class="badge text-bg-primary">{{effectiveBrandCount}} Brand</span>
+    </div>
+    <div class="table-responsive" style="max-height: 200px; overflow-y: auto;">
+        <table class="table table-sm table-bordered align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Kode Brand</th>
+                    <th>Nama Brand</th>
+                    <th>Unit</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>{{{brandRowsHtml}}}</tbody>
+        </table>
+    </div>
+</template>
+
+<template data-tpl="unit-row">
+    <tr>
+        <td>{{unitId}}</td>
+        <td><code>{{unitCode}}</code></td>
+        <td>{{unitName}}</td>
+        <td>{{{statusBadge}}}</td>
+    </tr>
+</template>
+
+<template data-tpl="unit-empty">
+    <tr>
+        <td colspan="4" class="text-center text-muted py-2">Belum ada unit.</td>
+    </tr>
+</template>
+
+<template data-tpl="brand-row">
+    <tr>
+        <td>{{brandId}}</td>
+        <td><code>{{brandCode}}</code></td>
+        <td>{{brandName}}</td>
+        <td><span class="badge text-bg-light border text-dark">{{unitCode}}</span></td>
+        <td>{{{statusBadge}}}</td>
+    </tr>
+</template>
+
+<template data-tpl="brand-empty">
+    <tr>
+        <td colspan="5" class="text-center text-muted py-2">Belum ada brand aktif pada unit terpilih.</td>
+    </tr>
+</template>
+
+<!-- Form Tambah / Edit Site -->
+<template data-tpl="form">
+    <div class="row g-2 mb-2">
+        <div class="col-md-3">
+            <label class="form-label small">Site ID</label>
+            {{#if isEdit}}
+            <input type="text" class="form-control form-control-sm bg-body-secondary" value="#{{siteId}}" readonly tabindex="-1">
+            <input type="hidden" name="siteId" value="{{siteId}}">
+            {{else}}
+            <input type="text" class="form-control form-control-sm bg-body-secondary text-body-secondary" value="Otomatis" disabled tabindex="-1">
+            {{/if}}
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small">Kode Site</label>
+            <input type="text" class="form-control form-control-sm" name="siteCode" maxlength="20" placeholder="Mis. JKT03" required>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label small">Nama Site</label>
+            <input type="text" class="form-control form-control-sm" name="siteName" maxlength="100" required>
+        </div>
+    </div>
+    <div class="row g-2 mb-2">
+        <div class="col-md-6">
+            <label class="form-label small">Site Title <span class="text-body-secondary">(Judul / Header Struk)</span></label>
+            <input type="text" class="form-control form-control-sm" name="siteTitle" maxlength="150" placeholder="Mis. METRO Department Store - Pondok Indah Mall">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small">Telepon Site</label>
+            <input type="text" class="form-control form-control-sm" name="sitePhone" maxlength="30" placeholder="Mis. 021-7506750">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small">Email Site</label>
+            <input type="email" class="form-control form-control-sm" name="siteEmail" maxlength="100" placeholder="site@perusahaan.com">
+        </div>
+    </div>
+    <div class="row g-2 mb-2">
+        <div class="col-12">
+            <label class="form-label small">Alamat Site</label>
+            <textarea class="form-control form-control-sm" name="siteAddress" rows="2" maxlength="500" placeholder="Alamat lengkap site..."></textarea>
+        </div>
+    </div>
+    <div class="row g-2 mb-3">
+        <div class="col-md-6">
+            <label class="form-label small">Tipe Site (<code>sitetype</code>)</label>
+            <select class="form-select form-select-sm" name="sitetypeId" id="crudSiteTypeSelect" required></select>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label small">Grade Site (<code>sitegrade</code>)</label>
+            <select class="form-select form-select-sm" name="sitegradeId" id="crudSiteGradeSelect" required></select>
+        </div>
+    </div>
+
+    <div class="border rounded-3 p-3 bg-body-tertiary mb-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <div>
+                <span class="small fw-semibold">1. Unit Bisnis pada Site Ini</span>
+                <span class="badge text-bg-primary ms-1" id="siteUnitCountBadge">0 / {{totalUnitsCount}} dipilih</span>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <div class="form-check form-check-inline mb-0 me-1">
+                    <input class="form-check-input" type="checkbox" id="siteUnitOnlyActive" checked>
+                    <label class="form-check-label small" for="siteUnitOnlyActive">Hanya Aktif</label>
+                </div>
+                <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2" id="siteUnitSelectFilteredBtn">Pilih Terfilter</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" id="siteUnitClearBtn">Reset</button>
+            </div>
+        </div>
+        <input type="hidden" name="siteUnitIdsCsv" id="siteUnitIdsCsv" value="">
+        <div class="d-flex flex-wrap gap-1 mb-2" id="siteSelectedUnitChips"></div>
+        <div class="input-group input-group-sm mb-2">
+            <span class="input-group-text"><i class="bi bi-search"></i></span>
+            <input type="text" class="form-control" id="siteUnitSearchInput" placeholder="Cari kode atau nama unit...">
+        </div>
+        <div class="border rounded-2 bg-body p-2" id="siteUnitScrollList" style="max-height: 160px; overflow-y: auto;"></div>
+    </div>
+
+    <div class="border rounded-3 p-3 bg-body-tertiary mb-2">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <div>
+                <span class="small fw-semibold">2. Cakupan Brand pada Site Ini <span class="text-body-secondary fw-normal">(Opsional)</span></span>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2" id="siteBrandSelectFilteredBtn">Pilih Brand Terfilter</button>
+                <button type="button" class="btn btn-outline-success btn-sm py-0 px-2" id="siteBrandClearBtn">Kosongkan (Semua Brand Unit)</button>
+            </div>
+        </div>
+        <div id="siteBrandModeBanner" class="mb-2"></div>
+        <input type="hidden" name="siteBrandIdsCsv" id="siteBrandIdsCsv" value="">
+        <div class="d-flex flex-wrap gap-1 mb-2" id="siteSelectedBrandChips"></div>
+        <div class="row g-2 mb-2">
+            <div class="col-sm-5">
+                <select class="form-select form-select-sm" id="siteBrandUnitSubFilter">
+                    <option value="">Semua Unit Terpilih</option>
+                </select>
+            </div>
+            <div class="col-sm-7">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="text" class="form-control" id="siteBrandSearchInput" placeholder="Cari kode atau nama brand...">
+                </div>
+            </div>
+        </div>
+        <div class="border rounded-2 bg-body p-2" id="siteBrandScrollList" style="max-height: 165px; overflow-y: auto;"></div>
+    </div>
+
+    <div class="form-check mt-3 pt-2 border-top">
+        <input class="form-check-input" type="checkbox" name="isActive" id="crudActive" checked>
+        <label class="form-check-label small" for="crudActive">Site Aktif</label>
+    </div>
+</template>
+
+<!-- Komponen Picker Unit & Brand pada Form Site -->
+<template data-tpl="unit-chip">
+    <span class="badge text-bg-primary-subtle text-primary-emphasis border d-inline-flex align-items-center gap-1">
+        {{label}}<button type="button" class="btn-close remove-site-unit-chip" data-uid="{{unitId}}" style="font-size:0.55rem;"></button>
+    </span>
+</template>
+
+<template data-tpl="brand-chip">
+    <span class="badge text-bg-primary-subtle text-primary-emphasis border d-inline-flex align-items-center gap-1">
+        {{label}}<button type="button" class="btn-close remove-site-brand-chip" data-bid="{{brandId}}" style="font-size:0.55rem;"></button>
+    </span>
+</template>
+
+<template data-tpl="unit-picker-item">
+    <label class="d-flex align-items-center justify-content-between py-1 px-2 rounded small" style="cursor:pointer;">
+        <span class="d-flex align-items-center gap-2">
+            <input class="form-check-input mt-0 site-unit-item-chk" type="checkbox" value="{{unitId}}" {{#if checked}}checked{{/if}}>
+            <span><strong>{{unitCode}}</strong> — {{unitName}}</span>
+        </span>
+        {{#if isActive}}
+        <span class="badge text-bg-success-subtle text-success-emphasis">Aktif</span>
+        {{else}}
+        <span class="badge text-bg-secondary">Nonaktif</span>
+        {{/if}}
+    </label>
+</template>
+
+<template data-tpl="brand-picker-item">
+    <label class="d-flex align-items-center justify-content-between py-1 px-2 rounded small" style="cursor:pointer;">
+        <span class="d-flex align-items-center gap-2">
+            <input class="form-check-input mt-0 site-brand-item-chk" type="checkbox" value="{{brandId}}" {{#if checked}}checked{{/if}}>
+            <span><strong>{{brandCode}}</strong> — {{brandName}}</span>
+        </span>
+        <span class="badge text-bg-light border text-dark">{{unitBadgeText}}</span>
+    </label>
+</template>
+
+<template data-tpl="brand-banner-no-unit">
+    <div class="alert alert-warning py-1 px-2 small mb-0">Pilih minimal 1 Unit Bisnis terlebih dahulu di atas.</div>
+</template>
+
+<template data-tpl="brand-banner-auto">
+    <div class="alert alert-success py-1 px-2 small mb-0">
+        <i class="bi bi-check2-all me-1"></i><strong>Mode Otomatis: Semua Brand pada Unit Terpilih ({{availCount}} Brand)</strong> — Karena dikosongkan, seluruh brand di unit terpilih otomatis berlaku di site ini.
+    </div>
+</template>
+
+<template data-tpl="brand-banner-specific">
+    <div class="alert alert-primary py-1 px-2 small mb-0">
+        <i class="bi bi-funnel me-1"></i><strong>Mode Brand Spesifik ({{selectedCount}} dari {{availCount}} Brand dipilih)</strong> — Hanya brand yang dicentang yang berlaku di site ini.
+    </div>
+</template>
+
+<template data-tpl="unit-chip-empty">
+    <span class="small text-danger">Wajib pilih minimal 1 Unit Bisnis.</span>
+</template>
+
+<template data-tpl="picker-empty">
+    <div class="text-center text-muted small py-2">{{message}}</div>
+</template>
