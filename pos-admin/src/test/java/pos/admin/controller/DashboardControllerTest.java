@@ -65,7 +65,7 @@ class DashboardControllerTest {
     }
 
     @Test
-    @SuppressWarnings("unchecked")
+    // @SuppressWarnings("unchecked")
     void supervisorManagerAndCashierRolesReceiveDistinctPayloads() {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         when(jdbc.queryForObject(anyString(), eq(Long.class))).thenReturn(5L);
