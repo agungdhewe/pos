@@ -26,9 +26,9 @@ public class AuditLogController {
                 a.reason,
                 a.created_at
             FROM audit_log a
-            JOIN site s ON s.site_id = a.site_id
-            JOIN terminal t ON t.terminal_id = a.terminal_id
-            JOIN "user" u ON u.user_id = a.user_id
+            LEFT JOIN site s ON s.site_id = a.site_id
+            LEFT JOIN terminal t ON t.terminal_id = a.terminal_id
+            LEFT JOIN "user" u ON u.user_id = a.user_id
             WHERE 1=1
             """;
 
@@ -94,17 +94,20 @@ public class AuditLogController {
     }
 
     private List<AuditLogDto> queryAuditLogs(String sql, Object[] args) {
-        return jdbcTemplate.query(sql, (rs, rowNum) -> new AuditLogDto(
-                rs.getLong("audit_id"),
-                rs.getString("site_code"),
-                rs.getString("terminal_code"),
-                rs.getString("username"),
-                rs.getString("action"),
-                rs.getString("entity_name"),
-                rs.getString("entity_id"),
-                rs.getString("reason"),
-                rs.getTimestamp("created_at").toLocalDateTime()
-        ), args);
+        return jdbcTemplate.query(sql, (rs, rowNum) -> {
+            var createdTs = rs.getTimestamp("created_at");
+            return new AuditLogDto(
+                    rs.getLong("audit_id"),
+                    rs.getString("site_code"),
+                    rs.getString("terminal_code"),
+                    rs.getString("username"),
+                    rs.getString("action"),
+                    rs.getString("entity_name"),
+                    rs.getString("entity_id"),
+                    rs.getString("reason"),
+                    createdTs != null ? createdTs.toLocalDateTime() : null
+            );
+        }, args);
     }
 
     public record AuditLogDto(

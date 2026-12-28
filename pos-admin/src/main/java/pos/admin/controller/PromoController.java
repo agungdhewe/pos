@@ -391,12 +391,33 @@ public class PromoController {
         return map;
     }
 
+    private Map<Long, List<PromoSiteDto>> loadAllPromoSites() {
+        Map<Long, List<PromoSiteDto>> map = new HashMap<>();
+        jdbcTemplate.query("""
+                SELECT ps.promoitem_id, s.site_id, s.site_code, s.site_name
+                FROM promoitem_site ps
+                JOIN site s ON s.site_id = ps.site_id
+                ORDER BY LOWER(s.site_code) ASC, s.site_id ASC
+                """, rs -> {
+            long pid = rs.getLong("promoitem_id");
+            map.computeIfAbsent(pid, k -> new ArrayList<>())
+                    .add(new PromoSiteDto(
+                            rs.getInt("site_id"),
+                            rs.getString("site_code"),
+                            rs.getString("site_name")
+                    ));
+        });
+        return map;
+    }
+
     private List<PromoRowDto> queryPromos(String sql, Object[] args) {
         Map<Long, List<PromoBrandDto>> brandsByPromo = loadAllPromoBrands();
+        Map<Long, List<PromoSiteDto>> sitesByPromo = loadAllPromoSites();
         return jdbcTemplate.query(sql, (rs, rowNum) -> {
             long promoId = rs.getLong("promoitem_id");
             List<PromoBrandDto> brands = brandsByPromo.getOrDefault(promoId, List.of());
             List<Integer> brandIds = brands.stream().map(PromoBrandDto::brandId).toList();
+            List<PromoSiteDto> sites = sitesByPromo.getOrDefault(promoId, List.of());
             Time timeFrom = rs.getTime("valid_time_from");
             Time timeTo = rs.getTime("valid_time_to");
             LocalDateTime startAt = rs.getTimestamp("start_at").toLocalDateTime();
@@ -476,7 +497,8 @@ public class PromoController {
                     rs.getLong("site_count"),
                     rs.getLong("tier_count"),
                     rs.getLong("payment_count"),
-                    rs.getLong("channel_count")
+                    rs.getLong("channel_count"),
+                    sites
             );
         }, args);
     }
@@ -1745,7 +1767,8 @@ public class PromoController {
             long siteCount,
             long tierCount,
             long paymentCount,
-            long channelCount
+            long channelCount,
+            List<PromoSiteDto> sites
     ) {}
 
     public record PromoSiteDto(Integer siteId, String siteCode, String siteName) {}

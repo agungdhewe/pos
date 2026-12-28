@@ -300,7 +300,8 @@ body.app-shell > footer {
     max-width: 96vw;
 }
 
-#crudModalDialog.modal-lg {
+#crudModalDialog.modal-lg,
+#userInviteModal .modal-dialog {
     --bs-modal-width: min(1100px, 94vw);
     width: var(--bs-modal-width);
     max-width: 96vw;
@@ -313,7 +314,8 @@ body.app-shell > footer {
 }
 
 #crudModalDialog.modal-lg:not(.modal-user-resized):not(.modal-maximized) > .modal-content,
-#crudModalDialog.modal-xl:not(.modal-user-resized):not(.modal-maximized) > .modal-content {
+#crudModalDialog.modal-xl:not(.modal-user-resized):not(.modal-maximized) > .modal-content,
+#userInviteModal .modal-dialog:not(.modal-user-resized):not(.modal-maximized) > .modal-content {
     height: min(88dvh, 930px);
     min-height: min(88dvh, 930px);
 }
@@ -330,7 +332,8 @@ body.app-shell > footer {
     max-width: 96vw;
 }
 
-#appConfirmModal .modal-dialog {
+#appConfirmModal .modal-dialog,
+#emailSendingModal .modal-dialog {
     --bs-modal-width: min(540px, 94vw);
     width: var(--bs-modal-width);
     max-width: 96vw;
@@ -427,12 +430,16 @@ body.app-shell > footer {
 .modal-dialog.modal-maximized #siteBrandScrollList,
 .modal-dialog.modal-maximized #userUnitScrollList,
 .modal-dialog.modal-maximized #userSiteScrollList,
+.modal-dialog.modal-maximized #inviteUnitScrollList,
+.modal-dialog.modal-maximized #inviteSiteScrollList,
 .modal-dialog.modal-maximized #promoBrandScrollList,
 .modal-dialog.modal-maximized #promoMultiSkuList,
 .modal-dialog.modal-user-resized #siteUnitScrollList,
 .modal-dialog.modal-user-resized #siteBrandScrollList,
 .modal-dialog.modal-user-resized #userUnitScrollList,
 .modal-dialog.modal-user-resized #userSiteScrollList,
+.modal-dialog.modal-user-resized #inviteUnitScrollList,
+.modal-dialog.modal-user-resized #inviteSiteScrollList,
 .modal-dialog.modal-user-resized #promoBrandScrollList,
 .modal-dialog.modal-user-resized #promoMultiSkuList {
     max-height: 26dvh !important;
@@ -440,8 +447,12 @@ body.app-shell > footer {
 
 .modal-dialog.modal-maximized #userUnitScrollList,
 .modal-dialog.modal-maximized #userSiteScrollList,
+.modal-dialog.modal-maximized #inviteUnitScrollList,
+.modal-dialog.modal-maximized #inviteSiteScrollList,
 .modal-dialog.modal-user-resized #userUnitScrollList,
-.modal-dialog.modal-user-resized #userSiteScrollList {
+.modal-dialog.modal-user-resized #userSiteScrollList,
+.modal-dialog.modal-user-resized #inviteUnitScrollList,
+.modal-dialog.modal-user-resized #inviteSiteScrollList {
     height: 26dvh !important;
 }
 
@@ -523,7 +534,8 @@ body.modal-resizing {
     user-select: none !important;
 }
 
-#appConfirmModal {
+#appConfirmModal,
+#emailSendingModal {
     z-index: 1085;
 }
 

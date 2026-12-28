@@ -11,7 +11,7 @@
 
 ## 2. Entitas, Relasi & Aturan Data
 - **Tabel / Entitas utama:** `audit_log` (`audit_id` `BIGINT PK`).
-- **Relasi & Foreign Key:** `INNER JOIN` ke `site (site_id)`, `terminal (terminal_id)`, dan `"user" (user_id)`.
+- **Relasi & Foreign Key:** `site_id` (`INTEGER`, nullable) dan `terminal_id` (`SMALLINT`, nullable) merujuk ke `site (site_id)` dan `terminal (terminal_id)`, serta `user_id` (`BIGINT NOT NULL`) merujuk ke `"user" (user_id)`. Query pada `AuditLogController` menggunakan `LEFT JOIN` ke `site`, `terminal`, dan `"user"`.
 - **Aturan field & constraint:** `action` (`VARCHAR(50)`), `entity_name` (`VARCHAR(50)`), `entity_id` (`VARCHAR(50)`), `reason` (`VARCHAR(255)` nullable), `created_at` (`TIMESTAMP`).
 
 ---
@@ -33,12 +33,12 @@
 ---
 
 ## 6. Pengingat & Catatan Teknis
-- Karena query menggunakan `INNER JOIN` ke `site`, `terminal`, dan `"user"`, baris audit harus memiliki ketiga referensi tersebut agar tampil.
+- `site_id` dan `terminal_id` bersifat `NULLABLE` (migrasi `V5__user_onboarding_and_password_reset.sql`) dan `AuditLogController` menggunakan `LEFT JOIN` ke `site`, `terminal`, dan `"user"` agar event web back-office (`USER_INVITED`, `USER_INVITE_RESENT`, `USER_INVITE_REVOKED`, `USER_ONBOARDED`, `PASSWORD_RESET`, dan rencana `PASSWORD_CHANGED`) tetap tampil di UI Audit Log meskipun tidak terikat ke terminal POS tertentu.
 
 ---
 
 ## 7. Audit Trail
-- Modul ini adalah penampil `audit_log`. Saat ini belum ada controller di `pos-admin` yang melakukan `INSERT` ke `audit_log` (data berasal dari seed/sync transaksi atau target pengembangan Fase 2).
+- Modul ini adalah penampil `audit_log`. Selain data dari seed/sync transaksi POS, `AuditLogService` di `pos-admin` mencatat event web back-office (`USER_INVITED`, `USER_INVITE_RESENT`, `USER_INVITE_REVOKED`, `USER_ONBOARDED`, `PASSWORD_RESET`, serta rencana `PASSWORD_CHANGED` dari [profile.md](profile.md)) dengan `site_id = NULL` dan `terminal_id = NULL`.
 
 ---
 

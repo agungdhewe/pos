@@ -16,11 +16,11 @@ export const endpoints = {
     paymentmethod: { title: 'Payment Method', url: '/api/admin/payment-methods', cols: ['paymentmethodId', 'paymentmethodCode', 'paymentmethodName', 'totalDevices', 'totalTxCount', 'totalPaymentAmount', 'isActive'] },
     binset: { title: 'BIN Set (Kartu Kredit/Debit)', url: '/api/admin/binsets', cols: ['binsetId', 'binsetName', 'binsSummary', 'totalBins', 'isActive'] },
     device: { title: 'Device', url: '/api/admin/devices', cols: ['deviceId', 'deviceCode', 'deviceName', 'siteLabel', 'paymentMethodLabel', 'totalTxCount', 'totalPaymentAmount', 'isActive'] },
-    user: { title: 'User', url: '/api/admin/users', cols: ['userId', 'username', 'fullName', 'email', 'roleLabel', 'partnerLabel', 'managedUnits', 'managedSites', 'lastLoginAt', 'isActive'] },
+    user: { title: 'User', url: '/api/admin/users', cols: ['userId', 'userInfo', 'userRolePartner', 'userAuthority', 'userStatusLogin'] },
     salesperson: { title: 'Sales Person (SPG)', url: '/api/admin/salespersons', cols: ['salespersonId', 'salespersonCode', 'salespersonName', 'siteLabel', 'partnerLabel', 'managedUnits', 'totalTxCount', 'totalSalesAmount', 'isActive'] },
     customer: { title: 'Customer', url: '/api/admin/customers', cols: ['customerId', 'customerCode', 'customerName', 'gender', 'phone', 'email', 'totalTxCount', 'totalSalesAmount', 'isActive'] },
     role: { title: 'Role', url: '/api/admin/roles', cols: ['roleId', 'roleCode', 'roleName', 'allowWebLogin', 'allowViewItemCost', 'roleMenusSummary'] },
-    promoitem: { title: 'Promo Item', url: '/api/admin/promoitems', cols: ['promoId', 'promoInfo', 'promoTypeScope', 'promoBenefit', 'promoSchedulePeriod', 'priority', 'isActive'] },
+    promoitem: { title: 'Promo Item', url: '/api/admin/promoitems', cols: ['rowNumber', 'promoInfo', 'promoTypeScope', 'promoBenefit', 'promoSchedulePeriod', 'priority', 'isActive'] },
     sitePrice: { title: 'Harga per Site', url: '/api/admin/branch-prices', cols: ['siteCode', 'skuCode', 'skuName', 'sellprice', 'disctype', 'discvalue', 'effectiveFrom', 'effectiveTo'] },
     report: { title: 'Laporan Penjualan & Shift', url: '/api/admin/reports/summary' },
     auditLog: { title: 'Audit Log', url: '/api/admin/audit-logs', cols: ['auditId', 'siteCode', 'terminalCode', 'username', 'action', 'entityName', 'entityId', 'reason', 'createdAt'] }

@@ -1,6 +1,20 @@
 <!-- Filter Bar Pengguna -->
 <template data-tpl="filter">
     <div class="d-flex flex-wrap align-items-center gap-2 d-none" id="userFilterBar">
+        <div class="btn-group btn-group-sm me-1" role="group" aria-label="Tampilan User" id="userViewSwitchGroup">
+            <button type="button" class="btn btn-primary active" id="userViewUsersBtn">Daftar User</button>
+            <button type="button" class="btn btn-outline-primary" id="userViewInvitesBtn">Undangan User</button>
+        </div>
+        <button type="button" class="btn btn-outline-success btn-sm d-none" id="userOpenInviteBtn">
+            <i class="bi bi-envelope-plus me-1"></i>Undang User
+        </button>
+        <select class="form-select form-select-sm d-none" id="inviteFilterStatus" style="width: 145px;">
+            <option value="">Semua Status</option>
+            <option value="PENDING">PENDING</option>
+            <option value="ACCEPTED">ACCEPTED</option>
+            <option value="EXPIRED">EXPIRED</option>
+            <option value="REVOKED">REVOKED</option>
+        </select>
         <input type="text" class="form-control form-control-sm" id="userFilterUsername" placeholder="Filter username / email..." style="width: 170px;">
         <input type="text" class="form-control form-control-sm" id="userFilterFullName" placeholder="Filter nama lengkap..." style="width: 165px;">
         <select class="form-select form-select-sm" id="userFilterRole" style="width: 145px;">
@@ -25,15 +39,10 @@
 <!-- Judul Kolom Grid (data-col = nama field pada endpoints.user.cols di config.js) -->
 <template data-tpl="columns">
     <th data-col="userId">ID</th>
-    <th data-col="username">Username</th>
-    <th data-col="fullName">Nama Lengkap</th>
-    <th data-col="email">Email</th>
-    <th data-col="roleLabel">Role</th>
-    <th data-col="partnerLabel">Partner</th>
-    <th data-col="managedUnits">Units</th>
-    <th data-col="managedSites">Sites</th>
-    <th data-col="lastLoginAt">Last Login</th>
-    <th data-col="isActive">Status</th>
+    <th data-col="userInfo">USER</th>
+    <th data-col="userRolePartner">ROLE</th>
+    <th data-col="userAuthority">Otoritas</th>
+    <th data-col="userStatusLogin">STATUS/LAST LOGIN</th>
 </template>
 
 <!-- Kolom Aksi Tabel -->
@@ -334,4 +343,171 @@
 
 <template data-tpl="picker-empty">
     <div class="text-center text-muted small py-2">{{message}}</div>
+</template>
+
+<!-- Daftar Undangan User -->
+<template data-tpl="invitations-table">
+    <div class="table-grid-scroll">
+        <table class="table table-striped table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Partner</th>
+                    <th>Units</th>
+                    <th>Sites</th>
+                    <th>Status</th>
+                    <th>Berlaku Hingga</th>
+                    <th>Diundang Oleh</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody>{{{rowsHtml}}}</tbody>
+        </table>
+    </div>
+</template>
+
+<template data-tpl="invitation-row">
+    <tr>
+        <td>#{{invitationId}}</td>
+        <td>{{email}}</td>
+        <td>{{{roleBadge}}}</td>
+        <td>{{partnerLabel}}</td>
+        <td>{{unitsLabel}}</td>
+        <td>{{sitesLabel}}</td>
+        <td>{{{statusBadge}}}</td>
+        <td class="text-nowrap small">{{expiresAtText}}</td>
+        <td>{{invitedBy}}</td>
+        <td class="text-nowrap">
+            {{#if canResend}}
+            <button type="button" class="btn btn-outline-primary btn-sm me-1 invite-resend-btn" data-id="{{invitationId}}">Resend</button>
+            {{/if}}
+            {{#if isPending}}
+            <button type="button" class="btn btn-outline-danger btn-sm invite-revoke-btn" data-id="{{invitationId}}" data-email="{{email}}">Revoke</button>
+            {{/if}}
+            {{#if isDone}}
+            <span class="text-body-secondary small">{{acceptedInfo}}</span>
+            {{/if}}
+        </td>
+    </tr>
+</template>
+
+<template data-tpl="invitation-empty">
+    <tr>
+        <td colspan="10" class="text-center text-muted py-4">Belum ada undangan pengguna.</td>
+    </tr>
+</template>
+
+<!-- Modal Undang User Baru -->
+<template data-tpl="modal">
+    <div class="modal fade" id="userInviteModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <form id="userInviteForm">
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-semibold"><i class="bi bi-envelope-plus me-2"></i>Undang Pengguna Baru</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-6">
+                                <label class="form-label small">Email Calon Pengguna</label>
+                                <input type="email" class="form-control form-control-sm" id="inviteEmailInput" maxlength="100" required placeholder="nama@perusahaan.com">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small">Role</label>
+                                <select class="form-select form-select-sm" id="inviteRoleSelect" required></select>
+                            </div>
+                        </div>
+                        <div class="mb-3 p-2 rounded-3 bg-body-tertiary border">
+                            <label class="form-label small fw-semibold mb-1">Partner Konsinyasi <span class="text-body-secondary fw-normal">(Wajib diisi khusus untuk Role Partner)</span></label>
+                            <select class="form-select form-select-sm" id="invitePartnerSelect" disabled></select>
+                        </div>
+
+                        <div class="border rounded-3 p-3 bg-body-tertiary mb-3" id="inviteUnitSection">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                <div>
+                                    <span class="small fw-semibold">1. Unit Bisnis yang Dikelola</span>
+                                    <span class="badge text-bg-primary ms-1" id="inviteUnitCountBadge">0 dipilih</span>
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="form-check form-check-inline mb-0 me-1">
+                                        <input class="form-check-input" type="checkbox" id="inviteUnitOnlyActive" checked>
+                                        <label class="form-check-label small" for="inviteUnitOnlyActive">Hanya Aktif</label>
+                                    </div>
+                                    <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2" id="inviteUnitSelectFilteredBtn">Pilih Terfilter</button>
+                                    <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" id="inviteUnitClearBtn">Reset</button>
+                                </div>
+                            </div>
+                            <div class="d-flex flex-wrap gap-1 mb-2" id="inviteSelectedUnitChips"></div>
+                            <div class="input-group input-group-sm mb-2">
+                                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                                <input type="text" class="form-control" id="inviteUnitSearchInput" placeholder="Cari kode atau nama unit...">
+                            </div>
+                            <div class="border rounded-2 bg-body p-2" id="inviteUnitScrollList" style="height: 155px; min-height: 155px; max-height: 155px; overflow-y: auto;"></div>
+                        </div>
+
+                        <div class="border rounded-3 p-3 bg-body-tertiary">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                <div>
+                                    <span class="small fw-semibold">2. Site yang Dikelola</span>
+                                    <span class="badge text-bg-info ms-1" id="inviteSiteCountBadge">0 dipilih</span>
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="form-check form-check-inline mb-0 me-1">
+                                        <input class="form-check-input" type="checkbox" id="inviteSiteOnlyActive" checked>
+                                        <label class="form-check-label small" for="inviteSiteOnlyActive">Hanya Aktif</label>
+                                    </div>
+                                    <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2" id="inviteSiteSelectFilteredBtn">Pilih Terfilter</button>
+                                    <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" id="inviteSiteClearBtn">Reset</button>
+                                </div>
+                            </div>
+                            <div class="d-flex flex-wrap gap-1 mb-2" id="inviteSelectedSiteChips"></div>
+                            <div class="row g-2 mb-2">
+                                <div class="col-sm-5">
+                                    <select class="form-select form-select-sm" id="inviteSiteUnitSubFilter">
+                                        <option value="">Semua Unit</option>
+                                    </select>
+                                </div>
+                                <div class="col-sm-7">
+                                    <div class="input-group input-group-sm">
+                                        <span class="input-group-text"><i class="bi bi-search"></i></span>
+                                        <input type="text" class="form-control" id="inviteSiteSearchInput" placeholder="Cari kode atau nama site...">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="border rounded-2 bg-body p-2" id="inviteSiteScrollList" style="height: 165px; min-height: 165px; max-height: 165px; overflow-y: auto;"></div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-success btn-sm" id="inviteSubmitBtn">
+                            <i class="bi bi-send me-1"></i>Kirim Undangan
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="emailSendingModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content shadow">
+                <div class="modal-body text-center p-4">
+                    <div id="emailSendingSpinner" class="mb-3">
+                        <div class="spinner-border text-primary" role="status" style="width: 2.75rem; height: 2.75rem;">
+                            <span class="visually-hidden">Mengirim email...</span>
+                        </div>
+                    </div>
+                    <div id="emailSendingIcon" class="mb-3 d-none">
+                        <i class="bi bi-check-circle-fill text-success fs-1" id="emailSendingIconSymbol"></i>
+                    </div>
+                    <h5 class="fw-semibold mb-2" id="emailSendingTitle">Sedang Mengirimkan Email...</h5>
+                    <p class="text-body-secondary small mb-3" id="emailSendingMessage">Mohon tunggu, jangan tutup window atau halaman ini sampai proses selesai.</p>
+                    <button type="button" class="btn btn-primary btn-sm px-4 d-none" id="emailSendingCloseBtn" data-bs-dismiss="modal">Tutup</button>
+                </div>
+            </div>
+        </div>
+    </div>
 </template>

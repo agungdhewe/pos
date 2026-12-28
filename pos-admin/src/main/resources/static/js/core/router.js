@@ -103,6 +103,7 @@ export async function loadTab(tab) {
         }).join('') + (showActions ? '<th>Aksi</th>' : '');
 
         const idField = handler.idField;
+        const startRowNum = pageMeta ? ((pageMeta.page ?? 0) * (pageMeta.size ?? 15)) : 0;
         const body = state.currentRows.map((r, idx) => {
             const idVal = idField ? r[idField] : undefined;
             let actions = '';
@@ -119,7 +120,8 @@ export async function loadTab(tab) {
             const trClass = handler.rowClass ? handler.rowClass(r) : '';
             return `<tr${trClass ? ` class="${trClass}"` : ''}>${cfg.cols.map(c => {
                 const cls = getColClass(c);
-                return `<td${cls ? ` class="${cls}"` : ''}>${formatCell(c, r[c], r)}</td>`;
+                const cellVal = c === 'rowNumber' ? (startRowNum + idx + 1) : r[c];
+                return `<td${cls ? ` class="${cls}"` : ''}>${formatCell(c, cellVal, r)}</td>`;
             }).join('')}${actions}</tr>`;
         }).join('');
 

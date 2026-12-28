@@ -4,8 +4,8 @@
 
 ## 1. Tujuan & Ruang Lingkup
 - **Fungsi utama:** Mengelola autentikasi web admin (`pos-admin`), pemeriksaan dependensi startup (PostgreSQL & Redis), manajemen session, dan penyediaan konteks profil/izin user aktif.
-- **Endpoint API:** `POST /login` (Spring Security), `GET /api/admin/me` (`AuthController`).
-- **Tampilan UI:** `static/login.html`, `static/index.html`, `static/js/core/cache.js`, `static/js/main.js`.
+- **Endpoint API:** `POST /login` (Spring Security), `GET /api/admin/me` (`AuthController`), serta endpoint publik onboarding & reset password (`/api/public/onboarding/**`, `/api/public/password-reset/**`).
+- **Tampilan UI:** `static/login.html` (termasuk tautan `"Lupa password?"` & notifikasi `?reset=success`), `static/forgot-password.html`, `static/reset-password.html`, `static/onboarding.html`, `static/index.html`, `static/js/core/cache.js`, `static/js/main.js`.
 
 ---
 
@@ -27,7 +27,7 @@
 
 ## 4. Aturan Bisnis & Validasi
 - `StartupDependencyCheck` (`ApplicationRunner`) memverifikasi koneksi PostgreSQL (`conn.isValid(5)`) dan Redis (`PING == PONG` bila aktif) saat startup; jika gagal, aplikasi langsung berhenti (*fail-fast* dengan `IllegalStateException`).
-- `csrf` dinonaktifkan pada `SecurityFilterChain`; endpoint publik hanya `/login.html`, `/styles.css`, `/favicon.ico`, dan `/login`.
+- `csrf` dinonaktifkan pada `SecurityFilterChain`; header keamanan `X-Frame-Options: DENY` dan `X-Content-Type-Options: nosniff` diaktifkan. Endpoint publik yang diizinkan tanpa autentikasi: `/login.html`, `/onboarding.html`, `/forgot-password.html`, `/reset-password.html`, `/js/onboarding.js`, `/js/forgotPassword.js`, `/js/resetPassword.js`, `/js/core/passwordPolicy.js`, `/api/public/onboarding/**`, `/api/public/password-reset/**`, `/styles.css`, `/favicon.ico`, dan `/login` (lihat [onboarding.md](onboarding.md)).
 - Listener `AuthenticationSuccessEvent` memperbarui `"user".last_login_at = CURRENT_TIMESTAMP` setiap login berhasil.
 - `GET /api/admin/me` mengembalikan profil user (`username`, `fullName`, `roleCode`, `roleName`, `partnerName`, `partnerId`), `roles`, `allowedSiteIds`, `allowedUnitIds`, `allowedMenus`, `allowViewItemCost`, `footerCopyright`, dan `buildTime`.
 
@@ -45,7 +45,9 @@
 ---
 
 ## 7. Audit Trail
-- Belum menulis ke `audit_log` saat login/logout; hanya mencatat timestamp pada `"user".last_login_at`.
+- Login/logout mencatat timestamp pada `"user".last_login_at` (dan saat user baru dengan `allow_web_login = TRUE` menyelesaikan onboarding, sesi dibuat otomatis dan `last_login_at` terisi).
+- Alur lupa & reset password (`PublicPasswordResetController`) mencatat event `PASSWORD_RESET` ke `audit_log` dan mewajibkan user login ulang melalui `/login.html?reset=success` (lihat [onboarding.md](onboarding.md)).
+- Rencana halaman My Profile dan ganti password mandiri (termasuk pencatatan `PASSWORD_CHANGED`, notifikasi email via antrean `email_outbox`, logout otomatis, dan redirect ke `/login.html?passwordChanged=success`) didokumentasikan di [profile.md](profile.md).
 
 ---
 

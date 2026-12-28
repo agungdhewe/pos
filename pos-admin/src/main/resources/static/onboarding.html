@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="id" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aktivasi Akun — POS Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-body-tertiary d-flex align-items-center justify-content-center min-vh-100 p-3">
+    <div class="card shadow-sm border-0" style="width: 100%; max-width: 480px;">
+        <div class="card-body p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h4 class="mb-0 fw-semibold">Aktivasi Akun POS</h4>
+                <button class="btn btn-outline-secondary btn-sm" id="themeToggle" type="button">Dark</button>
+            </div>
+
+            <div id="loadingBox" class="text-body-secondary small py-3">Memverifikasi undangan...</div>
+
+            <div id="errorBox" class="alert alert-danger small d-none" role="alert">
+                <div id="errorText"></div>
+                <div class="mt-2">
+                    <a href="/login.html" class="alert-link">Kembali ke halaman login</a>
+                </div>
+            </div>
+
+            <div id="inviteInfoBox" class="bg-body-tertiary border rounded-3 p-3 mb-3 small d-none">
+                <div class="mb-1">Anda diundang sebagai <strong id="infoRole"></strong></div>
+                <div id="infoPartnerWrap" class="mb-1 d-none">Partner: <strong id="infoPartner"></strong></div>
+                <div class="text-body-secondary">Email terdaftar: <span id="infoEmail"></span></div>
+                <div class="text-body-secondary">Berlaku hingga: <span id="infoExpires"></span></div>
+            </div>
+
+            <form id="onboardingForm" class="d-none" novalidate>
+                <div id="submitErrorBox" class="alert alert-danger py-2 small d-none" role="alert"></div>
+
+                <div class="mb-3">
+                    <label for="fullName" class="form-label small fw-semibold">Nama Lengkap</label>
+                    <input type="text" class="form-control" id="fullName" maxlength="100" required placeholder="Contoh: Budi Santoso">
+                </div>
+
+                <div class="mb-3">
+                    <label for="username" class="form-label small fw-semibold">Username</label>
+                    <input type="text" class="form-control" id="username" maxlength="30" required autocomplete="username" placeholder="3–30 karakter (huruf, angka, ., _, -)">
+                    <div id="usernameFeedback" class="form-text small"></div>
+                </div>
+
+                <div class="mb-2">
+                    <label for="password" class="form-label small fw-semibold">Password</label>
+                    <input type="password" class="form-control" id="password" required autocomplete="new-password">
+                </div>
+
+                <ul class="list-unstyled small mb-3 ps-1" id="passwordChecklist">
+                    <li data-pw-rule="minLength" class="text-body-secondary"><span data-pw-icon class="me-1">•</span>Minimal <span data-pw-minlen>8</span> karakter</li>
+                    <li data-pw-rule="lower" class="text-body-secondary"><span data-pw-icon class="me-1">•</span>Mengandung huruf kecil (a–z)</li>
+                    <li data-pw-rule="upper" class="text-body-secondary"><span data-pw-icon class="me-1">•</span>Mengandung huruf besar (A–Z)</li>
+                    <li data-pw-rule="digit" class="text-body-secondary"><span data-pw-icon class="me-1">•</span>Mengandung angka (0–9)</li>
+                    <li data-pw-rule="symbol" class="text-body-secondary"><span data-pw-icon class="me-1">•</span>Mengandung tanda baca / simbol (!@#$...)</li>
+                    <li data-pw-rule="noSpace" class="text-body-secondary"><span data-pw-icon class="me-1">•</span>Tidak mengandung spasi</li>
+                </ul>
+
+                <div class="mb-4">
+                    <label for="confirmPassword" class="form-label small fw-semibold">Konfirmasi Password</label>
+                    <input type="password" class="form-control" id="confirmPassword" required autocomplete="new-password">
+                    <div id="confirmFeedback" class="form-text small text-danger d-none">Konfirmasi password tidak cocok.</div>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100" id="submitBtn">Aktifkan Akun</button>
+            </form>
+
+            <div id="desktopSuccessBox" class="d-none">
+                <div class="alert alert-success small mb-3">
+                    <div class="fw-semibold mb-1">Akun Berhasil Diaktifkan!</div>
+                    <div id="desktopSuccessText"></div>
+                </div>
+                <a href="/login.html" class="btn btn-outline-secondary w-100">Ke Halaman Login Web</a>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="/js/onboarding.js"></script>
+</body>
+</html>

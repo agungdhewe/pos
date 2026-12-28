@@ -354,6 +354,55 @@ export function formatCell(col, val, row) {
             : '';
         return `<div class="text-nowrap">${shown}${extra}</div>`;
     }
+    if (col === 'userInfo' && row) {
+        const unameHtml = `<div class="fw-semibold font-monospace lh-sm">${escapeHtml(row.username || '-')}</div>`;
+        const nameHtml = `<div class="lh-sm mt-1">${escapeHtml(row.fullName || '-')}</div>`;
+        const emailHtml = row.email
+            ? `<div class="small text-body-secondary lh-sm mt-1">${escapeHtml(row.email)}</div>`
+            : '<div class="small text-body-secondary lh-sm mt-1">-</div>';
+        return `<div>${unameHtml}${nameHtml}${emailHtml}</div>`;
+    }
+    if (col === 'userRolePartner' && row) {
+        const roleHtml = `<div>${formatCell('roleLabel', null, row)}</div>`;
+        const partnerHtml = (row.partnerId || row.partnerName)
+            ? `<div class="mt-1">${formatCell('partnerLabel', null, row)}</div>`
+            : '<div class="small text-body-secondary mt-1">-</div>';
+        return `<div>${roleHtml}${partnerHtml}</div>`;
+    }
+    if (col === 'userAuthority' && row) {
+        const units = Array.isArray(row.units) ? row.units : [];
+        let unitsHtml;
+        if (!units.length) {
+            unitsHtml = '<span class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle">Semua Unit</span>';
+        } else {
+            const maxShow = 3;
+            const shown = units.slice(0, maxShow)
+                .map(u => `<span class="badge text-bg-light border text-dark me-1" title="${escapeHtml(u.unitName)}">${escapeHtml(u.unitCode)}</span>`)
+                .join('');
+            const extra = units.length > maxShow
+                ? `<span class="badge text-bg-secondary" title="${escapeHtml(units.slice(maxShow).map(u => `${u.unitCode} - ${u.unitName}`).join(', '))}">+${units.length - maxShow} lainnya</span>`
+                : '';
+            unitsHtml = `<div class="text-nowrap">${shown}${extra}</div>`;
+        }
+        const sites = Array.isArray(row.sites) ? row.sites : [];
+        let sitesHtml;
+        if (!sites.length) {
+            sitesHtml = '<span class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle">Semua Sites</span>';
+        } else {
+            const maxShow = 3;
+            const shown = sites.slice(0, maxShow)
+                .map(s => `<span class="badge text-bg-info-subtle text-info-emphasis border me-1" title="${escapeHtml(s.siteName)}">${escapeHtml(s.siteCode)}</span>`)
+                .join('');
+            const extra = sites.length > maxShow
+                ? `<span class="badge text-bg-secondary" title="${escapeHtml(sites.slice(maxShow).map(s => `${s.siteCode} - ${s.siteName}`).join(', '))}">+${sites.length - maxShow} lainnya</span>`
+                : '';
+            sitesHtml = `<div class="text-nowrap">${shown}${extra}</div>`;
+        }
+        return `<div><div>${unitsHtml}</div><div class="mt-1">${sitesHtml}</div></div>`;
+    }
+    if (col === 'userStatusLogin' && row) {
+        return `<div><div>${formatCell('isActive', row.isActive, row)}</div><div class="mt-1">${formatCell('lastLoginAt', row.lastLoginAt, row)}</div></div>`;
+    }
     if (col === 'lastLoginAt') {
         if (!val) return '<span class="text-body-secondary small">Belum pernah login</span>';
         const info = formatRelativeLogin(val);
@@ -362,27 +411,28 @@ export function formatCell(col, val, row) {
     if (col === 'promoInfo' && row) {
         const codeHtml = `<div class="font-monospace text-body-secondary lh-sm" style="font-size: 0.78rem;">${escapeHtml(row.promoCode || '-')}</div>`;
         const nameHtml = `<div class="fw-semibold lh-sm mt-1">${escapeHtml(row.promoName || '-')}</div>`;
+        const partnerHtml = row.partnerId
+            ? `<div class="mt-1"><span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">${escapeHtml(row.partnerName || ('#' + row.partnerId))}</span></div>`
+            : '';
         const uBadge = row.unitId
             ? `<span class="badge text-bg-light border text-dark" title="${escapeHtml(row.unitName || '')}"><i class="bi bi-diagram-3 me-1"></i>${escapeHtml(row.unitCode || ('Unit ' + row.unitId))}</span>`
             : '<span class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle"><i class="bi bi-diagram-3 me-1"></i>Semua Unit</span>';
-        const brands = Array.isArray(row.brands) ? row.brands : [];
-        let bBadge;
-        if (brands.length > 0) {
-            const maxShow = 2;
-            const shown = brands.slice(0, maxShow)
-                .map(b => `<span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle" title="${escapeHtml(b.brandName || '')}">${escapeHtml(b.brandCode || ('#' + b.brandId))}</span>`)
+        const sites = Array.isArray(row.sites) ? row.sites : [];
+        let siteBadge;
+        if (sites.length > 0) {
+            const maxShow = 3;
+            const shown = sites.slice(0, maxShow)
+                .map(s => `<span class="badge text-bg-info-subtle text-info-emphasis border" title="${escapeHtml(s.siteName || '')}">${escapeHtml(s.siteCode || ('#' + s.siteId))}</span>`)
                 .join('');
-            const extra = brands.length > maxShow
-                ? `<span class="badge text-bg-secondary" title="${escapeHtml(brands.slice(maxShow).map(b => b.brandCode).join(', '))}">+${brands.length - maxShow}</span>`
+            const extra = sites.length > maxShow
+                ? `<span class="badge text-bg-secondary" title="${escapeHtml(sites.slice(maxShow).map(s => `${s.siteCode} - ${s.siteName}`).join(', '))}">+${sites.length - maxShow} lainnya</span>`
                 : '';
-            bBadge = `${shown}${extra}`;
+            siteBadge = `${shown}${extra}`;
         } else {
-            bBadge = `<span class="badge bg-success-subtle text-success-emphasis border border-success-subtle">${row.unitId ? 'Semua Barang Unit' : 'Semua Brand'}</span>`;
+            const fallbackLabel = (row.siteCount ?? 0) > 0 ? `${row.siteCount} Site` : 'Semua Site';
+            siteBadge = `<span class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle"><i class="bi bi-shop me-1"></i>${fallbackLabel}</span>`;
         }
-        const pBadge = row.partnerId
-            ? `<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">${escapeHtml(row.partnerName || ('#' + row.partnerId))}</span>`
-            : '';
-        return `<div>${codeHtml}${nameHtml}<div class="d-flex flex-wrap align-items-center gap-1 mt-1">${uBadge}${bBadge}${pBadge}</div></div>`;
+        return `<div>${codeHtml}${nameHtml}${partnerHtml}<div class="d-flex flex-wrap align-items-center gap-1 mt-1">${uBadge}${siteBadge}</div></div>`;
     }
     if (col === 'promoTypeScope' && row) {
         return `<div><div>${formatCell('promoType', row.promoType, row)}</div><div class="mt-1">${formatCell('promoScope', null, row)}</div></div>`;

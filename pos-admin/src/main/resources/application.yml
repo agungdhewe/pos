@@ -19,10 +19,31 @@ spring:
       host: ${SPRING_DATA_REDIS_HOST:localhost}
       port: ${SPRING_DATA_REDIS_PORT:6379}
       password: ${SPRING_DATA_REDIS_PASSWORD:}
+  mail:
+    host: ${SPRING_MAIL_HOST:}
+    port: ${SPRING_MAIL_PORT:587}
+    username: ${SPRING_MAIL_USERNAME:}
+    password: ${SPRING_MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${SPRING_MAIL_SMTP_AUTH:true}
+          starttls:
+            enable: ${SPRING_MAIL_SMTP_STARTTLS:true}
 server:
   port: 8080
   forward-headers-strategy: framework
 app:
+  public-base-url: ${APP_PUBLIC_BASE_URL:http://localhost:8080}
+  mail:
+    from: ${APP_MAIL_FROM:no-reply@pos-admin.local}
+  onboarding:
+    invite-ttl-hours: ${APP_ONBOARDING_INVITE_TTL_HOURS:48}
+  password-reset:
+    ttl-minutes: ${APP_PASSWORD_RESET_TTL_MINUTES:45}
+  security:
+    password:
+      min-length: ${APP_PASSWORD_MIN_LENGTH:8}
   footer:
     copyright: ${SPRING_FOOTER_COPYRIGHT:}
 

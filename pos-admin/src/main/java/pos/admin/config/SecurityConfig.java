@@ -7,6 +7,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.event.AuthenticationSuccessEvent;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.core.userdetails.User;
@@ -15,6 +16,8 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextRepository;
 import pos.admin.entity.UserEntity;
 import pos.admin.repository.RoleRepository;
 import pos.admin.repository.UserRepository;
@@ -52,11 +55,34 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityContextRepository securityContextRepository() {
+        return new HttpSessionSecurityContextRepository();
+    }
+
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityContextRepository securityContextRepository) throws Exception {
         return http
                 .csrf(csrf -> csrf.disable())
+                .securityContext(ctx -> ctx.securityContextRepository(securityContextRepository))
+                .headers(headers -> headers
+                        .frameOptions(frame -> frame.deny())
+                        .contentTypeOptions(Customizer.withDefaults())
+                )
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/login.html", "/styles.css", "/favicon.ico").permitAll()
+                        .requestMatchers(
+                                "/login.html",
+                                "/onboarding.html",
+                                "/forgot-password.html",
+                                "/reset-password.html",
+                                "/js/onboarding.js",
+                                "/js/forgotPassword.js",
+                                "/js/resetPassword.js",
+                                "/js/core/passwordPolicy.js",
+                                "/api/public/onboarding/**",
+                                "/api/public/password-reset/**",
+                                "/styles.css",
+                                "/favicon.ico"
+                        ).permitAll()
                         .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "SUPERVISOR", "PARTNER", "MANAGER", "CASHIER")
                         .anyRequest().authenticated()
                 )

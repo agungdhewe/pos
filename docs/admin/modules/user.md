@@ -5,7 +5,7 @@
 ## 1. Tujuan & Ruang Lingkup
 - **Fungsi utama:** Mengelola akun pengguna (`pos-admin` dan `pos-desktop`), role, password/PIN, serta cakupan akses Unit Bisnis dan Site per pengguna.
 - **Endpoint API:** `GET /api/admin/users`, `GET /api/admin/users/{id}`, `POST /api/admin/users`, `DELETE /api/admin/users/{id}` (`UserController`).
-- **Tampilan UI:** `static/views/menus/user.html` & `static/js/menus/user.js`.
+- **Tampilan UI:** `static/views/menus/user.html` & `static/js/menus/user.js` (termasuk tab/section **Undangan User** & modal **Undang User** — lihat [onboarding.md](onboarding.md)).
 
 ---
 
@@ -20,6 +20,7 @@
 - **Aturan field & constraint:**
   - `username` unik (`UNIQUE`); `email` unik *case-insensitive* bila tidak kosong (`uq_user_email_lower`).
   - `passwordHash` dan `pinHash` bersifat `@JsonProperty(WRITE_ONLY)`; output API hanya mengembalikan boolean `hasPassword` dan `hasPin`.
+  - **Rencana penambahan kolom (terkait [profile.md](profile.md) & [onboarding.md](onboarding.md)):** `password_changed_at` (`TIMESTAMP NULL`) untuk mencatat waktu terakhir password di-set/diubah/direset (ditampilkan pada halaman My Profile dan opsional pada detail pengguna).
 
 ---
 
@@ -59,7 +60,9 @@
 ---
 
 ## 7. Audit Trail
-- Belum ada pencatatan otomatis ke `audit_log` pada `UserController`.
+- Perubahan CRUD langsung di `UserController` belum mencatat otomatis ke `audit_log`.
+- Alur undangan user (`USER_INVITED`, `USER_INVITE_RESENT`, `USER_INVITE_REVOKED`) pada `UserInvitationController` dan aktivasi akun mandiri (`USER_ONBOARDED`) pada `PublicOnboardingController` sudah tercatat otomatis ke `audit_log` melalui `AuditLogService` (lihat [onboarding.md](onboarding.md)).
+- Rencana fitur ganti password mandiri user login (`PASSWORD_CHANGED`) didokumentasikan di [profile.md](profile.md).
 
 ---
 
