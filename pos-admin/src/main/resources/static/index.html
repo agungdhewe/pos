@@ -21,7 +21,10 @@
             </div>
             <div class="d-flex align-items-center gap-2">
                 <span class="text-light small d-none d-md-inline-flex align-items-center gap-2 me-1" id="navbarUserInfo">
-                    <span class="fw-bold" id="navbarUserName"></span>
+                    <button type="button" class="btn btn-link btn-sm p-0 text-light d-inline-flex align-items-center gap-1 navbar-profile-link" id="navbarProfileBtn" title="Buka My Profile">
+                        <i class="bi bi-person-circle"></i>
+                        <span class="fw-bold" id="navbarUserName"></span>
+                    </button>
                     <span class="badge rounded-pill border border-secondary text-light bg-transparent fw-normal d-none" id="navbarUserBadge"></span>
                 </span>
                 <button class="btn btn-outline-light btn-sm" id="themeToggle" type="button">Dark</button>
@@ -49,33 +52,7 @@
                             </div>
                         </div>
                         <div class="sidebar-menu-scroll flex-grow-1 overflow-y-auto px-2 px-xl-3 pb-2 pb-xl-3">
-                            <ul class="nav nav-pills flex-column w-100 gap-1 d-none" id="adminTabs">
-                            <li class="nav-item sidebar-pinned-item"><button class="nav-link w-100 text-start active" data-tab="dashboard"><i class="bi bi-speedometer2 me-2"></i>Dashboard</button></li>
-                            <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="sales"><i class="bi bi-receipt me-2"></i>Sales</button></li>
-                            <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="shift"><i class="bi bi-clock-history me-2"></i>Shift</button></li>
-                            <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="unit"><i class="bi bi-diagram-3 me-2"></i>Unit</button></li>
-                            <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="partner"><i class="bi bi-briefcase me-2"></i>Partner</button></li>
-                            <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="brand"><i class="bi bi-award me-2"></i>Brand</button></li>
-                            <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="group"><i class="bi bi-collection me-2"></i>Group</button></li>
-                            <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="category"><i class="bi bi-grid me-2"></i>Category</button></li>
-                            <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="season"><i class="bi bi-calendar2-week me-2"></i>Season</button></li>
-                            <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="sku"><i class="bi bi-box-seam me-2"></i>Master SKU</button></li>
-                            <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="site"><i class="bi bi-shop me-2"></i>Site</button></li>
-                            <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="sitetype"><i class="bi bi-shop-window me-2"></i>Site Type</button></li>
-                            <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="sitegrade"><i class="bi bi-bar-chart-steps me-2"></i>Site Grade</button></li>
-                            <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="terminal"><i class="bi bi-pc-display me-2"></i>Terminal</button></li>
-                            <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="paymentmethod"><i class="bi bi-credit-card-2-front me-2"></i>Payment Method</button></li>
-                            <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="binset"><i class="bi bi-credit-card-2-back me-2"></i>BIN Set</button></li>
-                            <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="device"><i class="bi bi-hdd-network me-2"></i>Device</button></li>
-                            <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="user"><i class="bi bi-people me-2"></i>User</button></li>
-                            <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="salesperson"><i class="bi bi-person-badge me-2"></i>Salesperson</button></li>
-                            <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="customer"><i class="bi bi-person-vcard me-2"></i>Customer</button></li>
-                            <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="role"><i class="bi bi-shield-lock me-2"></i>Role</button></li>
-                            <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="promoitem"><i class="bi bi-tags me-2"></i>Promo Item</button></li>
-                            <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="sitePrice"><i class="bi bi-cash-coin me-2"></i>Harga per Site</button></li>
-                            <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="report"><i class="bi bi-bar-chart-line me-2"></i>Laporan</button></li>
-                            <li class="nav-item"><button class="nav-link w-100 text-start" data-tab="auditLog"><i class="bi bi-journal-text me-2"></i>Audit Log</button></li>
-                            </ul>
+                            <ul class="nav nav-pills flex-column w-100 gap-1 d-none" id="adminTabs"></ul>
                             <div class="text-center text-body-secondary small py-3 px-2 d-none" id="sidebarMenuEmpty">
                                 Menu tidak ditemukan.
                             </div>

@@ -1,6 +1,6 @@
 # Modul: My Profile
 
-> **Status:** Rancangan spesifikasi (belum diimplementasikan).
+> **Status:** Sudah diimplementasikan (`V6__profile_and_email_outbox.sql`, `ProfileController`, `EmailOutboxService`, `EmailOutboxWorker`).
 
 ---
 

@@ -362,7 +362,8 @@ INSERT INTO role (role_id, role_code, role_name, allow_web_login, allow_view_ite
 (3, 'CASHIER',      'Kasir',         FALSE, FALSE),
 (4, 'PARTNER',      'Partner',       TRUE,  FALSE),
 (5, 'MANAGER',      'Manager',       TRUE,  TRUE),
-(6, 'MANAGER-UNIT', 'Manager Unit',  TRUE,  TRUE)
+(6, 'MANAGER-UNIT', 'Manager Unit',  TRUE,  TRUE),
+(7, 'MERCHANDISER', 'Merchandiser',  TRUE,  TRUE)
 ON CONFLICT (role_id) DO UPDATE
 SET role_code            = EXCLUDED.role_code,
     role_name            = EXCLUDED.role_name,
@@ -374,6 +375,12 @@ SELECT 6, m FROM unnest(ARRAY[
     'dashboard', 'sales', 'unit', 'partner', 'brand', 'sku',
     'site', 'terminal', 'salesperson', 'promoitem', 'sitePrice', 'report', 'auditLog',
     'customer', 'paymentmethod', 'device', 'shift', 'binset'
+]) AS m
+ON CONFLICT (role_id, menu_key) DO NOTHING;
+
+INSERT INTO role_menu (role_id, menu_key)
+SELECT 7, m FROM unnest(ARRAY[
+    'dashboard', 'sales', 'brand', 'sku', 'promoitem', 'sitePrice', 'report'
 ]) AS m
 ON CONFLICT (role_id, menu_key) DO NOTHING;
 

@@ -37,6 +37,8 @@ export async function loadTab(tab) {
     const titleTextEl = document.getElementById('tabTitleText');
     if (titleIconEl && activeIcon) {
         titleIconEl.className = activeIcon.className.replace(/\bme-\d+\b/g, '').trim();
+    } else if (titleIconEl && tab === 'profile') {
+        titleIconEl.className = 'bi bi-person-circle';
     }
     if (titleTextEl) {
         titleTextEl.textContent = cfg.title;

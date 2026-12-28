@@ -78,19 +78,11 @@ public class RoleController {
         role.setAllowViewItemCost(allowViewItemCost);
         RoleEntity saved = roleRepository.save(role);
 
-        List<String> menuKeys = req.menuKeys() != null
-                ? req.menuKeys().stream()
-                        .filter(Objects::nonNull)
-                        .map(String::trim)
-                        .filter(s -> !s.isBlank())
-                        .distinct()
-                        .toList()
-                : List.of();
-
-        jdbcTemplate.update("DELETE FROM role_menu WHERE role_id = ?", id);
-        for (String menuKey : menuKeys) {
-            jdbcTemplate.update("INSERT INTO role_menu (role_id, menu_key) VALUES (?, ?)", id, menuKey);
-        }
+        List<String> currentMenus = jdbcTemplate.query(
+                "SELECT menu_key FROM role_menu WHERE role_id = ? ORDER BY menu_key ASC",
+                (rs, rowNum) -> rs.getString("menu_key"),
+                id
+        );
 
         return new RoleDto(
                 saved.getRoleId(),
@@ -98,7 +90,7 @@ public class RoleController {
                 saved.getRoleName(),
                 Boolean.TRUE.equals(saved.getAllowWebLogin()),
                 Boolean.TRUE.equals(saved.getAllowViewItemCost()),
-                menuKeys
+                currentMenus
         );
     }
 

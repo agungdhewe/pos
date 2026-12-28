@@ -4,6 +4,7 @@ export const state = {
     isAdmin: false,
     userRoleCode: '',
     userPartnerId: null,
+    menuGroups: [],
     editingCrudMode: false,
     salesRangePicker: null,
     shiftRangePicker: null,

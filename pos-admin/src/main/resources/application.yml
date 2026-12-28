@@ -41,6 +41,8 @@ app:
     invite-ttl-hours: ${APP_ONBOARDING_INVITE_TTL_HOURS:48}
   password-reset:
     ttl-minutes: ${APP_PASSWORD_RESET_TTL_MINUTES:45}
+  email-outbox:
+    poll-ms: ${APP_EMAIL_OUTBOX_POLL_MS:10000}
   security:
     password:
       min-length: ${APP_PASSWORD_MIN_LENGTH:8}

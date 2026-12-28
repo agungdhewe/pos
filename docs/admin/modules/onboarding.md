@@ -152,7 +152,7 @@ Mengikuti standar `GEMINI.md`: primary key wajib bertipe integer (`BIGINT`), tok
 - **Anti Brute-Force & Enumerasi:** Terapkan *rate limiting* pada endpoint `/api/public/onboarding/**` dan `/api/public/password-reset/**` (idealnya berbasis Redis agar siap *horizontal scaling*). Karena alur lupa password menampilkan email yang di-*masking* dari `username`, pembatasan request per IP/username sangat penting untuk mencegah *user enumeration*.
 - **Anti XSS & Frontend Modular:** Ikuti standar `GEMINI.md` — Vanilla HTML/CSS/ES6+ Modules tanpa framework eksternal, jangan gunakan `innerHTML` untuk data dari API/input user (gunakan `textContent` / `template.js`).
 - **Sinkronisasi ke `pos-desktop`:** Pembuatan user baru (onboarding) dan reset password wajib menaikkan `"user".sync_version` agar delta sync ke `pos-api`/`pos-desktop` tetap akurat.
-- **Dokumentasi Terkait:** Saat implementasi, sesuaikan `docs/admin/modules/user.md`, `docs/admin/modules/auth.md`, `docs/admin/modules/audit-log.md`, dan selaraskan dengan [profile.md](profile.md) (penggunaan bersama `email_outbox`, kolom `password_changed_at`, dan validator *strong password*).
+- **Dokumentasi Terkait:** `docs/admin/modules/user.md`, `docs/admin/modules/auth.md`, `docs/admin/modules/audit-log.md`, dan [profile.md](profile.md) (penggunaan bersama `PasswordPolicyValidator`, `passwordPolicy.js`, serta pembaruan `"user".password_changed_at` saat onboarding dan reset password).
 
 ---
 

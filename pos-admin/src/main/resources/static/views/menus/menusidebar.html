@@ -1,0 +1,292 @@
+<!-- Tampilan Halaman Menu Management (Menu Sidebar & Kelompok Menu) -->
+<template data-tpl="view">
+    <div class="p-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <ul class="nav nav-tabs mb-0" id="menuSidebarSubTabs">
+                <li class="nav-item">
+                    <button type="button" class="nav-link {{#if isMenusTab}}active{{/if}}" id="menuTabItemsBtn">
+                        <i class="bi bi-list-nested me-1"></i>Menu &amp; Akses Role
+                    </button>
+                </li>
+                <li class="nav-item">
+                    <button type="button" class="nav-link {{#if isGroupsTab}}active{{/if}}" id="menuTabGroupsBtn">
+                        <i class="bi bi-folder2-open me-1"></i>Kelompok Menu
+                    </button>
+                </li>
+            </ul>
+            {{#if isGroupsTab}}
+            {{#if isAdmin}}
+            <button type="button" class="btn btn-success btn-sm" id="menuGroupAddBtn">
+                <i class="bi bi-plus-lg me-1"></i>Tambah Kelompok
+            </button>
+            {{/if}}
+            {{/if}}
+        </div>
+
+        {{#if isMenusTab}}
+        <div class="table-responsive border rounded-3">
+            <table class="table table-striped table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th style="width: 115px;">Urutan</th>
+                        <th>Menu</th>
+                        <th>Kelompok</th>
+                        <th>Status</th>
+                        <th>Akses Role</th>
+                        <th style="width: 100px;">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>{{{menuRowsHtml}}}</tbody>
+            </table>
+        </div>
+        {{else}}
+        <div class="table-responsive border rounded-3">
+            <table class="table table-striped table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th style="width: 70px;">Urutan</th>
+                        <th>Kode</th>
+                        <th>Nama Kelompok</th>
+                        <th>Icon</th>
+                        <th>Collapsible</th>
+                        <th>Default Expand</th>
+                        <th>Jumlah Menu</th>
+                        <th>Status</th>
+                        <th style="width: 145px;">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>{{{groupRowsHtml}}}</tbody>
+            </table>
+        </div>
+        {{/if}}
+    </div>
+</template>
+
+<template data-tpl="menu-row">
+    <tr>
+        <td class="text-nowrap">
+            {{#if isAdmin}}
+            <div class="btn-group btn-group-sm me-1" role="group">
+                <button type="button" class="btn btn-outline-secondary py-0 px-1 menu-move-up-btn" data-id="{{menuId}}" title="Naikkan Urutan" {{#if isFirstInGroup}}disabled{{/if}}>↑</button>
+                <button type="button" class="btn btn-outline-secondary py-0 px-1 menu-move-down-btn" data-id="{{menuId}}" title="Turunkan Urutan" {{#if isLastInGroup}}disabled{{/if}}>↓</button>
+            </div>
+            {{/if}}
+            <span class="small text-body-secondary">{{sortOrder}}</span>
+        </td>
+        <td>
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi {{iconClass}} text-primary"></i>
+                <div>
+                    <div class="fw-semibold lh-sm">
+                        {{menuLabel}}
+                        {{#if isAdminMandatory}}
+                        <span class="badge bg-danger-subtle text-danger-emphasis border border-danger-subtle ms-1">Wajib ADMIN</span>
+                        {{/if}}
+                    </div>
+                    <div class="small text-body-secondary font-monospace">{{menuKey}}</div>
+                </div>
+            </div>
+        </td>
+        <td>
+            {{#if groupName}}
+            <span class="badge text-bg-light border text-dark">{{groupName}}</span>
+            {{else}}
+            <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle">Pinned (Atas)</span>
+            {{/if}}
+        </td>
+        <td>{{{statusBadge}}}</td>
+        <td>{{{rolesHtml}}}</td>
+        <td class="text-nowrap">
+            {{#if isAdmin}}
+            <button type="button" class="btn btn-outline-primary btn-sm edit-menu-item-btn" data-id="{{menuId}}">
+                <i class="bi bi-pencil-square me-1"></i>Edit
+            </button>
+            {{/if}}
+        </td>
+    </tr>
+</template>
+
+<template data-tpl="menu-role-badge">
+    <span class="badge text-bg-secondary me-1 mb-1">{{roleCode}}</span>
+</template>
+
+<template data-tpl="menu-empty">
+    <tr><td colspan="6" class="text-center text-muted py-4">Belum ada data menu.</td></tr>
+</template>
+
+<template data-tpl="group-row">
+    <tr>
+        <td>{{sortOrder}}</td>
+        <td><code>{{groupCode}}</code></td>
+        <td class="fw-semibold">{{groupName}}</td>
+        <td>{{#if iconClass}}<i class="bi {{iconClass}} me-1"></i><code class="small">{{iconClass}}</code>{{else}}-{{/if}}</td>
+        <td>{{{collapsibleBadge}}}</td>
+        <td>{{{expandedBadge}}}</td>
+        <td><span class="badge text-bg-info">{{menuCount}} Menu</span></td>
+        <td>{{{statusBadge}}}</td>
+        <td class="text-nowrap">
+            {{#if isAdmin}}
+            <button type="button" class="btn btn-outline-primary btn-sm me-1 edit-menu-group-btn" data-id="{{groupId}}">Edit</button>
+            <button type="button" class="btn btn-outline-danger btn-sm del-menu-group-btn" data-id="{{groupId}}" data-name="{{groupName}}">Hapus</button>
+            {{/if}}
+        </td>
+    </tr>
+</template>
+
+<template data-tpl="group-empty">
+    <tr><td colspan="9" class="text-center text-muted py-4">Belum ada kelompok menu.</td></tr>
+</template>
+
+<!-- Modal Edit Menu & Akses Role -->
+<template data-tpl="modal">
+    <div class="modal fade" id="menuItemModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <form id="menuItemForm">
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-semibold" id="menuItemModalTitle">Edit Menu Sidebar</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" id="menuItemIdInput">
+                        <div class="row g-2 mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label small">Menu Key (Read-Only)</label>
+                                <input type="text" class="form-control form-control-sm bg-body-secondary font-monospace" id="menuItemKeyInput" readonly tabindex="-1">
+                            </div>
+                            <div class="col-md-8">
+                                <label class="form-label small">Label Menu</label>
+                                <input type="text" class="form-control form-control-sm" id="menuItemLabelInput" maxlength="80" required>
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-md-5">
+                                <label class="form-label small">Kelompok Menu</label>
+                                <select class="form-select form-select-sm" id="menuItemGroupSelect"></select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small">Icon Class (Bootstrap Icons)</label>
+                                <input type="text" class="form-control form-control-sm font-monospace" id="menuItemIconInput" maxlength="50" placeholder="bi-speedometer2" list="menuIconSuggestions">
+                                <datalist id="menuIconSuggestions">
+                                    <option value="bi-speedometer2"></option>
+                                    <option value="bi-receipt"></option>
+                                    <option value="bi-clock-history"></option>
+                                    <option value="bi-diagram-3"></option>
+                                    <option value="bi-briefcase"></option>
+                                    <option value="bi-award"></option>
+                                    <option value="bi-collection"></option>
+                                    <option value="bi-grid"></option>
+                                    <option value="bi-calendar2-week"></option>
+                                    <option value="bi-box-seam"></option>
+                                    <option value="bi-shop"></option>
+                                    <option value="bi-shop-window"></option>
+                                    <option value="bi-bar-chart-steps"></option>
+                                    <option value="bi-pc-display"></option>
+                                    <option value="bi-credit-card-2-front"></option>
+                                    <option value="bi-credit-card-2-back"></option>
+                                    <option value="bi-hdd-network"></option>
+                                    <option value="bi-people"></option>
+                                    <option value="bi-person-badge"></option>
+                                    <option value="bi-person-vcard"></option>
+                                    <option value="bi-shield-lock"></option>
+                                    <option value="bi-layout-sidebar-inset"></option>
+                                    <option value="bi-tags"></option>
+                                    <option value="bi-cash-coin"></option>
+                                    <option value="bi-bar-chart-line"></option>
+                                    <option value="bi-journal-text"></option>
+                                </datalist>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small">Urutan (Sort Order)</label>
+                                <input type="number" class="form-control form-control-sm" id="menuItemSortInput" min="0" max="9999" required>
+                            </div>
+                        </div>
+
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="menuItemActiveChk" checked>
+                            <label class="form-check-label small" for="menuItemActiveChk">Menu Aktif (Tampil di Sidebar)</label>
+                            <span class="small text-danger ms-2 d-none" id="menuItemMandatoryNote">(Menu mandatori ADMIN tidak dapat dinonaktifkan)</span>
+                        </div>
+
+                        <div class="border rounded-3 p-3 bg-body-tertiary">
+                            <div class="small fw-semibold mb-2">Role yang Memiliki Akses Menu Ini</div>
+                            <div class="row g-2" id="menuItemRolesContainer"></div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary btn-sm" id="menuItemSubmitBtn">Simpan Perubahan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="menuGroupModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form id="menuGroupForm">
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-semibold" id="menuGroupModalTitle">Kelompok Menu</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" id="menuGroupIdInput">
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-5">
+                                <label class="form-label small">Kode Kelompok</label>
+                                <input type="text" class="form-control form-control-sm text-uppercase font-monospace" id="menuGroupCodeInput" maxlength="30" required placeholder="MASTER_PRODUCT">
+                            </div>
+                            <div class="col-md-7">
+                                <label class="form-label small">Nama Kelompok</label>
+                                <input type="text" class="form-control form-control-sm" id="menuGroupNameInput" maxlength="60" required placeholder="Master Produk">
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-md-7">
+                                <label class="form-label small">Icon Class</label>
+                                <input type="text" class="form-control form-control-sm font-monospace" id="menuGroupIconInput" maxlength="50" placeholder="bi-box-seam" list="menuIconSuggestions">
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label small">Urutan (Sort Order)</label>
+                                <input type="number" class="form-control form-control-sm" id="menuGroupSortInput" min="0" max="9999" value="100" required>
+                            </div>
+                        </div>
+                        <div class="d-flex flex-column gap-2">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="menuGroupCollapsibleChk" checked>
+                                <label class="form-check-label small" for="menuGroupCollapsibleChk">Dapat di-expand / collapse (Collapsible)</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="menuGroupExpandedChk">
+                                <label class="form-check-label small" for="menuGroupExpandedChk">Terbuka secara default saat login (Default Expanded)</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="menuGroupActiveChk" checked>
+                                <label class="form-check-label small" for="menuGroupActiveChk">Kelompok Aktif</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary btn-sm" id="menuGroupSubmitBtn">Simpan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</template>
+
+<template data-tpl="role-check-item">
+    <div class="col-12 col-sm-6 col-md-4">
+        <label class="border rounded-2 px-2 py-1 d-flex align-items-center justify-content-between gap-2 w-100 small bg-body" style="cursor:pointer;">
+            <span class="d-flex align-items-center gap-2">
+                <input class="form-check-input mt-0 menu-item-role-chk" type="checkbox" value="{{roleId}}" {{#if checked}}checked{{/if}} {{#if disabled}}disabled{{/if}}>
+                <span>{{roleCode}}</span>
+            </span>
+            {{#if isMandatoryAdmin}}
+            <span class="badge text-bg-danger">Wajib</span>
+            {{/if}}
+        </label>
+    </div>
+</template>

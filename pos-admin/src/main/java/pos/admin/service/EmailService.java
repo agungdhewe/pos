@@ -107,6 +107,25 @@ public class EmailService {
         sendHtmlAndText(toEmail, subject, plainText, html);
     }
 
+    public void sendPasswordChangedEmail(String toEmail, String username, String fullName, String changedAtText) {
+        String displayName = (fullName != null && !fullName.isBlank()) ? fullName : username;
+        String subject = "Notifikasi Perubahan Password Akun POS Admin";
+        String plainText = "Halo " + displayName + ",\n\n"
+                + "Password akun POS Admin Anda (" + username + ") telah berhasil diubah pada " + changedAtText + ".\n\n"
+                + "Jika Anda tidak merasa melakukan perubahan ini, segera hubungi Administrator.\n";
+
+        String html = """
+                <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#1f2937;line-height:1.5;">
+                  <h2 style="margin:0 0 12px 0;color:#111827;">Password Akun Telah Diubah</h2>
+                  <p style="margin:0 0 12px 0;">Halo <strong>%s</strong>,</p>
+                  <p style="margin:0 0 12px 0;">Password untuk akun <code>%s</code> telah berhasil diubah pada <strong>%s</strong>.</p>
+                  <p style="margin:0;font-size:13px;color:#4b5563;">Jika Anda tidak merasa melakukan perubahan ini, segera hubungi Administrator sistem.</p>
+                </div>
+                """.formatted(escapeHtml(displayName), escapeHtml(username), escapeHtml(changedAtText));
+
+        sendHtmlAndText(toEmail, subject, plainText, html);
+    }
+
     private void sendHtmlAndText(String toEmail, String subject, String plainText, String html) {
         JavaMailSender sender = mailSenderProvider.getIfAvailable();
         if (sender == null || mailHost.isBlank()) {

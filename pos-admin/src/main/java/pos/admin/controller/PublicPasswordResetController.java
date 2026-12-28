@@ -196,7 +196,7 @@ public class PublicPasswordResetController {
         jdbcTemplate.update(
                 """
                 UPDATE "user"
-                SET password_hash = ?, updated_at = CURRENT_TIMESTAMP, sync_version = ?
+                SET password_hash = ?, password_changed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP, sync_version = ?
                 WHERE user_id = ?
                 """,
                 passwordEncoder.encode(req.newPassword()),

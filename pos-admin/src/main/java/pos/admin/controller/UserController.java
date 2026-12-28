@@ -437,6 +437,7 @@ public class UserController {
         if (req.passwordHash() != null && !req.passwordHash().isBlank()) {
             String pwd = req.passwordHash();
             user.setPasswordHash(pwd.startsWith("$2a$") ? pwd : passwordEncoder.encode(pwd));
+            user.setPasswordChangedAt(LocalDateTime.now());
         }
 
         if (req.pinHash() != null && !req.pinHash().isBlank()) {

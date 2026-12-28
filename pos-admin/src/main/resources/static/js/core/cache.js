@@ -344,6 +344,7 @@ export async function loadMe() {
             state.userPartnerId = me.partnerId ?? null;
             state.userRoleCode = String(me.roleCode || '').toUpperCase();
             state.allowedMenus = Array.isArray(me.allowedMenus) ? me.allowedMenus : null;
+            state.menuGroups = Array.isArray(me.menuGroups) ? me.menuGroups : [];
             state.allowViewItemCost = Boolean(me.allowViewItemCost);
             const userNameEl = document.getElementById('navbarUserName');
             const userBadgeEl = document.getElementById('navbarUserBadge');

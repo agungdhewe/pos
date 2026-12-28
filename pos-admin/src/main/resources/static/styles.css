@@ -658,3 +658,12 @@ body.modal-resizing {
 .flatpickr-calendar {
     z-index: 1095 !important;
 }
+
+.navbar-profile-link {
+    text-decoration: none;
+}
+
+.navbar-profile-link:hover,
+.navbar-profile-link:focus-visible {
+    text-decoration: underline;
+}

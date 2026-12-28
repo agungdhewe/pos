@@ -176,6 +176,7 @@ public class PublicOnboardingController {
         user.setRoleId(roleId);
         user.setPartnerId(partnerId);
         user.setPasswordHash(passwordEncoder.encode(req.password()));
+        user.setPasswordChangedAt(now);
         user.setIsActive(true);
         user.setCreatedAt(now);
         user.setUpdatedAt(now);

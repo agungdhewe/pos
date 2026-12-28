@@ -4,8 +4,8 @@
 
 ## 1. Tujuan & Ruang Lingkup
 - **Fungsi utama:** Mengelola autentikasi web admin (`pos-admin`), pemeriksaan dependensi startup (PostgreSQL & Redis), manajemen session, dan penyediaan konteks profil/izin user aktif.
-- **Endpoint API:** `POST /login` (Spring Security), `GET /api/admin/me` (`AuthController`), serta endpoint publik onboarding & reset password (`/api/public/onboarding/**`, `/api/public/password-reset/**`).
-- **Tampilan UI:** `static/login.html` (termasuk tautan `"Lupa password?"` & notifikasi `?reset=success`), `static/forgot-password.html`, `static/reset-password.html`, `static/onboarding.html`, `static/index.html`, `static/js/core/cache.js`, `static/js/main.js`.
+- **Endpoint API:** `POST /login` (Spring Security), `GET /api/admin/me` (`AuthController`), `GET /api/admin/profile` & `POST /api/admin/profile/reset-password` (`ProfileController`), serta endpoint publik onboarding & reset password (`/api/public/onboarding/**`, `/api/public/password-reset/**`).
+- **Tampilan UI:** `static/login.html` (termasuk tautan `"Lupa password?"` & notifikasi `?reset=success`, `?passwordChanged=success`), `static/forgot-password.html`, `static/reset-password.html`, `static/onboarding.html`, `static/views/menus/profile.html`, `static/index.html`, `static/js/core/cache.js`, `static/js/main.js`.
 
 ---
 
@@ -29,7 +29,7 @@
 - `StartupDependencyCheck` (`ApplicationRunner`) memverifikasi koneksi PostgreSQL (`conn.isValid(5)`) dan Redis (`PING == PONG` bila aktif) saat startup; jika gagal, aplikasi langsung berhenti (*fail-fast* dengan `IllegalStateException`).
 - `csrf` dinonaktifkan pada `SecurityFilterChain`; header keamanan `X-Frame-Options: DENY` dan `X-Content-Type-Options: nosniff` diaktifkan. Endpoint publik yang diizinkan tanpa autentikasi: `/login.html`, `/onboarding.html`, `/forgot-password.html`, `/reset-password.html`, `/js/onboarding.js`, `/js/forgotPassword.js`, `/js/resetPassword.js`, `/js/core/passwordPolicy.js`, `/api/public/onboarding/**`, `/api/public/password-reset/**`, `/styles.css`, `/favicon.ico`, dan `/login` (lihat [onboarding.md](onboarding.md)).
 - Listener `AuthenticationSuccessEvent` memperbarui `"user".last_login_at = CURRENT_TIMESTAMP` setiap login berhasil.
-- `GET /api/admin/me` mengembalikan profil user (`username`, `fullName`, `roleCode`, `roleName`, `partnerName`, `partnerId`), `roles`, `allowedSiteIds`, `allowedUnitIds`, `allowedMenus`, `allowViewItemCost`, `footerCopyright`, dan `buildTime`.
+- `GET /api/admin/me` mengembalikan profil user (`username`, `fullName`, `roleCode`, `roleName`, `partnerName`, `partnerId`), `roles`, `allowedSiteIds`, `allowedUnitIds`, `allowedMenus`, `menuGroups` (struktur menu terkelompok & terurut dari `menu_group`/`menu_item`), `allowViewItemCost`, `footerCopyright`, dan `buildTime`.
 
 ---
 
@@ -46,7 +46,8 @@
 
 ## 7. Audit Trail
 - Login/logout mencatat timestamp pada `"user".last_login_at` (dan saat user baru dengan `allow_web_login = TRUE` menyelesaikan onboarding, sesi dibuat otomatis dan `last_login_at` terisi).
-- Alur lupa & reset password (`PublicPasswordResetController`) mencatat event `PASSWORD_RESET` ke `audit_log` dan mewajibkan user login ulang melalui `/login.html?reset=success` (lihat [onboarding.md](onboarding.md)).
+- Alur lupa & reset password (`PublicPasswordResetController`) mencatat `PASSWORD_RESET` ke `audit_log` dan mewajibkan login ulang melalui `/login.html?reset=success` (lihat [onboarding.md](onboarding.md)).
+- Alur ubah password mandiri di My Profile (`ProfileController`) mencatat `PASSWORD_CHANGED` ke `audit_log`, mengantrekan notifikasi ke `email_outbox`, dan mengakhiri sesi aktif menuju `/login.html?passwordChanged=success` (lihat [profile.md](profile.md)).
 - Rencana halaman My Profile dan ganti password mandiri (termasuk pencatatan `PASSWORD_CHANGED`, notifikasi email via antrean `email_outbox`, logout otomatis, dan redirect ke `/login.html?passwordChanged=success`) didokumentasikan di [profile.md](profile.md).
 
 ---

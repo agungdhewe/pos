@@ -20,6 +20,7 @@
 - **Aturan field & constraint:**
   - `username` unik (`UNIQUE`); `email` unik *case-insensitive* bila tidak kosong (`uq_user_email_lower`).
   - `passwordHash` dan `pinHash` bersifat `@JsonProperty(WRITE_ONLY)`; output API hanya mengembalikan boolean `hasPassword` dan `hasPin`.
+  - `password_changed_at` otomatis diperbarui setiap kali password di-set atau diubah melalui `UserController`, onboarding, forgot password, maupun [My Profile](profile.md).
   - **Rencana penambahan kolom (terkait [profile.md](profile.md) & [onboarding.md](onboarding.md)):** `password_changed_at` (`TIMESTAMP NULL`) untuk mencatat waktu terakhir password di-set/diubah/direset (ditampilkan pada halaman My Profile dan opsional pada detail pengguna).
 
 ---

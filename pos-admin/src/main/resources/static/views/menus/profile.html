@@ -1,0 +1,179 @@
+<!-- Tampilan Halaman My Profile (Read-Only) -->
+<template data-tpl="view">
+    <div class="p-3 p-md-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+            <div>
+                <h5 class="fw-semibold mb-1"><i class="bi bi-person-circle me-2"></i>Profil Akun Saya</h5>
+                <div class="text-body-secondary small">Informasi akun bersifat hanya-baca. Hubungi administrator apabila perlu perubahan data atau cakupan akses.</div>
+            </div>
+            <button type="button" class="btn btn-warning btn-sm" id="profileOpenResetBtn">
+                <i class="bi bi-key me-1"></i>Reset Password
+            </button>
+        </div>
+
+        <div class="bg-body-tertiary border rounded-3 p-3 p-md-4 mb-4">
+            <div class="row g-3 small">
+                <div class="col-12 col-md-4">
+                    <div class="text-body-secondary">Nama Lengkap</div>
+                    <div class="fw-semibold fs-6">{{fullName}}</div>
+                </div>
+                <div class="col-6 col-md-4">
+                    <div class="text-body-secondary">Username</div>
+                    <div class="fw-semibold"><code>{{username}}</code></div>
+                </div>
+                <div class="col-6 col-md-4">
+                    <div class="text-body-secondary">Email</div>
+                    <div class="fw-semibold">{{emailText}}</div>
+                </div>
+                <div class="col-6 col-md-4">
+                    <div class="text-body-secondary">Role</div>
+                    <div class="mt-1">{{{roleBadge}}} <span class="text-body-secondary ms-1">({{roleName}})</span></div>
+                </div>
+                <div class="col-6 col-md-4">
+                    <div class="text-body-secondary">Partner</div>
+                    <div class="mt-1">
+                        {{#if hasPartner}}
+                        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">{{partnerName}}</span>
+                        {{else}}
+                        <span class="text-body-secondary">Internal (Non-Partner)</span>
+                        {{/if}}
+                    </div>
+                </div>
+                <div class="col-12 col-md-4">
+                    <div class="text-body-secondary">Aktivitas Keamanan</div>
+                    <div class="fw-semibold">Login terakhir: {{lastLoginText}}</div>
+                    <div class="text-body-secondary">Password diubah: {{passwordChangedText}}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-12 col-lg-6">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="fw-semibold mb-0">Unit Bisnis yang Dikelola</h6>
+                    <span class="badge text-bg-primary">{{unitBadgeText}}</span>
+                </div>
+                <div class="table-responsive border rounded-3" style="max-height: 260px; overflow-y: auto;">
+                    <table class="table table-sm table-striped align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Kode Unit</th>
+                                <th>Nama Unit</th>
+                            </tr>
+                        </thead>
+                        <tbody>{{{unitRowsHtml}}}</tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="col-12 col-lg-6">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="fw-semibold mb-0">Site yang Dikelola</h6>
+                    <span class="badge text-bg-info">{{siteBadgeText}}</span>
+                </div>
+                <div class="table-responsive border rounded-3" style="max-height: 260px; overflow-y: auto;">
+                    <table class="table table-sm table-striped align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Kode Site</th>
+                                <th>Nama Site</th>
+                            </tr>
+                        </thead>
+                        <tbody>{{{siteRowsHtml}}}</tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</template>
+
+<template data-tpl="unit-row">
+    <tr>
+        <td><code>{{unitCode}}</code></td>
+        <td>{{unitName}}</td>
+    </tr>
+</template>
+
+<template data-tpl="unit-empty">
+    <tr>
+        <td colspan="2" class="text-center text-body-secondary py-3">Semua Unit (mengelola seluruh unit bisnis).</td>
+    </tr>
+</template>
+
+<template data-tpl="site-row">
+    <tr>
+        <td><code>{{siteCode}}</code></td>
+        <td>{{siteName}}</td>
+    </tr>
+</template>
+
+<template data-tpl="site-empty">
+    <tr>
+        <td colspan="2" class="text-center text-body-secondary py-3">Semua Site (mengelola seluruh site).</td>
+    </tr>
+</template>
+
+<!-- Modal Reset Password Mandiri -->
+<template data-tpl="modal">
+    <div class="modal fade" id="profileResetPasswordModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form id="profileResetPasswordForm" novalidate>
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-semibold"><i class="bi bi-key me-2"></i>Reset Password</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="alert alert-warning py-2 small mb-3">
+                            Setelah password berhasil diubah, sesi Anda saat ini akan diakhiri dan Anda harus login kembali dengan password baru.
+                        </div>
+                        <div id="profileResetErrorBox" class="alert alert-danger py-2 small d-none" role="alert"></div>
+
+                        <div class="mb-3">
+                            <label for="profileOldPassword" class="form-label small fw-semibold">Password Lama</label>
+                            <input type="password" class="form-control form-control-sm" id="profileOldPassword" required autocomplete="current-password">
+                        </div>
+
+                        <div class="mb-2">
+                            <label for="profileNewPassword" class="form-label small fw-semibold">Password Baru</label>
+                            <input type="password" class="form-control form-control-sm" id="profileNewPassword" required autocomplete="new-password">
+                        </div>
+
+                        <ul class="list-unstyled small mb-3 ps-1" id="profilePasswordChecklist">
+                            <li data-pw-rule="minLength" class="text-body-secondary"><span data-pw-icon class="me-1">•</span>Minimal <span data-pw-minlen>8</span> karakter</li>
+                            <li data-pw-rule="lower" class="text-body-secondary"><span data-pw-icon class="me-1">•</span>Mengandung huruf kecil (a–z)</li>
+                            <li data-pw-rule="upper" class="text-body-secondary"><span data-pw-icon class="me-1">•</span>Mengandung huruf besar (A–Z)</li>
+                            <li data-pw-rule="digit" class="text-body-secondary"><span data-pw-icon class="me-1">•</span>Mengandung angka (0–9)</li>
+                            <li data-pw-rule="symbol" class="text-body-secondary"><span data-pw-icon class="me-1">•</span>Mengandung tanda baca / simbol (!@#$...)</li>
+                            <li data-pw-rule="noSpace" class="text-body-secondary"><span data-pw-icon class="me-1">•</span>Tidak mengandung spasi</li>
+                        </ul>
+
+                        <div class="mb-2">
+                            <label for="profileConfirmPassword" class="form-label small fw-semibold">Konfirmasi Password Baru</label>
+                            <input type="password" class="form-control form-control-sm" id="profileConfirmPassword" required autocomplete="new-password">
+                            <div id="profileConfirmFeedback" class="form-text small text-danger d-none">Konfirmasi password tidak cocok.</div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary btn-sm" id="profileResetSubmitBtn">Simpan Password Baru</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="profileResetSuccessModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content shadow">
+                <div class="modal-body text-center p-4">
+                    <div class="mb-3">
+                        <i class="bi bi-check-circle-fill text-success fs-1"></i>
+                    </div>
+                    <h5 class="fw-semibold mb-2">Password Berhasil Direset</h5>
+                    <p class="text-body-secondary small mb-3">Password berhasil direset, Anda akan di-redirect untuk login ulang.</p>
+                    <button type="button" class="btn btn-primary btn-sm px-4" id="profileResetRedirectBtn">Login Sekarang</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</template>

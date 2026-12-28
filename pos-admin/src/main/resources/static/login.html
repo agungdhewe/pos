@@ -24,6 +24,9 @@
             <div id="resetSuccessAlert" class="alert alert-success py-2 small d-none" role="alert">
                 Password Anda berhasil direset. Silakan masuk dengan password baru.
             </div>
+            <div id="passwordChangedAlert" class="alert alert-success py-2 small d-none" role="alert">
+                Password Anda berhasil diubah. Silakan masuk kembali dengan password baru.
+            </div>
 
             <form method="post" action="/login" id="loginForm">
                 <div class="mb-3">
@@ -54,6 +57,7 @@
         if (params.has('error')) document.getElementById('errorAlert').classList.remove('d-none');
         if (params.has('logout')) document.getElementById('logoutAlert').classList.remove('d-none');
         if (params.get('reset') === 'success') document.getElementById('resetSuccessAlert').classList.remove('d-none');
+        if (params.get('passwordChanged') === 'success') document.getElementById('passwordChangedAlert').classList.remove('d-none');
 
         // Bersihkan status percobaan login sebelumnya yang belum berhasil
         sessionStorage.removeItem(PENDING_REMEMBER_KEY);
