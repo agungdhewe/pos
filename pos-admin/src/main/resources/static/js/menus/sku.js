@@ -54,7 +54,7 @@ export async function showSkuDetail(sku) {
 
 registerMenu('sku', {
     idField: 'skuId',
-    modalTitle: 'Master SKU',
+    modalTitle: 'SKU',
     largeModal: true,
     buildParams(params) {
         const q = document.getElementById('skuSearch').value.trim();
