@@ -555,6 +555,55 @@ registerMenu('user', {
     idField: 'userId',
     modalTitle: 'Pengguna',
     largeModal: true,
+    formatCell(col, _val, row, coreFormatCell) {
+        if (!row) return undefined;
+        if (col === 'userInfo') {
+            return renderTemplate('user', 'col-userInfo', {
+                username: row.username || '-',
+                fullName: row.fullName || '-',
+                emailText: row.email || '-'
+            });
+        }
+        if (col === 'userRolePartner') {
+            const isPartnerRole = String(row.roleCode || '').toUpperCase() === 'PARTNER';
+            if (isPartnerRole && (row.partnerId || row.partnerName)) {
+                return renderTemplate('user', 'col-userRolePartner', {
+                    primaryBadge: coreFormatCell('partnerLabel', null, row),
+                    secondaryBadge: ''
+                });
+            }
+            return renderTemplate('user', 'col-userRolePartner', {
+                primaryBadge: coreFormatCell('roleLabel', null, row),
+                secondaryBadge: (row.partnerId || row.partnerName) ? coreFormatCell('partnerLabel', null, row) : ''
+            });
+        }
+        if (col === 'userAuthority') {
+            const units = Array.isArray(row.units) ? row.units : [];
+            const sites = Array.isArray(row.sites) ? row.sites : [];
+            const maxShow = 3;
+            const shownUnits = units.slice(0, maxShow);
+            const extraUnits = units.slice(maxShow);
+            const shownSites = sites.slice(0, maxShow);
+            const extraSites = sites.slice(maxShow);
+            return renderTemplate('user', 'col-userAuthority', {
+                hasUnits: units.length > 0,
+                unitsBadgesHtml: renderList('user', 'col-unit-badge', shownUnits),
+                extraUnitsCount: extraUnits.length,
+                extraUnitsTitle: extraUnits.map(u => `${u.unitCode} - ${u.unitName}`).join(', '),
+                hasSites: sites.length > 0,
+                sitesBadgesHtml: renderList('user', 'col-site-badge', shownSites),
+                extraSitesCount: extraSites.length,
+                extraSitesTitle: extraSites.map(s => `${s.siteCode} - ${s.siteName}`).join(', ')
+            });
+        }
+        if (col === 'userStatusLogin') {
+            return renderTemplate('user', 'col-userStatusLogin', {
+                statusBadge: coreFormatCell('isActive', row.isActive, row),
+                lastLoginHtml: coreFormatCell('lastLoginAt', row.lastLoginAt, row)
+            });
+        }
+        return undefined;
+    },
     buildParams(params) {
         userViewMode = 'users';
         syncUserFilterBarMode();

@@ -54,6 +54,120 @@
     <th data-col="isActive">Status</th>
 </template>
 
+<!-- Template Sel Komposit Grid Promo -->
+<template data-tpl="col-promoInfo">
+    <div>
+        <div class="font-monospace text-body-secondary lh-sm" style="font-size: 0.78rem;">{{promoCode}}</div>
+        <div class="fw-semibold lh-sm mt-1">{{promoName}}</div>
+        {{#if partnerName}}
+        <div class="mt-1"><span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">{{partnerName}}</span></div>
+        {{/if}}
+        <div class="d-flex flex-wrap align-items-center gap-1 mt-1">
+            {{#if unitCode}}
+            <span class="badge text-bg-light border text-dark" title="{{unitName}}"><i class="bi bi-diagram-3 me-1"></i>{{unitCode}}</span>
+            {{else}}
+            <span class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle"><i class="bi bi-diagram-3 me-1"></i>Semua Unit</span>
+            {{/if}}
+            {{#if hasSites}}
+            {{{siteBadgesHtml}}}{{#if extraSitesCount}}<span class="badge text-bg-secondary" title="{{extraSitesTitle}}">+{{extraSitesCount}} lainnya</span>{{/if}}
+            {{else}}
+            <span class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle"><i class="bi bi-shop me-1"></i>{{fallbackSiteLabel}}</span>
+            {{/if}}
+        </div>
+    </div>
+</template>
+
+<template data-tpl="col-site-badge">
+    <span class="badge text-bg-info-subtle text-info-emphasis border" title="{{siteName}}">{{siteCode}}</span>
+</template>
+
+<template data-tpl="col-promoType">
+    <span class="badge text-bg-{{color}}">{{label}}</span>
+</template>
+
+<template data-tpl="col-promoScope">
+    <div class="text-nowrap">
+        {{#if hasModeBadge}}
+        <span class="badge {{modeBadgeClass}} me-1" title="{{modeBadgeTitle}}">{{modeBadgeText}}</span>
+        {{/if}}
+        <span class="badge text-bg-light border text-dark me-1"><i class="bi bi-box-seam me-1"></i>{{itemCount}} Item</span>
+        <span class="badge text-bg-light border text-dark me-1"><i class="bi bi-shop me-1"></i>{{siteLabel}}</span>
+        {{#if tierCount}}
+        <span class="badge text-bg-light border text-dark"><i class="bi bi-layers me-1"></i>{{tierCount}} Tier</span>
+        {{/if}}
+    </div>
+</template>
+
+<template data-tpl="col-promoTypeScope">
+    <div>
+        <div>{{{typeHtml}}}</div>
+        <div class="mt-1">{{{scopeHtml}}}</div>
+    </div>
+</template>
+
+<template data-tpl="col-promoBenefit">
+    {{#if isBundle}}
+    <span class="fw-semibold text-primary-emphasis">Paket Rp {{bundlePriceText}}</span>
+    {{else}}
+        {{#if isSpecialPrice}}
+        <span class="fw-semibold text-info-emphasis">Tebus Rp {{discountValueText}}</span>
+        {{else}}
+            {{#if isRate}}
+            <span class="fw-semibold">{{discountValueNum}}%{{#if hasDisc2}} + {{discountValue2Num}}%{{/if}}</span>{{#if hasMaxCap}} <span class="text-body-secondary small">(maks Rp {{maxDiscountText}})</span>{{/if}}
+            {{else}}
+                {{#if isValue}}
+                <span class="fw-semibold">Rp {{discountValueText}}</span>
+                {{else}}
+                    {{#if isFreeItem}}
+                    <span class="fw-semibold">Gratis {{freeItemQty}} item</span>
+                    {{else}}
+                    <span class="text-body-secondary">-</span>
+                    {{/if}}
+                {{/if}}
+            {{/if}}
+        {{/if}}
+    {{/if}}
+</template>
+
+<template data-tpl="col-scheduleStatus">
+    {{#if isRunning}}
+    <span class="badge text-bg-success"><i class="bi bi-play-circle-fill me-1"></i>Running</span>
+    {{else}}
+        {{#if isNotRunning}}
+        <span class="badge bg-danger-subtle text-danger-emphasis border border-danger-subtle"><i class="bi bi-pause-circle-fill me-1"></i>Not Running</span>
+        {{else}}
+            {{#if isPending}}
+            <span class="badge text-bg-warning text-dark"><i class="bi bi-clock-fill me-1"></i>Pending</span>
+            {{else}}
+                {{#if isFinish}}
+                <span class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle"><i class="bi bi-check2-circle me-1"></i>Finish</span>
+                {{else}}
+                <span>{{rawStatus}}</span>
+                {{/if}}
+            {{/if}}
+        {{/if}}
+    {{/if}}
+</template>
+
+<template data-tpl="col-approvalStatus">
+    <span class="badge {{badgeClass}}">{{#if iconClass}}<i class="bi {{iconClass}} me-1"></i>{{/if}}{{status}}</span>
+</template>
+
+<template data-tpl="col-promoPeriod">
+    <div class="small text-nowrap">{{startText}}<br><span class="text-body-secondary">s/d {{endText}}</span></div>
+</template>
+
+<template data-tpl="col-promoSchedulePeriod">
+    <div>
+        <div class="d-flex flex-wrap gap-1">{{{scheduleHtml}}}{{{approvalHtml}}}{{#if isUrgent}}<span class="badge text-bg-danger">URGENT</span>{{/if}}</div>
+        <div class="mt-1">{{{periodHtml}}}</div>
+    </div>
+</template>
+
+<template data-tpl="col-priority">
+    <span>{{priorityVal}}{{#if isCombinable}} <span class="badge text-bg-info ms-1" title="Dapat digabung promo lain">Combo</span>{{/if}}</span>
+</template>
+
 <!-- Kolom Aksi Tabel -->
 <template data-tpl="actions">
     <td class="text-nowrap row-actions-cell">

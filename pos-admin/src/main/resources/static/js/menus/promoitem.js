@@ -16,6 +16,148 @@ const TYPE_HINTS = {
 
 let activeFormState = null;
 
+function formatPromoCell(col, val, row) {
+    if (col === 'promoInfo' && row) {
+        const sites = Array.isArray(row.sites) ? row.sites : [];
+        const maxShow = 3;
+        const shownSites = sites.slice(0, maxShow);
+        const extraSites = sites.slice(maxShow);
+        const fallbackSiteLabel = (row.siteCount ?? 0) > 0 ? `${row.siteCount} Site` : 'Semua Site';
+        return renderTemplate('promoitem', 'col-promoInfo', {
+            promoCode: row.promoCode || '-',
+            promoName: row.promoName || '-',
+            partnerName: row.partnerId ? (row.partnerName || `#${row.partnerId}`) : '',
+            unitCode: row.unitId ? (row.unitCode || `Unit ${row.unitId}`) : '',
+            unitName: row.unitName || '',
+            hasSites: sites.length > 0,
+            siteBadgesHtml: renderList('promoitem', 'col-site-badge', shownSites, s => ({
+                siteCode: s.siteCode || `#${s.siteId}`,
+                siteName: s.siteName || ''
+            })),
+            extraSitesCount: extraSites.length,
+            extraSitesTitle: extraSites.map(s => `${s.siteCode} - ${s.siteName}`).join(', '),
+            fallbackSiteLabel
+        });
+    }
+    if (col === 'promoType') {
+        const colorMap = { ITEM_DISC: 'primary', TX_DISC: 'info', BUY_X_GET_Y: 'warning', BUNDLE: 'dark' };
+        return renderTemplate('promoitem', 'col-promoType', {
+            color: colorMap[val] || 'secondary',
+            label: val ?? '-'
+        });
+    }
+    if (col === 'promoScope' && row) {
+        let hasModeBadge = false;
+        let modeBadgeClass = '';
+        let modeBadgeTitle = '';
+        let modeBadgeText = '';
+        if ((row.itemCount ?? 0) > 0) {
+            const tQty = Number(row.triggerQty ?? 1);
+            const rQty = Number(row.rewardQty ?? 0);
+            if (row.itemMatchMode === 'ALL_REQUIRED') {
+                hasModeBadge = true;
+                modeBadgeClass = 'bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle';
+                modeBadgeTitle = 'Wajib beli seluruh komponen item';
+                modeBadgeText = 'Wajib Semua';
+            } else if (rQty > 0) {
+                hasModeBadge = true;
+                modeBadgeClass = 'bg-primary-subtle text-primary-emphasis border border-primary-subtle';
+                modeBadgeTitle = `Mix & Match: ${tQty} Trigger -> ${rQty} Reward`;
+                modeBadgeText = `Mix ${tQty}→${rQty}`;
+            } else if (tQty > 1) {
+                hasModeBadge = true;
+                modeBadgeClass = 'bg-primary-subtle text-primary-emphasis border border-primary-subtle';
+                modeBadgeTitle = `Mix & Match minimal beli ${tQty} item`;
+                modeBadgeText = `Mix ≥${tQty}`;
+            }
+        }
+        return renderTemplate('promoitem', 'col-promoScope', {
+            hasModeBadge,
+            modeBadgeClass,
+            modeBadgeTitle,
+            modeBadgeText,
+            itemCount: row.itemCount ?? 0,
+            siteLabel: (row.siteCount ?? 0) > 0 ? `${row.siteCount} Site` : 'Semua Site',
+            tierCount: row.tierCount ?? 0
+        });
+    }
+    if (col === 'promoTypeScope' && row) {
+        return renderTemplate('promoitem', 'col-promoTypeScope', {
+            typeHtml: formatPromoCell('promoType', row.promoType, row),
+            scopeHtml: formatPromoCell('promoScope', null, row)
+        });
+    }
+    if (col === 'promoBenefit' && row) {
+        const isBundle = row.discountType === 'BUNDLE_PRICE' || (row.promoType === 'BUNDLE' && row.bundlePrice != null && Number(row.bundlePrice) > 0);
+        const isSpecialPrice = !isBundle && row.discountType === 'SPECIAL_PRICE';
+        const isRate = !isBundle && !isSpecialPrice && row.discountType === 'RATE';
+        const isValue = !isBundle && !isSpecialPrice && !isRate && row.discountType === 'VALUE';
+        const isFreeItem = !isBundle && !isSpecialPrice && !isRate && !isValue && row.discountType === 'FREE_ITEM';
+        return renderTemplate('promoitem', 'col-promoBenefit', {
+            isBundle,
+            bundlePriceText: formatNumberComma(row.bundlePrice),
+            isSpecialPrice,
+            discountValueText: formatNumberComma(row.discountValue),
+            isRate,
+            discountValueNum: Number(row.discountValue ?? 0),
+            hasDisc2: Number(row.discountValue2 ?? 0) > 0,
+            discountValue2Num: Number(row.discountValue2 ?? 0),
+            hasMaxCap: row.maxDiscountAmount != null,
+            maxDiscountText: formatNumberComma(row.maxDiscountAmount),
+            isValue,
+            isFreeItem,
+            freeItemQty: Number(row.discountValue ?? 1)
+        });
+    }
+    if (col === 'scheduleStatus') {
+        const st = String(val || row?.scheduleStatus || '').toUpperCase();
+        return renderTemplate('promoitem', 'col-scheduleStatus', {
+            isRunning: st === 'RUNNING',
+            isNotRunning: st === 'NOT_RUNNING',
+            isPending: st === 'PENDING',
+            isFinish: st === 'FINISH',
+            rawStatus: val ?? '-'
+        });
+    }
+    if (col === 'approvalStatus') {
+        const st = String(val || row?.approvalStatus || 'DRAFT').toUpperCase();
+        const cfgMap = {
+            DRAFT: { badgeClass: 'bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle', iconClass: '' },
+            REQUESTED: { badgeClass: 'bg-info-subtle text-info-emphasis border border-info-subtle', iconClass: 'bi-send' },
+            RETURNED: { badgeClass: 'bg-warning-subtle text-warning-emphasis border border-warning-subtle', iconClass: 'bi-arrow-return-left' },
+            APPROVED: { badgeClass: 'text-bg-success', iconClass: 'bi-check-circle' },
+            REJECTED: { badgeClass: 'text-bg-danger', iconClass: 'bi-x-circle' }
+        };
+        const cfg = cfgMap[st] || { badgeClass: 'text-bg-secondary', iconClass: '' };
+        return renderTemplate('promoitem', 'col-approvalStatus', {
+            badgeClass: cfg.badgeClass,
+            iconClass: cfg.iconClass,
+            status: st
+        });
+    }
+    if (col === 'promoPeriod' && row) {
+        return renderTemplate('promoitem', 'col-promoPeriod', {
+            startText: row.startAt ? row.startAt.replace('T', ' ').slice(0, 16) : '-',
+            endText: row.endAt ? row.endAt.replace('T', ' ').slice(0, 16) : '-'
+        });
+    }
+    if (col === 'promoSchedulePeriod' && row) {
+        return renderTemplate('promoitem', 'col-promoSchedulePeriod', {
+            scheduleHtml: formatPromoCell('scheduleStatus', row.scheduleStatus, row),
+            approvalHtml: formatPromoCell('approvalStatus', row.approvalStatus, row),
+            isUrgent: Boolean(row.isUrgent),
+            periodHtml: formatPromoCell('promoPeriod', null, row)
+        });
+    }
+    if (col === 'priority' && row && row.promoCode !== undefined) {
+        return renderTemplate('promoitem', 'col-priority', {
+            priorityVal: val ?? 100,
+            isCombinable: Boolean(row.isCombinable)
+        });
+    }
+    return undefined;
+}
+
 function destroyPromoRangePicker() {
     if (activeFormState?.fpInstance) {
         activeFormState.fpInstance.destroy();
@@ -185,11 +327,11 @@ export async function showPromoDetail(row) {
             promoId: p.promoId,
             promoCode: p.promoCode,
             promoName: p.promoName,
-            scheduleBadge: formatCell('scheduleStatus', scheduleStatus, { scheduleStatus }),
-            approvalBadge: formatCell('approvalStatus', p.approvalStatus, p),
+            scheduleBadge: formatPromoCell('scheduleStatus', scheduleStatus, { scheduleStatus }),
+            approvalBadge: formatPromoCell('approvalStatus', p.approvalStatus, p),
             statusBadge: formatCell('isActive', p.isActive, p),
-            promoTypeBadge: formatCell('promoType', p.promoType, p),
-            promoBenefitBadge: formatCell('promoBenefit', null, p),
+            promoTypeBadge: formatPromoCell('promoType', p.promoType, p),
+            promoBenefitBadge: formatPromoCell('promoBenefit', null, p),
             periodText: `${startDate} s/d ${endDate}`,
             validDaysText: formatValidDays(p.validDays),
             timeWindowText,
@@ -230,6 +372,9 @@ registerMenu('promoitem', {
     idField: 'promoId',
     modalTitle: 'Promo Item',
     xlModal: true,
+    formatCell(col, val, row) {
+        return formatPromoCell(col, val, row);
+    },
     rowClass(row) {
         const isFinished = String(row?.scheduleStatus || '').toUpperCase() === 'FINISH';
         const isInactive = row?.isActive === false;

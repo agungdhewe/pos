@@ -123,7 +123,9 @@ export async function loadTab(tab) {
             return `<tr${trClass ? ` class="${trClass}"` : ''}>${cfg.cols.map(c => {
                 const cls = getColClass(c);
                 const cellVal = c === 'rowNumber' ? (startRowNum + idx + 1) : r[c];
-                return `<td${cls ? ` class="${cls}"` : ''}>${formatCell(c, cellVal, r)}</td>`;
+                const customHtml = handler.formatCell ? handler.formatCell(c, cellVal, r, formatCell) : undefined;
+                const cellHtml = customHtml !== undefined ? customHtml : formatCell(c, cellVal, r);
+                return `<td${cls ? ` class="${cls}"` : ''}>${cellHtml}</td>`;
             }).join('')}${actions}</tr>`;
         }).join('');
 

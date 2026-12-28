@@ -45,6 +45,58 @@
     <th data-col="userStatusLogin">STATUS/LAST LOGIN</th>
 </template>
 
+<!-- Template Sel Komposit Grid User -->
+<template data-tpl="col-userInfo">
+    <div>
+        <div class="fw-semibold font-monospace lh-sm">{{username}}</div>
+        <div class="lh-sm mt-1">{{fullName}}</div>
+        <div class="small text-body-secondary lh-sm mt-1">{{emailText}}</div>
+    </div>
+</template>
+
+<template data-tpl="col-userRolePartner">
+    <div>
+        <div>{{{primaryBadge}}}</div>
+        {{#if secondaryBadge}}
+        <div class="mt-1">{{{secondaryBadge}}}</div>
+        {{/if}}
+    </div>
+</template>
+
+<template data-tpl="col-userAuthority">
+    <div>
+        <div>
+            {{#if hasUnits}}
+            <div class="text-nowrap">{{{unitsBadgesHtml}}}{{#if extraUnitsCount}}<span class="badge text-bg-secondary" title="{{extraUnitsTitle}}">+{{extraUnitsCount}} lainnya</span>{{/if}}</div>
+            {{else}}
+            <span class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle">Semua Unit</span>
+            {{/if}}
+        </div>
+        <div class="mt-1">
+            {{#if hasSites}}
+            <div class="text-nowrap">{{{sitesBadgesHtml}}}{{#if extraSitesCount}}<span class="badge text-bg-secondary" title="{{extraSitesTitle}}">+{{extraSitesCount}} lainnya</span>{{/if}}</div>
+            {{else}}
+            <span class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle">Semua Sites</span>
+            {{/if}}
+        </div>
+    </div>
+</template>
+
+<template data-tpl="col-unit-badge">
+    <span class="badge text-bg-light border text-dark me-1" title="{{unitName}}">{{unitCode}}</span>
+</template>
+
+<template data-tpl="col-site-badge">
+    <span class="badge text-bg-info-subtle text-info-emphasis border me-1" title="{{siteName}}">{{siteCode}}</span>
+</template>
+
+<template data-tpl="col-userStatusLogin">
+    <div>
+        <div>{{{statusBadge}}}</div>
+        <div class="mt-1">{{{lastLoginHtml}}}</div>
+    </div>
+</template>
+
 <!-- Kolom Aksi Tabel -->
 <template data-tpl="actions">
     <td class="text-nowrap">
