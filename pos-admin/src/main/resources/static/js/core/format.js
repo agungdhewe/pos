@@ -363,10 +363,14 @@ export function formatCell(col, val, row) {
         return `<div>${unameHtml}${nameHtml}${emailHtml}</div>`;
     }
     if (col === 'userRolePartner' && row) {
+        const isPartnerRole = String(row.roleCode || '').toUpperCase() === 'PARTNER';
+        if (isPartnerRole && (row.partnerId || row.partnerName)) {
+            return `<div>${formatCell('partnerLabel', null, row)}</div>`;
+        }
         const roleHtml = `<div>${formatCell('roleLabel', null, row)}</div>`;
         const partnerHtml = (row.partnerId || row.partnerName)
             ? `<div class="mt-1">${formatCell('partnerLabel', null, row)}</div>`
-            : '<div class="small text-body-secondary mt-1">-</div>';
+            : '';
         return `<div>${roleHtml}${partnerHtml}</div>`;
     }
     if (col === 'userAuthority' && row) {
