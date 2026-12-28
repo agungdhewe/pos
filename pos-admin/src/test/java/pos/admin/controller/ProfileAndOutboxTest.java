@@ -95,7 +95,6 @@ class ProfileAndOutboxTest {
         when(jdbc.queryForObject(eq("SELECT COALESCE(MAX(sync_version), 0) + 1 FROM \"user\""), eq(Long.class)))
                 .thenReturn(7L);
 
-        TransactionTemplate txTemplate = new TransactionTemplate();
         TransactionTemplate mockTx = mock(TransactionTemplate.class);
         org.mockito.Mockito.doAnswer(inv -> {
             java.util.function.Consumer<TransactionStatus> action = inv.getArgument(0);
