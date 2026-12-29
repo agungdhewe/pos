@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,6 +20,7 @@ import pos.admin.dto.PageResponse;
 
 @RestController
 @RequestMapping("/api/admin/shifts")
+@PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'SUPERVISOR', 'CASHIER')")
 public class ShiftController {
 
     private static final String BASE_SELECT_SQL = """

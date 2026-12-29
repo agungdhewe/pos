@@ -2,11 +2,14 @@ package pos.admin.controller;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -48,22 +51,24 @@ public class PartnerController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'SUPERVISOR', 'MARKETING', 'PARTNER')")
     public List<PartnerDto> findAll(
             @RequestParam(required = false) String q,
             @RequestParam(required = false) Boolean isActive
     ) {
         List<Object> params = new ArrayList<>();
-        String where = buildWhereClause(q, isActive, params);
+        String where = buildWhereClause(q, isActive, resolveCallerPartnerId(), params);
         return queryRows(BASE_SELECT_SQL + where + " ORDER BY p.partner_id ASC", params.toArray());
     }
 
     @GetMapping("/options")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'SUPERVISOR', 'MARKETING', 'PARTNER')")
     public List<PartnerOptionDto> findOptions(
             @RequestParam(required = false) String q,
             @RequestParam(required = false) Boolean isActive
     ) {
         List<Object> params = new ArrayList<>();
-        String where = buildWhereClause(q, isActive, params);
+        String where = buildWhereClause(q, isActive, resolveCallerPartnerId(), params);
         return jdbcTemplate.query(
                 "SELECT p.partner_id, p.partner_name, p.is_active FROM partner p"
                         + where
@@ -78,6 +83,7 @@ public class PartnerController {
     }
 
     @GetMapping(params = "page")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'SUPERVISOR', 'MARKETING', 'PARTNER')")
     public PageResponse<PartnerDto> findPaged(
             @RequestParam(required = false) String q,
             @RequestParam(required = false) Boolean isActive,
@@ -86,7 +92,7 @@ public class PartnerController {
     ) {
         int safeSize = PageResponse.clampSize(size);
         List<Object> filterParams = new ArrayList<>();
-        String where = buildWhereClause(q, isActive, filterParams);
+        String where = buildWhereClause(q, isActive, resolveCallerPartnerId(), filterParams);
 
         Long countRes = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM partner p" + where,
@@ -110,7 +116,12 @@ public class PartnerController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'SUPERVISOR', 'MARKETING', 'PARTNER')")
     public PartnerDetailDto findById(@PathVariable Integer id) {
+        Integer callerPartnerId = resolveCallerPartnerId();
+        if (callerPartnerId != null && !Objects.equals(callerPartnerId, id)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Akses ditolak: Anda hanya dapat melihat data partner Anda sendiri.");
+        }
         List<PartnerDto> headers = queryRows(
                 BASE_SELECT_SQL + " WHERE p.partner_id = ?",
                 new Object[]{id}
@@ -274,8 +285,25 @@ public class PartnerController {
         }
     }
 
-    private String buildWhereClause(String q, Boolean isActive, List<Object> params) {
+    private Integer resolveCallerPartnerId() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || auth.getName() == null || auth.getName().isBlank()) {
+            return null;
+        }
+        List<Integer> rows = jdbcTemplate.query(
+                "SELECT partner_id FROM \"user\" WHERE LOWER(username) = LOWER(?)",
+                (rs, rowNum) -> rs.getObject("partner_id") != null ? rs.getInt("partner_id") : null,
+                auth.getName()
+        );
+        return rows.isEmpty() ? null : rows.getFirst();
+    }
+
+    private String buildWhereClause(String q, Boolean isActive, Integer callerPartnerId, List<Object> params) {
         StringBuilder where = new StringBuilder(" WHERE 1=1");
+        if (callerPartnerId != null) {
+            where.append(" AND p.partner_id = ?");
+            params.add(callerPartnerId);
+        }
         if (q != null && !q.isBlank()) {
             where.append(" AND LOWER(p.partner_name) LIKE LOWER(?)");
             params.add("%" + q.trim() + "%");

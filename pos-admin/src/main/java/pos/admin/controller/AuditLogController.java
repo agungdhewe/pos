@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -12,6 +13,7 @@ import pos.admin.dto.PageResponse;
 
 @RestController
 @RequestMapping("/api/admin/audit-logs")
+@PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'SUPERVISOR')")
 public class AuditLogController {
 
     private static final String LIST_SQL = """

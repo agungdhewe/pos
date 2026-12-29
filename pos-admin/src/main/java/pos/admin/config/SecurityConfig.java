@@ -118,8 +118,11 @@ public class SecurityConfig {
                                 "/api/public/onboarding/**",
                                 "/api/public/password-reset/**",
                                 "/styles.css",
-                                "/favicon.ico"
+                                "/favicon.ico",
+                                "/actuator/health",
+                                "/actuator/health/**"
                         ).permitAll()
+                        .requestMatchers("/actuator/**").hasRole("ADMIN")
                         .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "SUPERVISOR", "PARTNER", "MANAGER", "CASHIER", "MARKETING")
                         .anyRequest().authenticated()
                 )

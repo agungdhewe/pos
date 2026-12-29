@@ -83,15 +83,27 @@ public class EmailOutboxWorker {
                     job.payloadJson(),
                     new TypeReference<Map<String, String>>() {}
             );
-            if ("PASSWORD_CHANGED_NOTIFY".equals(job.templateType())) {
-                emailService.sendPasswordChangedEmail(
+            switch (job.templateType()) {
+                case "PASSWORD_CHANGED_NOTIFY" -> emailService.sendPasswordChangedEmail(
                         job.recipientEmail(),
                         payload.getOrDefault("username", ""),
                         payload.getOrDefault("fullName", ""),
                         payload.getOrDefault("changedAt", "")
                 );
-            } else {
-                throw new IllegalArgumentException("Template outbox tidak didukung: " + job.templateType());
+                case "USER_INVITATION" -> emailService.sendInvitationEmail(
+                        job.recipientEmail(),
+                        payload.getOrDefault("roleName", ""),
+                        payload.get("partnerName"),
+                        payload.getOrDefault("rawToken", ""),
+                        parseIntOrDefault(payload.get("ttlHours"), 48)
+                );
+                case "PASSWORD_RESET_LINK" -> emailService.sendPasswordResetEmail(
+                        job.recipientEmail(),
+                        payload.getOrDefault("username", ""),
+                        payload.getOrDefault("rawToken", ""),
+                        parseIntOrDefault(payload.get("ttlMinutes"), 45)
+                );
+                default -> throw new IllegalArgumentException("Template outbox tidak didukung: " + job.templateType());
             }
 
             jdbcTemplate.update(
@@ -117,6 +129,15 @@ public class EmailOutboxWorker {
                     err,
                     job.outboxId()
             );
+        }
+    }
+
+    private static int parseIntOrDefault(String raw, int fallback) {
+        if (raw == null || raw.isBlank()) return fallback;
+        try {
+            return Integer.parseInt(raw.trim());
+        } catch (NumberFormatException ex) {
+            return fallback;
         }
     }
 

@@ -93,7 +93,8 @@ Mengikuti standar `GEMINI.md`: primary key wajib bertipe integer (`BIGINT`), tok
   - Jika `unitIds` dan `siteIds` keduanya diisi, backend wajib memvalidasi bahwa seluruh `siteId` berada dalam `site_unit` untuk salah satu `unitIds` yang dipilih (`400 Bad Request` bila tidak cocok).
 - **Email Undangan:**
   - Konten email (HTML + teks biasa) memuat informasi role (dan partner bila ada), tombol CTA link ke `/onboarding.html?token=<rawToken>`, **URL lengkap untuk copy-paste manual** jika tombol tidak berfungsi, serta informasi masa berlaku link.
-  - Pengiriman email disarankan menggunakan antrean latar belakang bersama (`email_outbox` di PostgreSQL) sebagaimana dirancang pada [profile.md](profile.md) agar non-blocking, memiliki mekanisme retry, dan aman untuk *horizontal scaling*.
+  - **Wajib via `email_outbox` (async worker):** `UserInvitationController.invite` dan `resend` **dilarang** memanggil SMTP sinkron di dalam `@Transactional`. Simpan token `user_invitation` dan entri antrean `email_outbox` (`template_type = 'USER_INVITATION'`) dalam transaksi DB yang sama agar koneksi HikariCP tidak tertahan, *retry* otomatis aktif, dan aman multi-instance (lihat [profile.md](profile.md)).
+  - Daftar `GET /api/admin/users/invitations` menyertakan status pengiriman email terakhir dari `email_outbox` (`PENDING` / `PROCESSING` / `SENT` / `FAILED`) agar admin tetap mendapat visibilitas status di UI.
 
 ### B. Halaman Onboarding User
 - Menampilkan informasi undangan: diundang sebagai **Role** tertentu, dan untuk **Partner** tertentu (apabila ada).
@@ -117,7 +118,7 @@ Mengikuti standar `GEMINI.md`: primary key wajib bertipe integer (`BIGINT`), tok
   - Backend mencari user aktif yang memiliki email terdaftar (case-insensitive) dan mengembalikan email yang sudah di-*masking* (contoh: `budi.santoso@company.co.id` → `b***o@c***.co.id`).
 - **Langkah 2 (Verifikasi Email → Kirim Link):**
   - User memasukkan alamat email lengkap dan menekan **Reset Password**.
-  - Bila email cocok secara *case-insensitive*, server membuat `password_reset_token`, menonaktifkan token lama milik user tersebut, dan mengirim email berisi tombol link ke `/reset-password.html?token=<rawToken>` serta **URL lengkap untuk copy-paste manual** jika tombol tidak berfungsi.
+  - Bila email cocok secara *case-insensitive*, server membuat `password_reset_token`, menonaktifkan token lama milik user tersebut, dan **mengantrekan email ke `email_outbox`** (`template_type = 'PASSWORD_RESET_LINK'`, **bukan** SMTP sinkron di dalam `@Transactional`) berisi tombol link ke `/reset-password.html?token=<rawToken>` serta **URL lengkap untuk copy-paste manual** jika tombol tidak berfungsi.
   - Bila email tidak cocok, tolak tanpa mengirim email dan wajib dilindungi *rate limiting* agar tidak disalahgunakan untuk menebak email.
 - **Langkah 3 (Reset Password Baru):**
   - User membuka link `/reset-password.html?token=...`; frontend memvalidasi token terlebih dahulu.

@@ -46,6 +46,9 @@
 
 ## 8. Hak Akses (*RBAC* & Cakupan Data)
 - **Otorisasi Endpoint:** Mewarisi aturan `/api/admin/**` (`ADMIN`, `SUPERVISOR`, `PARTNER`, `MANAGER`, `CASHIER`).
-- **Cakupan Data (`resolveAllowedSiteIds`):**
+- **Cakupan Data (`resolveAllowedSiteIds` & `partner_id`):**
   - Jika user memiliki entri `user_site`, `GET /` dan `GET /?page` memfilter `st.site_id IN (...)`, dan `GET /{txId}` menolak dengan `403 Forbidden` jika `sales_tx.site_id` di luar site yang diizinkan.
-  - Belum memfilter otomatis berdasarkan `partner_id` atau `cashier_id`.
+  - **Aturan Wajib Role `PARTNER` (`partner_id IS NOT NULL`):**
+    - `GET /` dan `GET /?page` wajib memfilter `EXISTS (SELECT 1 FROM sales_tx_item i WHERE i.tx_id = st.tx_id AND i.partner_id = ?)`.
+    - `GET /{txId}` wajib menolak `403 Forbidden` bila transaksi tidak memuat item milik `partner_id` pemanggil.
+    - Pada **struk campur** (berisi item milik beberapa partner / *owned*), response detail untuk `PARTNER` **hanya menampilkan baris `items` milik `partner_id`-nya sendiri** beserta **subtotal item miliknya** — tidak boleh membocorkan item partner lain maupun `net_amount` global struk.

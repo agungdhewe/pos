@@ -62,6 +62,7 @@ public class TerminalController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'SUPERVISOR')")
     public List<TerminalRowDto> findAll(
             @RequestParam(required = false) Integer siteId,
             @RequestParam(required = false) Boolean isActive
@@ -76,6 +77,7 @@ public class TerminalController {
     }
 
     @GetMapping(params = "page")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'SUPERVISOR')")
     public PageResponse<TerminalRowDto> findPaged(
             @RequestParam(required = false) Integer siteId,
             @RequestParam(required = false) Boolean isActive,

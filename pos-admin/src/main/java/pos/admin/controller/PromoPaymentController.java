@@ -38,6 +38,7 @@ import pos.admin.service.AuditLogService;
 
 @RestController
 @RequestMapping("/api/admin/promopayments")
+@PreAuthorize("hasAnyRole('ADMIN', 'MARKETING', 'MANAGER')")
 public class PromoPaymentController {
 
     private static final Pattern BIN_PATTERN = Pattern.compile("^[0-9]{4,8}$");

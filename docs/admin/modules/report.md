@@ -43,4 +43,8 @@
 
 ## 8. Hak Akses (*RBAC* & Cakupan Data)
 - **Otorisasi Endpoint:** Mewarisi aturan `/api/admin/**` (`ADMIN`, `SUPERVISOR`, `PARTNER`, `MANAGER`, `CASHIER`).
-- **Cakupan Data:** Saat ini `ReportController` **belum** menerapkan filter otomatis berdasarkan `user_site`, `user_unit`, `partner_id`, atau `cashier_id` pemanggil.
+- **Cakupan Data (`resolveUserScope` — `partner_id` & `user_site`):**
+  - **Aturan Wajib Role `PARTNER` (`partner_id IS NOT NULL`):**
+    - `GET /summary`: seluruh agregasi penjualan (`bySite`, dll.) **wajib dihitung dari `sales_tx_item` dengan `WHERE i.partner_id = ?`** (dan `st.txstatus_id = 1`). Seksi internal toko (**`byCashier`**, **`byPaymentMethod`**, dan **`shifts`**) wajib dikosongkan / disembunyikan untuk role `PARTNER`.
+    - `GET /sales/export`: hanya mengekspor baris/agregasi milik `partner_id` pemanggil (subtotal item miliknya, bukan omzet global struk campur).
+  - Untuk role internal non-`PARTNER`, filter `user_site` / `user_unit` tetap diterapkan sesuai cakupan user pemanggil.

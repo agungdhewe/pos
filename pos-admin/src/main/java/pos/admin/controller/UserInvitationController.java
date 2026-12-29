@@ -28,7 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import pos.admin.dto.PageResponse;
 import pos.admin.service.AuditLogService;
-import pos.admin.service.EmailService;
+import pos.admin.service.EmailOutboxService;
 import pos.admin.service.TokenUtils;
 
 @RestController
@@ -39,18 +39,18 @@ public class UserInvitationController {
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
 
     private final JdbcTemplate jdbcTemplate;
-    private final EmailService emailService;
+    private final EmailOutboxService emailOutboxService;
     private final AuditLogService auditLogService;
     private final int inviteTtlHours;
 
     public UserInvitationController(
             JdbcTemplate jdbcTemplate,
-            EmailService emailService,
+            EmailOutboxService emailOutboxService,
             AuditLogService auditLogService,
             @Value("${app.onboarding.invite-ttl-hours:48}") int inviteTtlHours
     ) {
         this.jdbcTemplate = jdbcTemplate;
-        this.emailService = emailService;
+        this.emailOutboxService = emailOutboxService;
         this.auditLogService = auditLogService;
         this.inviteTtlHours = Math.max(1, inviteTtlHours);
     }
@@ -229,7 +229,7 @@ public class UserInvitationController {
             );
         }
 
-        emailService.sendInvitationEmail(normalizedEmail, roleName, partnerName, rawToken, inviteTtlHours);
+        emailOutboxService.enqueueUserInvitation(normalizedEmail, roleName, partnerName, rawToken, inviteTtlHours);
         auditLogService.recordWebAudit(
                 adminUserId,
                 "USER_INVITED",
@@ -298,7 +298,7 @@ public class UserInvitationController {
 
         String roleName = String.valueOf(inv.get("role_name"));
         String partnerName = inv.get("partner_name") != null ? String.valueOf(inv.get("partner_name")) : null;
-        emailService.sendInvitationEmail(email, roleName, partnerName, rawToken, inviteTtlHours);
+        emailOutboxService.enqueueUserInvitation(email, roleName, partnerName, rawToken, inviteTtlHours);
 
         Long adminUserId = resolveCurrentUserId(authentication);
         auditLogService.recordWebAudit(
@@ -445,12 +445,21 @@ public class UserInvitationController {
                     inv.username AS invited_by_username,
                     acc.username AS accepted_username,
                     ui.accepted_at,
-                    ui.created_at
+                    ui.created_at,
+                    eo.status AS email_status
                 FROM user_invitation ui
                 JOIN role r ON r.role_id = ui.role_id
                 LEFT JOIN partner p ON p.partner_id = ui.partner_id
                 LEFT JOIN "user" inv ON inv.user_id = ui.invited_by
                 LEFT JOIN "user" acc ON acc.user_id = ui.accepted_user_id
+                LEFT JOIN LATERAL (
+                    SELECT o.status
+                    FROM email_outbox o
+                    WHERE o.template_type = 'USER_INVITATION'
+                      AND LOWER(o.recipient_email) = LOWER(ui.email)
+                    ORDER BY o.outbox_id DESC
+                    LIMIT 1
+                ) eo ON TRUE
                 WHERE 1=1
                 """ + filterAndOrderSql;
 
@@ -474,7 +483,8 @@ public class UserInvitationController {
                     acceptedTs != null ? acceptedTs.toLocalDateTime() : null,
                     createdTs != null ? createdTs.toLocalDateTime() : null,
                     unitCodesByInv.getOrDefault(id, List.of()),
-                    siteCodesByInv.getOrDefault(id, List.of())
+                    siteCodesByInv.getOrDefault(id, List.of()),
+                    rs.getString("email_status")
             );
         }, args);
     }
@@ -502,6 +512,7 @@ public class UserInvitationController {
             LocalDateTime acceptedAt,
             LocalDateTime createdAt,
             List<String> unitCodes,
-            List<String> siteCodes
+            List<String> siteCodes,
+            String emailStatus
     ) {}
 }

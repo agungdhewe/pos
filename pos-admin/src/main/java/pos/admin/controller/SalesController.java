@@ -64,6 +64,24 @@ public class SalesController {
             ORDER BY i.tx_item_id ASC
             """;
 
+    private static final String SALES_ITEMS_BY_PARTNER_SQL = """
+            SELECT
+                i.tx_item_id,
+                i.sku_code,
+                i.sku_name,
+                i.partner_id,
+                p.partner_name,
+                i.qty,
+                i.sellprice,
+                i.promo_discount,
+                i.tax_amount,
+                i.subtotal
+            FROM sales_tx_item i
+            LEFT JOIN partner p ON p.partner_id = i.partner_id
+            WHERE i.tx_id = ? AND i.partner_id = ?
+            ORDER BY i.tx_item_id ASC
+            """;
+
     private static final String SALES_PAYMENTS_SQL = """
             SELECT
                 p.tx_payment_id,
@@ -186,7 +204,25 @@ public class SalesController {
             }
             sql.append(")");
         }
+        Integer callerPartnerId = resolveCallerPartnerId();
+        if (callerPartnerId != null) {
+            sql.append(" AND EXISTS (SELECT 1 FROM sales_tx_item i WHERE i.tx_id = st.tx_id AND i.partner_id = ?)");
+            params.add(callerPartnerId);
+        }
         return sql.toString();
+    }
+
+    private Integer resolveCallerPartnerId() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || auth.getName() == null || auth.getName().isBlank()) {
+            return null;
+        }
+        List<Integer> rows = jdbcTemplate.query(
+                "SELECT partner_id FROM \"user\" WHERE LOWER(username) = LOWER(?)",
+                (rs, rowNum) -> rs.getObject("partner_id") != null ? rs.getInt("partner_id") : null,
+                auth.getName()
+        );
+        return rows.isEmpty() ? null : rows.getFirst();
     }
 
     private List<Integer> resolveAllowedSiteIds() {
@@ -247,6 +283,39 @@ public class SalesController {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Anda tidak memiliki akses ke transaksi site ini.");
             }
         }
+        Integer callerPartnerId = resolveCallerPartnerId();
+        if (callerPartnerId != null) {
+            List<SalesItemDto> partnerItems = jdbcTemplate.query(
+                    SALES_ITEMS_BY_PARTNER_SQL,
+                    (rs, rowNum) -> new SalesItemDto(
+                            rs.getLong("tx_item_id"),
+                            rs.getString("sku_code"),
+                            rs.getString("sku_name"),
+                            rs.getObject("partner_id") != null ? rs.getInt("partner_id") : null,
+                            rs.getString("partner_name"),
+                            rs.getBigDecimal("qty"),
+                            rs.getBigDecimal("sellprice"),
+                            rs.getBigDecimal("promo_discount"),
+                            rs.getBigDecimal("tax_amount"),
+                            rs.getBigDecimal("subtotal")
+                    ),
+                    txId,
+                    callerPartnerId
+            );
+            if (partnerItems.isEmpty()) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Anda tidak memiliki akses ke transaksi ini.");
+            }
+            BigDecimal partnerSubtotal = partnerItems.stream()
+                    .map(SalesItemDto::subtotal)
+                    .filter(val -> val != null)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            return Map.of(
+                    "items", partnerItems,
+                    "payments", List.of(),
+                    "partnerSubtotal", partnerSubtotal
+            );
+        }
+
         List<SalesItemDto> items = jdbcTemplate.query(
                 SALES_ITEMS_SQL,
                 (rs, rowNum) -> new SalesItemDto(

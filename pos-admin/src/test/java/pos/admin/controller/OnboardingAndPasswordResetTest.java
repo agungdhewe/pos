@@ -32,7 +32,7 @@ import org.springframework.web.server.ResponseStatusException;
 import pos.admin.entity.UserEntity;
 import pos.admin.repository.UserRepository;
 import pos.admin.service.AuditLogService;
-import pos.admin.service.EmailService;
+import pos.admin.service.EmailOutboxService;
 import pos.admin.service.LoginAttemptService;
 import pos.admin.service.PasswordPolicyValidator;
 import pos.admin.service.PublicRateLimiter;
@@ -83,7 +83,7 @@ class OnboardingAndPasswordResetTest {
     @SuppressWarnings("unchecked")
     void inviteCreateValidatesAndSendsEmailAndAudits() {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
-        EmailService emailService = mock(EmailService.class);
+        EmailOutboxService emailOutboxService = mock(EmailOutboxService.class);
         AuditLogService auditLogService = mock(AuditLogService.class);
 
         when(jdbc.queryForList(anyString(), eq((short) 4)))
@@ -99,7 +99,7 @@ class OnboardingAndPasswordResetTest {
         when(jdbc.queryForObject(eq("SELECT nextval('user_invitation_id_seq')"), eq(Long.class)))
                 .thenReturn(55L);
 
-        UserInvitationController controller = new UserInvitationController(jdbc, emailService, auditLogService, 48);
+        UserInvitationController controller = new UserInvitationController(jdbc, emailOutboxService, auditLogService, 48);
         var auth = new TestingAuthenticationToken("admin", "pw", "ROLE_ADMIN");
 
         ResponseEntity<?> badPartner = controller.create(
@@ -113,7 +113,7 @@ class OnboardingAndPasswordResetTest {
                 auth
         );
         assertEquals(HttpStatus.CREATED, created.getStatusCode());
-        verify(emailService).sendInvitationEmail(eq("mitra@example.com"), eq("Partner"), eq("PT Mitra"), anyString(), eq(48));
+        verify(emailOutboxService).enqueueUserInvitation(eq("mitra@example.com"), eq("Partner"), eq("PT Mitra"), anyString(), eq(48));
         verify(auditLogService).recordWebAudit(eq(1L), eq("USER_INVITED"), eq("user_invitation"), eq("55"), anyString());
     }
 
@@ -180,7 +180,7 @@ class OnboardingAndPasswordResetTest {
     @SuppressWarnings("unchecked")
     void passwordResetLookupRequestAndConfirmWork() {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
-        EmailService emailService = mock(EmailService.class);
+        EmailOutboxService emailOutboxService = mock(EmailOutboxService.class);
         AuditLogService auditLogService = mock(AuditLogService.class);
         ObjectProvider<StringRedisTemplate> redisProvider = mock(ObjectProvider.class);
         when(redisProvider.getIfAvailable()).thenReturn(null);
@@ -191,7 +191,7 @@ class OnboardingAndPasswordResetTest {
                 jdbc,
                 new BCryptPasswordEncoder(),
                 new PasswordPolicyValidator(8),
-                emailService,
+                emailOutboxService,
                 auditLogService,
                 rateLimiter,
                 loginAttemptService,
@@ -216,6 +216,19 @@ class OnboardingAndPasswordResetTest {
                 req
         );
         assertEquals(HttpStatus.BAD_REQUEST, wrongEmail.getStatusCode());
+
+        when(jdbc.queryForObject(eq("SELECT nextval('password_reset_id_seq')"), eq(Long.class))).thenReturn(77L);
+        ResponseEntity<?> okResetReq = controller.requestReset(
+                new PublicPasswordResetController.ResetRequest("budi.s", "budi.santoso@company.co.id"),
+                req
+        );
+        assertEquals(HttpStatus.OK, okResetReq.getStatusCode());
+        verify(emailOutboxService).enqueuePasswordResetLink(
+                eq("budi.santoso@company.co.id"),
+                eq("budi.s"),
+                anyString(),
+                eq(45)
+        );
 
         String rawToken = TokenUtils.generateRawToken();
         String tokenHash = TokenUtils.sha256Hex(rawToken);

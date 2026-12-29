@@ -10,6 +10,8 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -39,6 +41,29 @@ public class ReportController {
         if (dateTo != null) {
             dateFilter.append(" AND st.tx_date < ?");
             params.add(Timestamp.valueOf(dateTo.plusDays(1).atStartOfDay()));
+        }
+
+        Integer callerPartnerId = resolveCallerPartnerId();
+        if (callerPartnerId != null) {
+            List<Object> partnerParams = new ArrayList<>();
+            partnerParams.add(callerPartnerId);
+            partnerParams.addAll(params);
+            List<GroupSummaryDto> bySite = jdbcTemplate.query("""
+                    SELECT s.site_code AS label, COUNT(DISTINCT st.tx_id) AS tx_count, COALESCE(SUM(i.subtotal), 0) AS total_amount
+                    FROM sales_tx_item i
+                    JOIN sales_tx st ON st.tx_id = i.tx_id
+                    JOIN site s ON s.site_id = st.site_id
+                    WHERE st.txstatus_id = 1
+                      AND i.partner_id = ?
+                    """ + dateFilter + """
+                     GROUP BY s.site_code
+                    ORDER BY total_amount DESC
+                    """, (rs, rowNum) -> new GroupSummaryDto(
+                    rs.getString("label"),
+                    rs.getLong("tx_count"),
+                    rs.getBigDecimal("total_amount")
+            ), partnerParams.toArray());
+            return new ReportSummaryDto(bySite, List.of(), List.of(), List.of());
         }
 
         List<GroupSummaryDto> bySite = jdbcTemplate.query("""
@@ -161,6 +186,11 @@ public class ReportController {
             @RequestParam(required = false) LocalDate dateFrom,
             @RequestParam(required = false) LocalDate dateTo
     ) {
+        Integer callerPartnerId = resolveCallerPartnerId();
+        if (callerPartnerId != null) {
+            return exportPartnerSalesCsv(callerPartnerId, dateFrom, dateTo);
+        }
+
         StringBuilder sql = new StringBuilder("""
                 SELECT
                     st.tx_number,
@@ -209,6 +239,76 @@ public class ReportController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=sales-report.csv")
                 .contentType(MediaType.parseMediaType("text/csv; charset=UTF-8"))
                 .body(csv.toString().getBytes(StandardCharsets.UTF_8));
+    }
+
+    private ResponseEntity<byte[]> exportPartnerSalesCsv(Integer partnerId, LocalDate dateFrom, LocalDate dateTo) {
+        StringBuilder sql = new StringBuilder("""
+                SELECT
+                    st.tx_number,
+                    s.site_code,
+                    t.terminal_code,
+                    ts.txstatus_code,
+                    st.tx_date,
+                    i.sku_code,
+                    i.sku_name,
+                    i.qty,
+                    i.sellprice,
+                    i.promo_discount,
+                    i.tax_amount,
+                    i.subtotal
+                FROM sales_tx_item i
+                JOIN sales_tx st ON st.tx_id = i.tx_id
+                JOIN site s ON s.site_id = st.site_id
+                JOIN terminal t ON t.terminal_id = st.terminal_id
+                JOIN txstatus ts ON ts.txstatus_id = st.txstatus_id
+                WHERE i.partner_id = ?
+                """);
+        List<Object> params = new ArrayList<>();
+        params.add(partnerId);
+        if (dateFrom != null) {
+            sql.append(" AND st.tx_date >= ?");
+            params.add(Timestamp.valueOf(dateFrom.atStartOfDay()));
+        }
+        if (dateTo != null) {
+            sql.append(" AND st.tx_date < ?");
+            params.add(Timestamp.valueOf(dateTo.plusDays(1).atStartOfDay()));
+        }
+        sql.append(" ORDER BY st.tx_date DESC, i.tx_item_id ASC");
+
+        StringBuilder csv = new StringBuilder("tx_number,site_code,terminal_code,status,tx_date,sku_code,sku_name,qty,sellprice,promo_discount,tax_amount,subtotal\n");
+        jdbcTemplate.query(sql.toString(), rs -> {
+            Timestamp txTs = rs.getTimestamp("tx_date");
+            csv.append(escapeCsv(rs.getString("tx_number"))).append(',')
+               .append(escapeCsv(rs.getString("site_code"))).append(',')
+               .append(escapeCsv(rs.getString("terminal_code"))).append(',')
+               .append(escapeCsv(rs.getString("txstatus_code"))).append(',')
+               .append(escapeCsv(txTs != null ? txTs.toString() : "")).append(',')
+               .append(escapeCsv(rs.getString("sku_code"))).append(',')
+               .append(escapeCsv(rs.getString("sku_name"))).append(',')
+               .append(rs.getBigDecimal("qty")).append(',')
+               .append(rs.getBigDecimal("sellprice")).append(',')
+               .append(rs.getBigDecimal("promo_discount")).append(',')
+               .append(rs.getBigDecimal("tax_amount")).append(',')
+               .append(rs.getBigDecimal("subtotal")).append('\n');
+        }, params.toArray());
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=sales-report.csv")
+                .contentType(MediaType.parseMediaType("text/csv; charset=UTF-8"))
+                .body(csv.toString().getBytes(StandardCharsets.UTF_8));
+    }
+
+    private Integer resolveCallerPartnerId() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || auth.getName() == null || auth.getName().isBlank()) {
+            return null;
+        }
+        List<Integer> rows = jdbcTemplate.query(
+                "SELECT partner_id FROM \"user\" WHERE LOWER(username) = LOWER(?)",
+                (rs, rowNum) -> rs.getObject("partner_id") != null ? rs.getInt("partner_id") : null,
+                auth.getName()
+        );
+        return rows.isEmpty() ? null : rows.getFirst();
     }
 
     private static String escapeCsv(String val) {

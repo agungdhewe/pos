@@ -24,12 +24,60 @@ public class EmailOutboxService {
     public void enqueuePasswordChanged(String recipientEmail, String username, String fullName, LocalDateTime changedAt) {
         if (recipientEmail == null || recipientEmail.isBlank()) return;
         String changedAtText = (changedAt != null ? changedAt : LocalDateTime.now()).format(TS_FMT);
-        String payloadJson = toJson(Map.of(
-                "username", username != null ? username : "",
-                "fullName", fullName != null ? fullName : "",
-                "changedAt", changedAtText
-        ));
+        insertOutbox(
+                recipientEmail,
+                "PASSWORD_CHANGED_NOTIFY",
+                "Notifikasi Perubahan Password Akun POS Admin",
+                Map.of(
+                        "username", username != null ? username : "",
+                        "fullName", fullName != null ? fullName : "",
+                        "changedAt", changedAtText
+                )
+        );
+    }
 
+    public void enqueueUserInvitation(
+            String recipientEmail,
+            String roleName,
+            String partnerName,
+            String rawToken,
+            int ttlHours
+    ) {
+        if (recipientEmail == null || recipientEmail.isBlank()) return;
+        insertOutbox(
+                recipientEmail,
+                "USER_INVITATION",
+                "Undangan Aktivasi Akun POS Admin",
+                Map.of(
+                        "roleName", roleName != null ? roleName : "",
+                        "partnerName", partnerName != null ? partnerName : "",
+                        "rawToken", rawToken != null ? rawToken : "",
+                        "ttlHours", String.valueOf(Math.max(1, ttlHours))
+                )
+        );
+    }
+
+    public void enqueuePasswordResetLink(
+            String recipientEmail,
+            String username,
+            String rawToken,
+            int ttlMinutes
+    ) {
+        if (recipientEmail == null || recipientEmail.isBlank()) return;
+        insertOutbox(
+                recipientEmail,
+                "PASSWORD_RESET_LINK",
+                "Reset Password Akun POS Admin",
+                Map.of(
+                        "username", username != null ? username : "",
+                        "rawToken", rawToken != null ? rawToken : "",
+                        "ttlMinutes", String.valueOf(Math.max(1, ttlMinutes))
+                )
+        );
+    }
+
+    private void insertOutbox(String recipientEmail, String templateType, String subject, Map<String, String> payload) {
+        String payloadJson = toJson(payload);
         Long nextId = jdbcTemplate.queryForObject("SELECT nextval('email_outbox_id_seq')", Long.class);
         long outboxId = nextId != null ? nextId : 1L;
         jdbcTemplate.update(
@@ -37,11 +85,12 @@ public class EmailOutboxService {
                 INSERT INTO email_outbox (
                     outbox_id, recipient_email, template_type, subject, payload_json,
                     status, attempt_count, max_attempts, next_attempt_at, created_at
-                ) VALUES (?, ?, 'PASSWORD_CHANGED_NOTIFY', ?, ?, 'PENDING', 0, 5, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+                ) VALUES (?, ?, ?, ?, ?, 'PENDING', 0, 5, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
                 """,
                 outboxId,
                 recipientEmail.trim(),
-                "Notifikasi Perubahan Password Akun POS Admin",
+                templateType,
+                subject,
                 payloadJson
         );
     }

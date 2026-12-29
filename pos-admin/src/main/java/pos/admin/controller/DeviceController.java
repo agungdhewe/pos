@@ -25,6 +25,7 @@ import pos.admin.dto.PageResponse;
 
 @RestController
 @RequestMapping("/api/admin/devices")
+@PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'SUPERVISOR')")
 public class DeviceController {
 
     private static final String BASE_SELECT_SQL = """

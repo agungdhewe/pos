@@ -24,6 +24,7 @@ import pos.admin.dto.PageResponse;
 
 @RestController
 @RequestMapping("/api/admin/customers")
+@PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'SUPERVISOR', 'CASHIER', 'MARKETING')")
 public class CustomerController {
 
     private static final Pattern SIMPLE_EMAIL_PATTERN = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");

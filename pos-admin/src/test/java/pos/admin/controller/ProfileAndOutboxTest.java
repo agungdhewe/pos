@@ -166,6 +166,7 @@ class ProfileAndOutboxTest {
                 anyString(),
                 eq(99L),
                 eq("budi@example.com"),
+                eq("PASSWORD_CHANGED_NOTIFY"),
                 eq("Notifikasi Perubahan Password Akun POS Admin"),
                 argThatContains("budi")
         );

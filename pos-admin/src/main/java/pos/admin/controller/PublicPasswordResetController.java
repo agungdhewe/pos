@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import pos.admin.service.AuditLogService;
-import pos.admin.service.EmailService;
+import pos.admin.service.EmailOutboxService;
 import pos.admin.service.LoginAttemptService;
 import pos.admin.service.PasswordPolicyValidator;
 import pos.admin.service.PublicRateLimiter;
@@ -34,7 +34,7 @@ public class PublicPasswordResetController {
     private final JdbcTemplate jdbcTemplate;
     private final PasswordEncoder passwordEncoder;
     private final PasswordPolicyValidator passwordPolicyValidator;
-    private final EmailService emailService;
+    private final EmailOutboxService emailOutboxService;
     private final AuditLogService auditLogService;
     private final PublicRateLimiter rateLimiter;
     private final LoginAttemptService loginAttemptService;
@@ -44,7 +44,7 @@ public class PublicPasswordResetController {
             JdbcTemplate jdbcTemplate,
             PasswordEncoder passwordEncoder,
             PasswordPolicyValidator passwordPolicyValidator,
-            EmailService emailService,
+            EmailOutboxService emailOutboxService,
             AuditLogService auditLogService,
             PublicRateLimiter rateLimiter,
             LoginAttemptService loginAttemptService,
@@ -53,7 +53,7 @@ public class PublicPasswordResetController {
         this.jdbcTemplate = jdbcTemplate;
         this.passwordEncoder = passwordEncoder;
         this.passwordPolicyValidator = passwordPolicyValidator;
-        this.emailService = emailService;
+        this.emailOutboxService = emailOutboxService;
         this.auditLogService = auditLogService;
         this.rateLimiter = rateLimiter;
         this.loginAttemptService = loginAttemptService;
@@ -155,7 +155,7 @@ public class PublicPasswordResetController {
                 ip
         );
 
-        emailService.sendPasswordResetEmail(registeredEmail, canonicalUsername, rawToken, resetTtlMinutes);
+        emailOutboxService.enqueuePasswordResetLink(registeredEmail, canonicalUsername, rawToken, resetTtlMinutes);
 
         return ResponseEntity.ok(Map.of(
                 "ok", true,

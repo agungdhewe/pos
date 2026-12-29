@@ -26,6 +26,7 @@ import pos.admin.repository.RoleRepository;
 
 @RestController
 @RequestMapping("/api/admin/roles")
+@PreAuthorize("hasRole('ADMIN')")
 public class RoleController {
 
     private final RoleRepository roleRepository;

@@ -26,6 +26,7 @@ import pos.admin.service.AuditLogService;
 
 @RestController
 @RequestMapping("/api/admin")
+@PreAuthorize("hasRole('ADMIN')")
 public class MenuSidebarController {
 
     private static final Pattern ICON_PATTERN = Pattern.compile("^bi-[a-z0-9-]+$");
