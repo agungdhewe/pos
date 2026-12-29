@@ -282,11 +282,11 @@ export async function loadPaymentMethods() {
         const res = await fetch('/api/admin/payment-methods');
         if (!res.ok) return;
         state.allPaymentMethodsCache = await res.json();
-        const pmFilterEl = document.getElementById('devicePmFilter');
+        const pmFilterEl = document.getElementById('ppPmFilter');
         if (pmFilterEl) {
             const cur = pmFilterEl.value;
             pmFilterEl.replaceChildren(
-                new Option('Semua Payment Method', ''),
+                new Option('Semua Metode Pembayaran', ''),
                 ...state.allPaymentMethodsCache.map(pm => new Option(`${pm.paymentmethodCode} - ${pm.paymentmethodName}`, String(pm.paymentmethodId)))
             );
             pmFilterEl.value = state.allPaymentMethodsCache.some(pm => String(pm.paymentmethodId) === String(cur)) ? cur : '';

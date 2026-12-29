@@ -106,7 +106,9 @@ public class BinsetController {
                 (rs, rowNum) -> rs.getString("bin_number"),
                 id
         );
-        return new BinsetRowDto(h.binsetId(), h.binsetName(), h.isActive(), bins.size(), bins);
+        Map<String, List<BinSetRef>> refsByBin = loadBinCrossRefs();
+        List<BinCrossRefDto> binDetails = toBinDetails(id, bins, refsByBin);
+        return new BinsetRowDto(h.binsetId(), h.binsetName(), h.isActive(), bins.size(), bins, binDetails);
     }
 
     @PostMapping
@@ -177,7 +179,8 @@ public class BinsetController {
                 );
             }
 
-            return ResponseEntity.ok(new BinsetRowDto(id, name, active, sortedBins.size(), sortedBins));
+            Map<String, List<BinSetRef>> refsByBin = loadBinCrossRefs();
+            return ResponseEntity.ok(new BinsetRowDto(id, name, active, sortedBins.size(), sortedBins, toBinDetails(id, sortedBins, refsByBin)));
         } catch (DataIntegrityViolationException ex) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body("Nama binset sudah digunakan.");
@@ -188,6 +191,33 @@ public class BinsetController {
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional
     public ResponseEntity<String> delete(@PathVariable Short id) {
+        Long pmRefCount = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM paymentmethod_binset WHERE binset_id = ?",
+                Long.class,
+                id
+        );
+        if (pmRefCount != null && pmRefCount > 0) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body("BIN Set tidak dapat dihapus karena masih terpasang pada " + pmRefCount + " Metode Pembayaran.");
+        }
+
+        List<Map<String, Object>> excludeConflicts = jdbcTemplate.queryForList("""
+                SELECT DISTINCT peb.bin_number, pp.promopayment_code
+                FROM bin b
+                JOIN promopayment_exclude_bin peb ON peb.bin_number = b.bin_number
+                JOIN promopayment pp ON pp.promopayment_id = peb.promopayment_id
+                WHERE b.binset_id = ?
+                  AND pp.is_active = TRUE
+                  AND pp.approval_status <> 'REJECTED'
+                LIMIT 1
+                """, id);
+        if (!excludeConflicts.isEmpty()) {
+            Map<String, Object> c = excludeConflicts.getFirst();
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body("BIN Set tidak dapat dihapus karena BIN " + c.get("bin_number")
+                            + " masih dirujuk oleh Promo Payment aktif (" + c.get("promopayment_code") + ").");
+        }
+
         try {
             int deleted = jdbcTemplate.update("DELETE FROM binset WHERE binset_id = ?", id);
             if (deleted == 0) {
@@ -248,13 +278,60 @@ public class BinsetController {
         for (BinItemRow item : allBins) {
             binsBySet.computeIfAbsent(item.binsetId(), k -> new ArrayList<>()).add(item.binNumber());
         }
+        Map<String, List<BinSetRef>> refsByBin = loadBinCrossRefs();
         return headers.stream()
                 .map(h -> {
                     List<String> bins = binsBySet.getOrDefault(h.binsetId(), List.of());
-                    return new BinsetRowDto(h.binsetId(), h.binsetName(), h.isActive(), bins.size(), bins);
+                    return new BinsetRowDto(
+                            h.binsetId(),
+                            h.binsetName(),
+                            h.isActive(),
+                            bins.size(),
+                            bins,
+                            toBinDetails(h.binsetId(), bins, refsByBin)
+                    );
                 })
                 .toList();
     }
+
+    private Map<String, List<BinSetRef>> loadBinCrossRefs() {
+        Map<String, List<BinSetRef>> map = new HashMap<>();
+        jdbcTemplate.query(
+                """
+                SELECT b.bin_number, bs.binset_id, bs.binset_name
+                FROM bin b
+                JOIN binset bs ON bs.binset_id = b.binset_id
+                ORDER BY bs.binset_id ASC
+                """,
+                rs -> {
+                    map.computeIfAbsent(rs.getString("bin_number"), k -> new ArrayList<>())
+                            .add(new BinSetRef(rs.getShort("binset_id"), rs.getString("binset_name")));
+                }
+        );
+        return map;
+    }
+
+    private static List<BinCrossRefDto> toBinDetails(
+            Short currentBinsetId,
+            List<String> bins,
+            Map<String, List<BinSetRef>> refsByBin
+    ) {
+        return bins.stream()
+                .map(binNum -> {
+                    List<BinSetRef> refs = refsByBin.getOrDefault(binNum, List.of());
+                    int count = Math.max(1, refs.size());
+                    List<String> others = refs.stream()
+                            .filter(r -> !r.binsetId().equals(currentBinsetId))
+                            .map(BinSetRef::binsetName)
+                            .toList();
+                    return new BinCrossRefDto(binNum, count, others);
+                })
+                .toList();
+    }
+
+    public record BinSetRef(Short binsetId, String binsetName) {}
+
+    public record BinCrossRefDto(String binNumber, int binsetCount, List<String> otherBinsetNames) {}
 
     public record BinsetHeaderRow(Short binsetId, String binsetName, boolean isActive) {}
 
@@ -265,7 +342,8 @@ public class BinsetController {
             String binsetName,
             boolean isActive,
             long totalBins,
-            List<String> bins
+            List<String> bins,
+            List<BinCrossRefDto> binDetails
     ) {}
 
     public record BinsetSaveRequest(

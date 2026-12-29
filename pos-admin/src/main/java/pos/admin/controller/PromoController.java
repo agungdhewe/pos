@@ -683,16 +683,6 @@ public class PromoController {
                 rs.getString("paymentmethod_name")
         ));
 
-        List<BinsetOptionDto> binsets = jdbcTemplate.query("""
-                SELECT binset_id, binset_name
-                FROM binset
-                WHERE is_active = TRUE
-                ORDER BY binset_id ASC
-                """, (rs, rowNum) -> new BinsetOptionDto(
-                rs.getInt("binset_id"),
-                rs.getString("binset_name")
-        ));
-
         List<ChannelOptionDto> channels = jdbcTemplate.query("""
                 SELECT channel_id, channel_code, channel_name
                 FROM channel
@@ -705,7 +695,7 @@ public class PromoController {
 
         return new PromoTargetOptionsDto(
                 units, partners, skus, brands, categories, sites,
-                groups, seasons, products, paymentMethods, binsets, channels,
+                groups, seasons, products, paymentMethods, channels,
                 categoryOptions, groupOptions, seasonOptions
         );
     }
@@ -802,11 +792,9 @@ public class PromoController {
         ), id);
 
         List<PromoPaymentDto> payments = jdbcTemplate.query("""
-                SELECT pp.promoitem_payment_id, pp.promoitem_id, pp.paymentmethod_id, pm.paymentmethod_code, pm.paymentmethod_name,
-                       pp.binset_id, bs.binset_name
+                SELECT pp.promoitem_payment_id, pp.promoitem_id, pp.paymentmethod_id, pm.paymentmethod_code, pm.paymentmethod_name
                 FROM promoitem_payment pp
                 JOIN paymentmethod pm ON pm.paymentmethod_id = pp.paymentmethod_id
-                LEFT JOIN binset bs ON bs.binset_id = pp.binset_id
                 WHERE pp.promoitem_id = ?
                 ORDER BY pp.promoitem_payment_id ASC
                 """, (rs, rowNum) -> new PromoPaymentDto(
@@ -814,9 +802,7 @@ public class PromoController {
                 rs.getLong("promoitem_id"),
                 rs.getInt("paymentmethod_id"),
                 rs.getString("paymentmethod_code"),
-                rs.getString("paymentmethod_name"),
-                rs.getObject("binset_id") != null ? rs.getInt("binset_id") : null,
-                rs.getString("binset_name")
+                rs.getString("paymentmethod_name")
         ), id);
 
         List<PromoChannelDto> channels = jdbcTemplate.query("""
@@ -1327,8 +1313,8 @@ public class PromoController {
         replaceTiersInternal(newId, srcTiers);
 
         List<PromoPaymentRequest> srcPayments = jdbcTemplate.query(
-                "SELECT paymentmethod_id, binset_id FROM promoitem_payment WHERE promoitem_id = ? ORDER BY promoitem_payment_id ASC",
-                (rs, r) -> new PromoPaymentRequest(rs.getInt("paymentmethod_id"), rs.getObject("binset_id") != null ? rs.getInt("binset_id") : null),
+                "SELECT paymentmethod_id FROM promoitem_payment WHERE promoitem_id = ? ORDER BY promoitem_payment_id ASC",
+                (rs, r) -> new PromoPaymentRequest(rs.getInt("paymentmethod_id")),
                 id
         );
         replacePaymentsInternal(newId, srcPayments);
@@ -1660,8 +1646,8 @@ public class PromoController {
                         "SELECT COALESCE(MAX(promoitem_payment_id), 0) + 1 FROM promoitem_payment", Long.class);
                 long payId = nextPayId != null ? nextPayId : 1L;
                 jdbcTemplate.update(
-                        "INSERT INTO promoitem_payment (promoitem_payment_id, promoitem_id, paymentmethod_id, binset_id) VALUES (?, ?, ?, ?)",
-                        payId, promoId, p.paymentMethodId(), p.binsetId()
+                        "INSERT INTO promoitem_payment (promoitem_payment_id, promoitem_id, paymentmethod_id) VALUES (?, ?, ?)",
+                        payId, promoId, p.paymentMethodId()
                 );
             }
         }
@@ -1798,9 +1784,7 @@ public class PromoController {
             Long promoId,
             Integer paymentMethodId,
             String paymentMethodCode,
-            String paymentMethodName,
-            Integer binsetId,
-            String binsetName
+            String paymentMethodName
     ) {}
 
     public record PromoChannelDto(
@@ -1927,7 +1911,7 @@ public class PromoController {
         }
     }
 
-    public record PromoPaymentRequest(Integer paymentMethodId, Integer binsetId) {}
+    public record PromoPaymentRequest(Integer paymentMethodId) {}
 
     public record PromoApprovalActionRequest(String note) {}
 
@@ -1973,8 +1957,6 @@ public class PromoController {
 
     public record PaymentMethodOptionDto(Integer paymentMethodId, String paymentMethodCode, String paymentMethodName) {}
 
-    public record BinsetOptionDto(Integer binsetId, String binsetName) {}
-
     public record ChannelOptionDto(Integer channelId, String channelCode, String channelName) {}
 
     public record CategoryOptionDto(Integer ctgId, String ctgCode, String ctgName, Integer groId, String groName) {}
@@ -1994,7 +1976,6 @@ public class PromoController {
             List<String> seasons,
             List<String> products,
             List<PaymentMethodOptionDto> paymentMethods,
-            List<BinsetOptionDto> binsets,
             List<ChannelOptionDto> channels,
             List<CategoryOptionDto> categoryOptions,
             List<GroupOptionDto> groupOptions,

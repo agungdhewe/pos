@@ -3,18 +3,17 @@
 ---
 
 ## 1. Tujuan & Ruang Lingkup
-- **Fungsi utama:** Mengelola master perangkat pembayaran non-tunai (terminal EDC, QRIS terminal, dll.) per site dan metode pembayarannya.
+- **Fungsi utama:** Mengelola master perangkat pembayaran non-tunai (terminal EDC, QRIS terminal, dll.) per site. `device` bersifat independen dan tidak lagi terikat langsung ke `paymentmethod` (`V9`, karena 1 perangkat dapat digunakan untuk beberapa metode pembayaran; lihat [paymentmethod.md](paymentmethod.md)).
 - **Endpoint API:** `GET /api/admin/devices`, `GET /api/admin/devices/{id}`, `POST /api/admin/devices`, `DELETE /api/admin/devices/{id}` (`DeviceController`).
 - **Tampilan UI:** `static/views/menus/device.html` & `static/js/menus/device.js`.
 
 ---
 
 ## 2. Entitas, Relasi & Aturan Data
-- **Tabel / Entitas utama:** `device` (`device_id` PK via `GREATEST(nextval('device_id_seq')::integer, MAX(device_id)+1)`, `device_code` unique maks. 30, `device_name` maks. 100, `site_id`, `paymentmethod_id`, `is_active`).
+- **Tabel / Entitas utama:** `device` (`device_id` PK via `GREATEST(nextval('device_id_seq')::integer, MAX(device_id)+1)`, `device_code` unique maks. 30, `device_name` maks. 100, `site_id`, `is_active`).
 - **Relasi & Foreign Key:**
   - `device.site_id -> site.site_id`
-  - `device.paymentmethod_id -> paymentmethod.paymentmethod_id`
-  - Direferensikan oleh `sales_tx_payment.device_id`.
+  - Direferensikan oleh `sales_tx_payment.device_id` (`device.paymentmethod_id` sudah dihapus di `V9`).
 
 ---
 
@@ -24,7 +23,7 @@
 ---
 
 ## 4. Aturan Bisnis & Validasi
-- `deviceCode` (maks. 30), `deviceName` (maks. 100), `siteId`, dan `paymentmethodId` wajib diisi (`400 Bad Request`).
+- `deviceCode` (maks. 30), `deviceName` (maks. 100), dan `siteId` wajib diisi (`400 Bad Request`).
 - Update membutuhkan `deviceId` yang valid (`404 Not Found` bila tidak ditemukan).
 - Duplikasi `device_code` atau FK tidak valid mengembalikan `409 Conflict`.
 - `GET /api/admin/devices/{id}` menampilkan agregasi pembayaran berhasil (`txstatus_id = 1`) dan hingga 20 baris `sales_tx_payment` terbaru.
@@ -38,7 +37,7 @@
 ---
 
 ## 6. Pengingat & Catatan Teknis
-- Filter list mendukung `q` (`device_code`/`device_name`), `siteId`, `paymentmethodId`, `isActive`.
+- Filter list mendukung `q` (`device_code`/`device_name`), `siteId`, dan `isActive`.
 
 ---
 

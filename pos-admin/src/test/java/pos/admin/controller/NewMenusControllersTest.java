@@ -84,15 +84,15 @@ class NewMenusControllersTest {
         PaymentMethodController controller = new PaymentMethodController(jdbc);
 
         assertEquals(HttpStatus.BAD_REQUEST, controller.save(
-                new PaymentMethodController.PaymentMethodSaveRequest(null, "", "EDC BRI", true)
+                new PaymentMethodController.PaymentMethodSaveRequest(null, "", "EDC BRI", false, true, true, true, List.of())
         ).getStatusCode());
         assertEquals(HttpStatus.BAD_REQUEST, controller.save(
-                new PaymentMethodController.PaymentMethodSaveRequest(null, "P".repeat(21), "EDC BRI", true)
+                new PaymentMethodController.PaymentMethodSaveRequest(null, "P".repeat(21), "EDC BRI", false, true, true, true, List.of())
         ).getStatusCode());
 
         when(jdbc.queryForObject(anyString(), eq(Short.class))).thenReturn((short) 6);
         ResponseEntity<?> created = controller.save(new PaymentMethodController.PaymentMethodSaveRequest(
-                null, "edc_bri", "Kartu Debit/Kredit BRI", true
+                null, "edc_bri", "Kartu Debit/Kredit BRI", false, true, true, true, List.of((short) 1)
         ));
         assertEquals(HttpStatus.OK, created.getStatusCode());
         PaymentMethodController.PaymentMethodRowDto saved = (PaymentMethodController.PaymentMethodRowDto) created.getBody();
@@ -101,15 +101,16 @@ class NewMenusControllersTest {
 
         when(jdbc.query(anyString(), any(RowMapper.class), eq((short) 2)))
                 .thenReturn(List.of(new PaymentMethodController.PaymentMethodRowDto(
-                        (short) 2, "EDC_BCA", "Kartu Debit/Kredit BCA", true, 9L, 4L, BigDecimal.valueOf(22853700)
+                        (short) 2, "EDC_BCA", "Kartu Debit/Kredit BCA", false, true, true, true, 1L, 4L, BigDecimal.valueOf(22853700), List.of((short) 1)
                 )))
-                .thenReturn(List.of(new PaymentMethodController.RelatedDeviceDto(
-                        1, "EDC-JKT01-01", "EDC BCA Kasir 1 JKT01", 1, "JKT01", "Metro Pondok Indah Mall", true
-                )));
+                .thenReturn(List.of(new PaymentMethodController.RelatedBinsetDto(
+                        (short) 1, "BCA Credit Card", true, 3L
+                )))
+                .thenReturn(List.of());
 
         PaymentMethodController.PaymentMethodDetailDto detail = controller.findById((short) 2);
         assertEquals("EDC_BCA", detail.paymentmethodCode());
-        assertEquals(1, detail.devices().size());
+        assertEquals(1, detail.binsets().size());
     }
 
     @Test
@@ -119,15 +120,12 @@ class NewMenusControllersTest {
         DeviceController controller = new DeviceController(jdbc);
 
         assertEquals(HttpStatus.BAD_REQUEST, controller.save(
-                new DeviceController.DeviceSaveRequest(null, "EDC-01", "EDC 1", null, (short) 2, true)
-        ).getStatusCode());
-        assertEquals(HttpStatus.BAD_REQUEST, controller.save(
-                new DeviceController.DeviceSaveRequest(null, "EDC-01", "EDC 1", 1, null, true)
+                new DeviceController.DeviceSaveRequest(null, "EDC-01", "EDC 1", null, true)
         ).getStatusCode());
 
         when(jdbc.queryForObject(anyString(), eq(Integer.class))).thenReturn(17);
         ResponseEntity<?> created = controller.save(new DeviceController.DeviceSaveRequest(
-                null, "EDC-JKT01-03", "EDC BRI Kasir 1 JKT01", 1, (short) 2, true
+                null, "EDC-JKT01-03", "EDC BRI Kasir 1 JKT01", 1, true
         ));
         assertEquals(HttpStatus.OK, created.getStatusCode());
         assertEquals(17, ((DeviceController.DeviceSavedDto) created.getBody()).deviceId());
@@ -136,7 +134,7 @@ class NewMenusControllersTest {
         assertThrows(ResponseStatusException.class, () -> controller.findById(999));
 
         when(jdbc.queryForObject(anyString(), eq(Long.class), any(Object[].class))).thenReturn(16L);
-        PageResponse<DeviceController.DeviceRowDto> page = controller.findPaged("EDC", 1, (short) 2, true, 0, 10);
+        PageResponse<DeviceController.DeviceRowDto> page = controller.findPaged("EDC", 1, true, 0, 10);
         assertEquals(16L, page.totalElements());
         assertEquals(2, page.totalPages());
     }

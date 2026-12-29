@@ -11,7 +11,8 @@
 
 ## 2. Entitas, Relasi & Aturan Data
 - **Tabel / Entitas utama:** `sales_tx` (header, PK `tx_id` TSID 64-bit), `sales_tx_item` (detail item snapshot), `sales_tx_payment` (detail pembayaran / split payment).
-- **Relasi & Foreign Key:** `site`, `terminal`, `txstatus`, `"user"` (`cashier_id`), `partner` (snapshot di `sales_tx_item.partner_id`), `paymentmethod`.
+  - **Kolom snapshot pada `sales_tx_payment` (`V9`, terkait [promopayment.md](promopayment.md)):** `bin_prefix VARCHAR(8) NULL` (tanpa pernah menyimpan nomor kartu penuh / PAN), `promopayment_id BIGINT NULL` (FK -> `promopayment`), `payment_discount_amount DECIMAL(15,2) NOT NULL DEFAULT 0` untuk rekonsiliasi klaim Bank/Brand/Partner.
+- **Relasi & Foreign Key:** `site`, `terminal`, `txstatus`, `"user"` (`cashier_id`), `partner` (snapshot di `sales_tx_item.partner_id`), `paymentmethod`, `device` (independen dari `paymentmethod`, lihat [device.md](device.md)), dan `promopayment`.
 
 ---
 

@@ -21,7 +21,7 @@
     - `item_role`: `TRIGGER | REWARD | EXCLUDE` (`EXCLUDE` untuk pengecualian koleksi/SKU tertentu dari promo).
     - `target_code`, `min_qty`.
   - `promoitem_tier` — tier diskon bertingkat: `min_qty`, `min_amount` *(P1, default `0`)*, `customer_tier` (`ALL` | `REGULAR` | `MEMBER` | `VIP`), `discount_type`, `discount_value`.
-  - `promoitem_payment` *(rancangan P1)* — `(promoitem_payment_id PK, promoitem_id, paymentmethod_id, binset_id nullable)`; kosong = berlaku semua metode pembayaran.
+  - `promoitem_payment` *(rancangan P1 — disederhanakan)* — `(promoitem_payment_id PK, promoitem_id, paymentmethod_id)`; **tidak menyimpan `binset_id`** karena relasi `binset` sudah dikelola di [paymentmethod.md](paymentmethod.md) (`paymentmethod_binset`) dan aturan promo berbasis pembayaran/BIN dikelola terpisah di [promopayment.md](promopayment.md). Kosong = berlaku semua metode pembayaran.
   - `promoitem_channel` *(rancangan P2)* — `(promoitem_channel_id PK, promoitem_id, channel_id)`; kosong = berlaku semua channel.
 - **Relasi & Foreign Key:**
   - `promoitem.unit_id -> unit.unit_id` (opsional; `NULL` = berlaku untuk semua unit)
@@ -97,7 +97,7 @@
   - `company_share_pct + partner_share_pct + bank_share_pct = 100.00` (masing-masing `0`–`100`).
   - `COMPANY` → `(100, 0, 0)`.
   - `PARTNER` → `(0, 100, 0)` (wajib `partner_id IS NOT NULL` atau berlaku pada SKU konsinyasi).
-  - `BANK` → `(0, 0, 100)` (disarankan menyertakan `promoitem_payment` dengan `paymentmethod_id` / `binset_id` serta `funding_bank_note`).
+  - `BANK` → `(0, 0, 100)` (disarankan menyertakan `promoitem_payment` dengan `paymentmethod_id` serta `funding_bank_note`; untuk promo diskon pembayaran/BIN khusus gunakan modul [promopayment.md](promopayment.md)).
   - `SHARED` → minimal 2 pihak bernilai `> 0` dan total wajib `= 100.00`.
 - **Validasi Bundling:** jika `promoType == "BUNDLE"` dan `discountType == "BUNDLE_PRICE"`, `bundlePrice` wajib `> 0` dan `discountValue` dipaksa `0`.
 - **Mode Pencocokan Item (`MIX_MATCH` vs `ALL_REQUIRED`) & Kuota Grup:**
@@ -127,7 +127,7 @@
 4. **Paket Set Komponen Wajib (`ALL_REQUIRED`):** 1 Sepatu + 1 Tas seharga Rp 3.899.000 → `BUNDLE`, `BUNDLE_PRICE=3899000`, `ALL_REQUIRED`, 2 baris target `TRIGGER` (`minQty=1`).
 5. **PWP / GWP Minimum Belanja Struk:** belanja min. Rp 1.500.000 tebus murah Tas Rp 199.000 → `BUY_X_GET_Y`, `SPECIAL_PRICE=199000`, `minTxAmount=1500000`, `MIX_MATCH`, `triggerQty=0`, `rewardQty=1`, target `REWARD`.
 6. **Promo Khusus Partner Konsinyasi (Cost Sharing Partner / Shared):** pilih `Unit` → pilih `Partner` → Brand tersaring milik partner → atur `cost_bearer = 'PARTNER'` (100% partner) atau `'SHARED'` (mis. Company 40% / Partner 60%).
-7. **Promo Kerja Sama Bank / Kartu Kredit (`cost_bearer = 'BANK'` / `'SHARED'`):** atur `cost_bearer = 'BANK'` (atau `'SHARED'` mis. Bank 70% / Company 30%), isi `funding_bank_note`, dan batasi metode pembayaran/BIN di `promoitem_payment`.
+7. **Promo Kerja Sama Bank / Kartu Kredit (`cost_bearer = 'BANK'` / `'SHARED'`):** untuk diskon berbasis metode pembayaran & BIN kartu (prioritas terakhir setelah seluruh `promoitem`), gunakan modul terpisah [promopayment.md](promopayment.md). Bila tetap digunakan pada `promoitem`, atur `cost_bearer = 'BANK'` (atau `'SHARED'` mis. Bank 70% / Company 30%), isi `funding_bank_note`, dan batasi metode pembayaran di `promoitem_payment` (tanpa `binset_id`).
 8. **Diskon Fashion Bertingkat & Per Season (`50% + 20%`):** `ITEM_DISC`, `RATE`, `discount_value=50`, `discount_value_2=20`, target `SEASON` atau `PRODUCT`, dengan `EXCLUDE` item tertentu.
 
 ---

@@ -18,7 +18,9 @@
   - `4=PARTNER` (principal konsinyasi)
   - `5=MANAGER` (manajer lintas unit / pusat; berwenang melakukan **approval `promoitem` yang berlaku untuk semua unit** `unit_id IS NULL`)
   - `6=MANAGER-UNIT` *(Rancangan Baru)* (manajer per unit bisnis; berwenang melakukan **approval `promoitem` khusus untuk `unit_id` yang terdaftar pada `user_unit`-nya**)
+  - `8=MARKETING` (`allow_web_login = TRUE`, `allow_view_item_cost = FALSE`; pembuat/requestor `promopayment` — lihat [promopayment.md](promopayment.md))
   - `7=MERCHANDISER` *(Rancangan Baru)* (tim merchandising / pengelolaan produk, kategori, harga, dan promo; detail cakupan akses & menu mengikuti pengaturan `role_menu` / `user_unit` / `user_site`)
+  - `8=MARKETING` *(Rancangan Baru)* (tim marketing; berwenang **membuat, mengedit draft, dan mengajukan `promopayment`** yang kemudian disetujui oleh `MANAGER`, lihat [promopayment.md](promopayment.md))
 - **Aturan field & constraint:**
   - `role_code` unik (maks. 20 karakter), `role_name` maks. 50 karakter.
   - `role_menu` ber-PK komposit `(role_id, menu_key)`.
@@ -27,8 +29,8 @@
 
 ## 3. Status & Siklus Hidup
 - Tidak ada status aktif/nonaktif per role.
-- `allow_web_login`: `TRUE` untuk `ADMIN`, `SUPERVISOR`, `PARTNER`, `MANAGER`, `MANAGER-UNIT` *(rancangan)*, `MERCHANDISER` *(rancangan)*; `FALSE` untuk `CASHIER` (default `V16`).
-- `allow_view_item_cost`: `TRUE` untuk `ADMIN`, `MANAGER`, `MANAGER-UNIT` *(rancangan)*, dan `MERCHANDISER` *(rancangan)*; `FALSE` untuk `SUPERVISOR`, `CASHIER`, `PARTNER`.
+- `allow_web_login`: `TRUE` untuk `ADMIN`, `SUPERVISOR`, `PARTNER`, `MANAGER`, `MANAGER-UNIT` *(rancangan)*, `MERCHANDISER` *(rancangan)*, `MARKETING` *(rancangan)*; `FALSE` untuk `CASHIER` (default `V16`).
+- `allow_view_item_cost`: `TRUE` untuk `ADMIN`, `MANAGER`, `MANAGER-UNIT` *(rancangan)*, dan `MERCHANDISER` *(rancangan)*; `FALSE` untuk `SUPERVISOR`, `CASHIER`, `PARTNER`, `MARKETING` *(rancangan)*.
 
 ---
 
@@ -57,6 +59,6 @@
 ---
 
 ## 8. Hak Akses (*RBAC* & Cakupan Data)
-- **Otorisasi Endpoint:** `PUT /{id}/permissions` wajib `ADMIN` (`@PreAuthorize("hasRole('ADMIN')")`); `GET /api/admin/roles` dapat diakses role yang terautentikasi di `/api/admin/**` (termasuk `MANAGER-UNIT` dan `MERCHANDISER` setelah ditambahkan ke `SecurityConfig`).
+- **Otorisasi Endpoint:** `PUT /{id}/permissions` wajib `ADMIN` (`@PreAuthorize("hasRole('ADMIN')")`); `GET /api/admin/roles` dapat diakses role yang terautentikasi di `/api/admin/**` (termasuk `MANAGER-UNIT`, `MERCHANDISER`, dan `MARKETING` setelah ditambahkan ke `SecurityConfig`).
 - **Cakupan Data:** Global (seluruh role). Untuk `MANAGER-UNIT`, pembatasan unit dilakukan melalui `user_unit` dan divalidasi di modul terkait (seperti `promoitem`).
 

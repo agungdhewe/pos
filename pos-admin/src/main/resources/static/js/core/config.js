@@ -13,15 +13,16 @@ export const endpoints = {
     sitetype: { title: 'Site Type', url: '/api/admin/sitetypes', cols: ['sitetypeId', 'sitetypeName', 'totalSites'] },
     sitegrade: { title: 'Site Grade', url: '/api/admin/sitegrades', cols: ['sitegradeId', 'sitegradeName', 'totalSites'] },
     terminal: { title: 'Terminal', url: '/api/admin/terminals', cols: ['terminalId', 'terminalCode', 'siteId', 'terminalName', 'online', 'lastSyncAt', 'isActive'] },
-    paymentmethod: { title: 'Payment Method', url: '/api/admin/payment-methods', cols: ['paymentmethodId', 'paymentmethodCode', 'paymentmethodName', 'totalDevices', 'totalTxCount', 'totalPaymentAmount', 'isActive'] },
+    paymentmethod: { title: 'Payment Method', url: '/api/admin/payment-methods', cols: ['paymentmethodId', 'paymentmethodCode', 'paymentmethodName', 'pmFlags', 'totalBinsets', 'totalTxCount', 'totalPaymentAmount', 'isActive'] },
     binset: { title: 'BIN Set (Kartu Kredit/Debit)', url: '/api/admin/binsets', cols: ['binsetId', 'binsetName', 'binsSummary', 'totalBins', 'isActive'] },
-    device: { title: 'Device', url: '/api/admin/devices', cols: ['deviceId', 'deviceCode', 'deviceName', 'siteLabel', 'paymentMethodLabel', 'totalTxCount', 'totalPaymentAmount', 'isActive'] },
+    device: { title: 'Device', url: '/api/admin/devices', cols: ['deviceId', 'deviceCode', 'deviceName', 'siteLabel', 'totalTxCount', 'totalPaymentAmount', 'isActive'] },
     user: { title: 'User', url: '/api/admin/users', cols: ['userId', 'userInfo', 'userRolePartner', 'userAuthority', 'userStatusLogin'] },
     salesperson: { title: 'Sales Person (SPG)', url: '/api/admin/salespersons', cols: ['salespersonId', 'salespersonCode', 'salespersonName', 'siteLabel', 'partnerLabel', 'managedUnits', 'totalTxCount', 'totalSalesAmount', 'isActive'] },
     customer: { title: 'Customer', url: '/api/admin/customers', cols: ['customerId', 'customerCode', 'customerName', 'gender', 'phone', 'email', 'totalTxCount', 'totalSalesAmount', 'isActive'] },
     role: { title: 'Role', url: '/api/admin/roles', cols: ['roleId', 'roleCode', 'roleName', 'allowWebLogin', 'allowViewItemCost', 'roleMenusSummary'] },
     menusidebar: { title: 'Menu Sidebar', url: '/api/admin/menus' },
     promoitem: { title: 'Promo Item', url: '/api/admin/promoitems', cols: ['rowNumber', 'promoInfo', 'promoTypeScope', 'promoBenefit', 'promoSchedulePeriod', 'priority', 'isActive'] },
+    promopayment: { title: 'Promo Payment', url: '/api/admin/promopayments', cols: ['rowNumber', 'ppInfo', 'ppBenefit', 'ppSchedule', 'ppScope', 'isActive'] },
     sitePrice: { title: 'Harga per Site', url: '/api/admin/branch-prices', cols: ['siteCode', 'skuCode', 'skuName', 'sellprice', 'disctype', 'discvalue', 'effectiveFrom', 'effectiveTo'] },
     report: { title: 'Laporan Penjualan & Shift', url: '/api/admin/reports/summary' },
     auditLog: { title: 'Audit Log', url: '/api/admin/audit-logs', cols: ['auditId', 'siteCode', 'terminalCode', 'username', 'action', 'entityName', 'entityId', 'reason', 'createdAt'] },
@@ -48,13 +49,14 @@ export const PAGINATED_LABELS = {
     customer: 'Customer',
     role: 'Role',
     promoitem: 'Promo Item',
+    promopayment: 'Promo Payment',
     sitePrice: 'Harga per Site',
     sales: 'Transaksi',
     shift: 'Shift',
     auditLog: 'Audit Log'
 };
 
-export const EDITABLE_TABS = ['unit', 'partner', 'brand', 'group', 'category', 'season', 'sku', 'site', 'sitetype', 'sitegrade', 'terminal', 'paymentmethod', 'binset', 'device', 'user', 'salesperson', 'customer', 'promoitem'];
+export const EDITABLE_TABS = ['unit', 'partner', 'brand', 'group', 'category', 'season', 'sku', 'site', 'sitetype', 'sitegrade', 'terminal', 'paymentmethod', 'binset', 'device', 'user', 'salesperson', 'customer', 'promoitem', 'promopayment'];
 
 export const DAY_LABELS = [
     { val: '1', label: 'Sen' },
@@ -76,6 +78,7 @@ export const FILTER_BAR_IDS = {
     sales: 'salesFilterBar',
     shift: 'shiftFilterBar',
     promoitem: 'promoFilterBar',
+    promopayment: 'ppFilterBar',
     user: 'userFilterBar',
     salesperson: 'salespersonFilterBar',
     customer: 'customerFilterBar',

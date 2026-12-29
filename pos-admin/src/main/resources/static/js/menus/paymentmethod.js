@@ -4,32 +4,60 @@ import { loadTab } from '../core/router.js';
 import { resetTabPage } from '../core/state.js';
 import { fillForm, renderList, renderTemplate } from '../core/template.js';
 
+function formatPmCell(col, _val, row) {
+    if (col === 'pmFlags' && row) {
+        const isCash = Boolean(row.isCash);
+        const allowSplitDefault = Boolean(row.allowSplitDefault);
+        const requiresBin = Boolean(row.requiresBin);
+        return renderTemplate('paymentmethod', 'col-pmFlags', {
+            isCash,
+            allowSplitDefault,
+            requiresBin,
+            noFlags: !isCash && !allowSplitDefault && !requiresBin
+        });
+    }
+    return undefined;
+}
+
 export async function showPaymentMethodDetail(row) {
     document.getElementById('skuDetailTitle').textContent = `Detail Payment Method — ${row.paymentmethodCode}`;
     const body = document.getElementById('skuDetailBody');
     body.textContent = 'Memuat detail metode pembayaran...';
     bootstrap.Modal.getOrCreateInstance(document.getElementById('skuDetailModal')).show();
 
-    let detail = { ...row, devices: [] };
+    let detail = { ...row, binsets: [], promoPayments: [] };
     try {
         const res = await fetch(`/api/admin/payment-methods/${row.paymentmethodId}`);
         if (res.ok) detail = await res.json();
     } catch (_) {}
 
-    const devices = detail.devices || [];
-    const deviceRowsHtml = renderList(
+    const binsets = detail.binsets || [];
+    const binsetRowsHtml = renderList(
         'paymentmethod',
-        'device-row',
-        devices,
-        d => ({
-            deviceId: d.deviceId,
-            deviceCode: d.deviceCode,
-            deviceName: d.deviceName,
-            siteCode: d.siteCode,
-            siteName: d.siteName,
-            statusBadge: formatCell('isActive', d.isActive)
+        'binset-row',
+        binsets,
+        b => ({
+            binsetId: b.binsetId,
+            binsetName: b.binsetName,
+            totalBins: b.totalBins ?? 0,
+            statusBadge: formatCell('isActive', b.isActive)
         }),
-        'device-empty'
+        'binset-empty'
+    );
+
+    const promos = detail.promoPayments || [];
+    const promoRowsHtml = renderList(
+        'paymentmethod',
+        'promo-row',
+        promos,
+        p => ({
+            promopaymentCode: p.promopaymentCode,
+            promopaymentName: p.promopaymentName,
+            isAlways: Boolean(p.isAlways),
+            approvalStatus: p.approvalStatus || 'DRAFT',
+            statusBadge: formatCell('isActive', p.isActive)
+        }),
+        'promo-empty'
     );
 
     body.innerHTML = renderTemplate('paymentmethod', 'detail', {
@@ -37,17 +65,24 @@ export async function showPaymentMethodDetail(row) {
         paymentmethodCode: detail.paymentmethodCode,
         paymentmethodName: detail.paymentmethodName,
         statusBadge: formatCell('isActive', detail.isActive),
-        totalDevicesText: Number(detail.totalDevices ?? devices.length).toLocaleString('id-ID'),
+        flagsHtml: formatPmCell('pmFlags', null, detail),
+        totalBinsetsText: Number(detail.totalBinsets ?? binsets.length).toLocaleString('id-ID'),
         totalTxCountText: Number(detail.totalTxCount ?? 0).toLocaleString('id-ID'),
         totalPaymentAmountText: Number(detail.totalPaymentAmount ?? 0).toLocaleString('id-ID'),
-        deviceCount: devices.length,
-        deviceRowsHtml
+        binsetCount: binsets.length,
+        binsetRowsHtml,
+        promoCount: promos.length,
+        promoRowsHtml
     });
 }
 
 registerMenu('paymentmethod', {
     idField: 'paymentmethodId',
     modalTitle: 'Payment Method',
+    largeModal: true,
+    formatCell(col, val, row) {
+        return formatPmCell(col, val, row);
+    },
     buildParams(params) {
         const q = document.getElementById('pmSearch')?.value.trim() || '';
         const isActive = document.getElementById('pmActiveFilter')?.value ?? '';
@@ -59,7 +94,7 @@ registerMenu('paymentmethod', {
             btn.addEventListener('click', () => showPaymentMethodDetail(rows[Number(btn.dataset.idx)]));
         });
     },
-    renderForm(body, row, isEdit) {
+    async renderForm(body, row, isEdit) {
         body.innerHTML = renderTemplate('paymentmethod', 'form', {
             isEdit,
             paymentmethodId: row?.paymentmethodId ?? ''
@@ -68,14 +103,54 @@ registerMenu('paymentmethod', {
             fillForm(body, {
                 paymentmethodCode: row.paymentmethodCode ?? '',
                 paymentmethodName: row.paymentmethodName ?? '',
+                isCash: Boolean(row.isCash),
+                allowSplitDefault: row.allowSplitDefault !== false,
+                requiresBin: Boolean(row.requiresBin),
                 isActive: row.isActive !== false
             });
+        }
+
+        const checklistEl = document.getElementById('pmBinsetChecklist');
+        const badgeEl = document.getElementById('pmBinsetCountBadge');
+        let allBinsets = [];
+        try {
+            const res = await fetch('/api/admin/binsets');
+            if (res.ok) allBinsets = await res.json();
+        } catch (_) {}
+
+        const selectedSet = new Set((row?.binsetIds || []).map(Number));
+        if (checklistEl) {
+            checklistEl.innerHTML = renderList(
+                'paymentmethod',
+                'binset-check-item',
+                allBinsets,
+                b => ({
+                    binsetId: b.binsetId,
+                    binsetName: b.binsetName,
+                    totalBins: b.totalBins ?? 0,
+                    checked: selectedSet.has(Number(b.binsetId))
+                }),
+                'binset-check-empty'
+            );
+            const syncBadge = () => {
+                const count = checklistEl.querySelectorAll('.pm-binset-chk:checked').length;
+                if (badgeEl) badgeEl.textContent = `${count} dipilih`;
+            };
+            checklistEl.querySelectorAll('.pm-binset-chk').forEach(chk => {
+                chk.addEventListener('change', syncBadge);
+            });
+            syncBadge();
         }
     },
     buildPayload(payload, _form, isEdit) {
         payload.paymentmethodId = isEdit && payload.paymentmethodId ? Number(payload.paymentmethodId) : null;
         payload.paymentmethodCode = payload.paymentmethodCode ? String(payload.paymentmethodCode).trim().toUpperCase() : '';
         payload.paymentmethodName = payload.paymentmethodName ? String(payload.paymentmethodName).trim() : '';
+        payload.isCash = Boolean(document.getElementById('crudPmIsCash')?.checked);
+        payload.allowSplitDefault = Boolean(document.getElementById('crudPmAllowSplit')?.checked);
+        payload.requiresBin = Boolean(document.getElementById('crudPmRequiresBin')?.checked);
+        payload.binsetIds = Array.from(document.querySelectorAll('#pmBinsetChecklist .pm-binset-chk:checked'))
+            .map(chk => Number(chk.value));
     },
     describeForDelete(row) {
         return `Payment Method: ${row.paymentmethodCode} — ${row.paymentmethodName} (#${row.paymentmethodId})`;

@@ -83,7 +83,7 @@ public class SecurityConfig {
                                 "/styles.css",
                                 "/favicon.ico"
                         ).permitAll()
-                        .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "SUPERVISOR", "PARTNER", "MANAGER", "CASHIER")
+                        .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "SUPERVISOR", "PARTNER", "MANAGER", "CASHIER", "MARKETING")
                         .anyRequest().authenticated()
                 )
                 .formLogin(form -> form

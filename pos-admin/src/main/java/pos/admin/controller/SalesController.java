@@ -65,9 +65,20 @@ public class SalesController {
             """;
 
     private static final String SALES_PAYMENTS_SQL = """
-            SELECT p.tx_payment_id, pm.paymentmethod_name, p.amount, p.reference_no, p.paid_at
+            SELECT
+                p.tx_payment_id,
+                pm.paymentmethod_name,
+                p.amount,
+                p.reference_no,
+                p.paid_at,
+                p.bin_prefix,
+                p.promopayment_id,
+                pp.promopayment_code,
+                pp.promopayment_name,
+                COALESCE(p.payment_discount_amount, 0) AS payment_discount_amount
             FROM sales_tx_payment p
             JOIN paymentmethod pm ON pm.paymentmethod_id = p.paymentmethod_id
+            LEFT JOIN promopayment pp ON pp.promopayment_id = p.promopayment_id
             WHERE p.tx_id = ?
             ORDER BY p.tx_payment_id ASC
             """;
@@ -262,7 +273,12 @@ public class SalesController {
                             rs.getString("paymentmethod_name"),
                             rs.getBigDecimal("amount"),
                             rs.getString("reference_no"),
-                            paidAt != null ? paidAt.toLocalDateTime().toString() : null
+                            paidAt != null ? paidAt.toLocalDateTime().toString() : null,
+                            rs.getString("bin_prefix"),
+                            rs.getObject("promopayment_id") != null ? rs.getLong("promopayment_id") : null,
+                            rs.getString("promopayment_code"),
+                            rs.getString("promopayment_name"),
+                            rs.getBigDecimal("payment_discount_amount")
                     );
                 },
                 txId
@@ -308,7 +324,12 @@ public class SalesController {
             String paymentMethodName,
             BigDecimal amount,
             String referenceNo,
-            String paidAt
+            String paidAt,
+            String binPrefix,
+            Long promopaymentId,
+            String promopaymentCode,
+            String promopaymentName,
+            BigDecimal paymentDiscountAmount
     ) {
     }
 }

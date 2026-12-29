@@ -5,9 +5,6 @@
         <select class="form-select form-select-sm" id="deviceSiteFilter" style="width: 190px;">
             <option value="">Semua Site</option>
         </select>
-        <select class="form-select form-select-sm" id="devicePmFilter" style="width: 190px;">
-            <option value="">Semua Payment Method</option>
-        </select>
         <select class="form-select form-select-sm" id="deviceActiveFilter" style="width: 140px;">
             <option value="">Semua Status</option>
             <option value="true">Aktif</option>
@@ -24,7 +21,6 @@
     <th data-col="deviceCode">Code</th>
     <th data-col="deviceName">Name</th>
     <th data-col="siteLabel">Site</th>
-    <th data-col="paymentMethodLabel">Payment Method</th>
     <th data-col="totalTxCount">Transactions</th>
     <th data-col="totalPaymentAmount">Total Amount</th>
     <th data-col="isActive">Status</th>
@@ -59,13 +55,9 @@
                 <div class="text-body-secondary">Nama Device</div>
                 <div class="fw-semibold">{{deviceName}}</div>
             </div>
-            <div class="col-12 col-md-5">
+            <div class="col-12 col-md-9">
                 <div class="text-body-secondary">Site</div>
                 <div class="fw-semibold">{{siteText}}</div>
-            </div>
-            <div class="col-12 col-md-4">
-                <div class="text-body-secondary">Payment Method</div>
-                <div class="fw-semibold">{{paymentMethodText}}</div>
             </div>
             <div class="col-6 col-md-3">
                 <div class="text-body-secondary">Status</div>
@@ -145,15 +137,9 @@
         <label class="form-label small">Nama Device</label>
         <input type="text" class="form-control form-control-sm" name="deviceName" maxlength="100" placeholder="Mis. EDC BCA Kasir 3 JKT01" required>
     </div>
-    <div class="row g-2 mb-2">
-        <div class="col-md-6">
-            <label class="form-label small">Site</label>
-            <select class="form-select form-select-sm" name="siteId" id="crudDeviceSiteSelect" required></select>
-        </div>
-        <div class="col-md-6">
-            <label class="form-label small">Payment Method</label>
-            <select class="form-select form-select-sm" name="paymentmethodId" id="crudDevicePmSelect" required></select>
-        </div>
+    <div class="mb-2">
+        <label class="form-label small">Site</label>
+        <select class="form-select form-select-sm" name="siteId" id="crudDeviceSiteSelect" required></select>
     </div>
     <div class="form-check mt-3 pt-2 border-top">
         <input class="form-check-input" type="checkbox" name="isActive" id="crudActive" checked>

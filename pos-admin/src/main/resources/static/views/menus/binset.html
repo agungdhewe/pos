@@ -68,6 +68,7 @@
                     <th style="width: 60px;">No</th>
                     <th>Kode BIN</th>
                     <th>Panjang Awalan</th>
+                    <th>Kemunculan Lintas BIN Set</th>
                 </tr>
             </thead>
             <tbody>{{{binRowsHtml}}}</tbody>
@@ -80,12 +81,20 @@
         <td class="text-body-secondary">{{seq}}</td>
         <td><code class="fs-6 fw-semibold">{{binNumber}}</code></td>
         <td class="small text-body-secondary">{{digitLen}} digit</td>
+        <td class="small">
+            {{#if isShared}}
+            <span class="badge text-bg-warning text-dark me-1">{{binsetCount}} BIN Set</span>
+            <span class="text-body-secondary">Juga di: {{otherNamesText}}</span>
+            {{else}}
+            <span class="badge text-bg-light border text-dark">1 BIN Set</span>
+            {{/if}}
+        </td>
     </tr>
 </template>
 
 <template data-tpl="detail-bin-empty">
     <tr>
-        <td colspan="3" class="text-center text-muted py-3">Belum ada kode BIN pada kelompok ini.</td>
+        <td colspan="4" class="text-center text-muted py-3">Belum ada kode BIN pada kelompok ini.</td>
     </tr>
 </template>
 

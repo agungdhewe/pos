@@ -2,7 +2,12 @@ package pos.admin.controller;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -29,16 +34,19 @@ public class PaymentMethodController {
                 pm.paymentmethod_id,
                 pm.paymentmethod_code,
                 pm.paymentmethod_name,
+                pm.is_cash,
+                pm.allow_split_default,
+                pm.requires_bin,
                 pm.is_active,
-                COALESCE(dc.device_count, 0) AS total_devices,
+                COALESCE(bs.binset_count, 0) AS total_binsets,
                 COALESCE(pay.tx_count, 0) AS total_tx_count,
                 COALESCE(pay.payment_amount, 0) AS total_payment_amount
             FROM paymentmethod pm
             LEFT JOIN (
-                SELECT paymentmethod_id, COUNT(*) AS device_count
-                FROM device
+                SELECT paymentmethod_id, COUNT(*) AS binset_count
+                FROM paymentmethod_binset
                 GROUP BY paymentmethod_id
-            ) dc ON dc.paymentmethod_id = pm.paymentmethod_id
+            ) bs ON bs.paymentmethod_id = pm.paymentmethod_id
             LEFT JOIN (
                 SELECT
                     p.paymentmethod_id,
@@ -111,27 +119,44 @@ public class PaymentMethodController {
         }
         PaymentMethodRowDto h = rows.getFirst();
 
-        List<RelatedDeviceDto> devices = jdbcTemplate.query("""
+        List<RelatedBinsetDto> binsets = jdbcTemplate.query("""
                 SELECT
-                    d.device_id,
-                    d.device_code,
-                    d.device_name,
-                    d.site_id,
-                    s.site_code,
-                    s.site_name,
-                    d.is_active
-                FROM device d
-                JOIN site s ON s.site_id = d.site_id
-                WHERE d.paymentmethod_id = ?
-                ORDER BY s.site_code ASC, d.device_code ASC
+                    bs.binset_id,
+                    bs.binset_name,
+                    bs.is_active,
+                    (SELECT COUNT(*) FROM bin b WHERE b.binset_id = bs.binset_id) AS total_bins
+                FROM paymentmethod_binset pmb
+                JOIN binset bs ON bs.binset_id = pmb.binset_id
+                WHERE pmb.paymentmethod_id = ?
+                ORDER BY bs.binset_id ASC
                 """,
-                (rs, rowNum) -> new RelatedDeviceDto(
-                        rs.getInt("device_id"),
-                        rs.getString("device_code"),
-                        rs.getString("device_name"),
-                        rs.getInt("site_id"),
-                        rs.getString("site_code"),
-                        rs.getString("site_name"),
+                (rs, rowNum) -> new RelatedBinsetDto(
+                        rs.getShort("binset_id"),
+                        rs.getString("binset_name"),
+                        rs.getBoolean("is_active"),
+                        rs.getLong("total_bins")
+                ),
+                id
+        );
+
+        List<RelatedPromoPaymentDto> promoPayments = jdbcTemplate.query("""
+                SELECT
+                    pp.promopayment_id,
+                    pp.promopayment_code,
+                    pp.promopayment_name,
+                    pp.is_always,
+                    pp.approval_status,
+                    pp.is_active
+                FROM promopayment pp
+                WHERE pp.paymentmethod_id = ?
+                ORDER BY pp.promopayment_id DESC
+                """,
+                (rs, rowNum) -> new RelatedPromoPaymentDto(
+                        rs.getLong("promopayment_id"),
+                        rs.getString("promopayment_code"),
+                        rs.getString("promopayment_name"),
+                        rs.getBoolean("is_always"),
+                        rs.getString("approval_status"),
                         rs.getBoolean("is_active")
                 ),
                 id
@@ -141,11 +166,16 @@ public class PaymentMethodController {
                 h.paymentmethodId(),
                 h.paymentmethodCode(),
                 h.paymentmethodName(),
+                h.isCash(),
+                h.allowSplitDefault(),
+                h.requiresBin(),
                 h.isActive(),
-                devices.size(),
+                binsets.size(),
                 h.totalTxCount(),
                 h.totalPaymentAmount(),
-                devices
+                h.binsetIds(),
+                binsets,
+                promoPayments
         );
     }
 
@@ -164,18 +194,42 @@ public class PaymentMethodController {
         if (name.length() > 100) {
             return ResponseEntity.badRequest().body("Nama metode pembayaran maksimal 100 karakter.");
         }
+        boolean isCash = Boolean.TRUE.equals(req.isCash());
+        boolean allowSplitDefault = req.allowSplitDefault() == null || req.allowSplitDefault();
+        boolean requiresBin = Boolean.TRUE.equals(req.requiresBin());
         boolean active = req.isActive() == null || req.isActive();
+
+        List<Short> newBinsetIds = req.binsetIds() != null
+                ? req.binsetIds().stream().filter(Objects::nonNull).distinct().toList()
+                : List.of();
 
         try {
             Short id = req.paymentmethodId();
             if (id != null) {
+                List<Short> existingBinsetIds = jdbcTemplate.query(
+                        "SELECT binset_id FROM paymentmethod_binset WHERE paymentmethod_id = ?",
+                        (rs, r) -> rs.getShort("binset_id"),
+                        id
+                );
+                Set<Short> newSet = new LinkedHashSet<>(newBinsetIds);
+                List<Short> removedIds = existingBinsetIds.stream().filter(oldId -> !newSet.contains(oldId)).toList();
+                if (!removedIds.isEmpty()) {
+                    String conflictMsg = checkRemovedBinsetsAgainstExcludedBins(id, removedIds, newBinsetIds);
+                    if (conflictMsg != null) {
+                        return ResponseEntity.status(HttpStatus.CONFLICT).body(conflictMsg);
+                    }
+                }
+
                 int updated = jdbcTemplate.update("""
                         UPDATE paymentmethod
-                        SET paymentmethod_code = ?,
-                            paymentmethod_name = ?,
-                            is_active          = ?
+                        SET paymentmethod_code  = ?,
+                            paymentmethod_name  = ?,
+                            is_cash             = ?,
+                            allow_split_default = ?,
+                            requires_bin        = ?,
+                            is_active           = ?
                         WHERE paymentmethod_id = ?
-                        """, code, name, active, id);
+                        """, code, name, isCash, allowSplitDefault, requiresBin, active, id);
                 if (updated == 0) {
                     throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Payment Method ID tidak ditemukan");
                 }
@@ -186,14 +240,29 @@ public class PaymentMethodController {
                 );
                 id = nextId != null ? nextId : (short) 1;
                 jdbcTemplate.update("""
-                        INSERT INTO paymentmethod (paymentmethod_id, paymentmethod_code, paymentmethod_name, is_active)
-                        VALUES (?, ?, ?, ?)
-                        """, id, code, name, active);
+                        INSERT INTO paymentmethod (
+                            paymentmethod_id, paymentmethod_code, paymentmethod_name,
+                            is_cash, allow_split_default, requires_bin, is_active
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                        """, id, code, name, isCash, allowSplitDefault, requiresBin, active);
             }
-            return ResponseEntity.ok(new PaymentMethodRowDto(id, code, name, active, 0L, 0L, BigDecimal.ZERO));
+
+            jdbcTemplate.update("DELETE FROM paymentmethod_binset WHERE paymentmethod_id = ?", id);
+            for (Short binsetId : newBinsetIds) {
+                jdbcTemplate.update(
+                        "INSERT INTO paymentmethod_binset (paymentmethod_id, binset_id) VALUES (?, ?)",
+                        id,
+                        binsetId
+                );
+            }
+
+            return ResponseEntity.ok(new PaymentMethodRowDto(
+                    id, code, name, isCash, allowSplitDefault, requiresBin, active,
+                    newBinsetIds.size(), 0L, BigDecimal.ZERO, newBinsetIds
+            ));
         } catch (DataIntegrityViolationException ex) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body("Kode metode pembayaran sudah digunakan.");
+                    .body("Kode metode pembayaran sudah digunakan atau referensi BIN Set tidak valid.");
         }
     }
 
@@ -208,8 +277,48 @@ public class PaymentMethodController {
             return ResponseEntity.noContent().build();
         } catch (DataIntegrityViolationException ex) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body("Metode pembayaran tidak dapat dihapus karena masih digunakan oleh Device atau Transaksi. Silakan nonaktifkan metode pembayaran.");
+                    .body("Metode pembayaran tidak dapat dihapus karena masih digunakan oleh Promo Payment atau Transaksi. Silakan nonaktifkan metode pembayaran.");
         }
+    }
+
+    private String checkRemovedBinsetsAgainstExcludedBins(
+            Short paymentmethodId,
+            List<Short> removedIds,
+            List<Short> remainingIds
+    ) {
+        String removedPlaceholders = String.join(",", java.util.Collections.nCopies(removedIds.size(), "?"));
+        List<Object> params = new ArrayList<>();
+        params.add(paymentmethodId);
+        params.addAll(removedIds);
+
+        StringBuilder sql = new StringBuilder("""
+                SELECT DISTINCT peb.bin_number, pp.promopayment_code
+                FROM promopayment pp
+                JOIN promopayment_exclude_bin peb ON peb.promopayment_id = pp.promopayment_id
+                JOIN bin b ON b.bin_number = peb.bin_number
+                WHERE pp.paymentmethod_id = ?
+                  AND pp.is_active = TRUE
+                  AND pp.approval_status <> 'REJECTED'
+                  AND b.binset_id IN (""").append(removedPlaceholders).append(")");
+
+        if (!remainingIds.isEmpty()) {
+            String remPlaceholders = String.join(",", java.util.Collections.nCopies(remainingIds.size(), "?"));
+            sql.append("""
+                      AND NOT EXISTS (
+                          SELECT 1 FROM bin b2
+                          WHERE b2.bin_number = peb.bin_number
+                            AND b2.binset_id IN (""").append(remPlaceholders).append("))");
+            params.addAll(remainingIds);
+        }
+        sql.append(" ORDER BY peb.bin_number ASC LIMIT 1");
+
+        List<Map<String, Object>> conflicts = jdbcTemplate.queryForList(sql.toString(), params.toArray());
+        if (!conflicts.isEmpty()) {
+            Map<String, Object> c = conflicts.getFirst();
+            return "BIN Set tidak dapat dilepas karena BIN " + c.get("bin_number")
+                    + " masih dikecualikan pada Promo Payment aktif (" + c.get("promopayment_code") + ").";
+        }
+        return null;
     }
 
     private String buildFilterSql(String q, Boolean isActive, List<Object> params) {
@@ -228,17 +337,33 @@ public class PaymentMethodController {
     }
 
     private List<PaymentMethodRowDto> queryRows(String sql, Object[] args) {
+        Map<Short, List<Short>> binsetsByPm = new HashMap<>();
+        jdbcTemplate.query(
+                "SELECT paymentmethod_id, binset_id FROM paymentmethod_binset ORDER BY binset_id ASC",
+                rs -> {
+                    binsetsByPm.computeIfAbsent(rs.getShort("paymentmethod_id"), k -> new ArrayList<>())
+                            .add(rs.getShort("binset_id"));
+                }
+        );
+
         return jdbcTemplate.query(
                 sql,
-                (rs, rowNum) -> new PaymentMethodRowDto(
-                        rs.getShort("paymentmethod_id"),
-                        rs.getString("paymentmethod_code"),
-                        rs.getString("paymentmethod_name"),
-                        rs.getBoolean("is_active"),
-                        rs.getLong("total_devices"),
-                        rs.getLong("total_tx_count"),
-                        rs.getBigDecimal("total_payment_amount")
-                ),
+                (rs, rowNum) -> {
+                    short pmId = rs.getShort("paymentmethod_id");
+                    return new PaymentMethodRowDto(
+                            pmId,
+                            rs.getString("paymentmethod_code"),
+                            rs.getString("paymentmethod_name"),
+                            rs.getBoolean("is_cash"),
+                            rs.getBoolean("allow_split_default"),
+                            rs.getBoolean("requires_bin"),
+                            rs.getBoolean("is_active"),
+                            rs.getLong("total_binsets"),
+                            rs.getLong("total_tx_count"),
+                            rs.getBigDecimal("total_payment_amount"),
+                            binsetsByPm.getOrDefault(pmId, List.of())
+                    );
+                },
                 args
         );
     }
@@ -247,19 +372,29 @@ public class PaymentMethodController {
             Short paymentmethodId,
             String paymentmethodCode,
             String paymentmethodName,
+            boolean isCash,
+            boolean allowSplitDefault,
+            boolean requiresBin,
             boolean isActive,
-            long totalDevices,
+            long totalBinsets,
             long totalTxCount,
-            BigDecimal totalPaymentAmount
+            BigDecimal totalPaymentAmount,
+            List<Short> binsetIds
     ) {}
 
-    public record RelatedDeviceDto(
-            Integer deviceId,
-            String deviceCode,
-            String deviceName,
-            Integer siteId,
-            String siteCode,
-            String siteName,
+    public record RelatedBinsetDto(
+            Short binsetId,
+            String binsetName,
+            boolean isActive,
+            long totalBins
+    ) {}
+
+    public record RelatedPromoPaymentDto(
+            Long promopaymentId,
+            String promopaymentCode,
+            String promopaymentName,
+            boolean isAlways,
+            String approvalStatus,
             boolean isActive
     ) {}
 
@@ -267,17 +402,26 @@ public class PaymentMethodController {
             Short paymentmethodId,
             String paymentmethodCode,
             String paymentmethodName,
+            boolean isCash,
+            boolean allowSplitDefault,
+            boolean requiresBin,
             boolean isActive,
-            long totalDevices,
+            long totalBinsets,
             long totalTxCount,
             BigDecimal totalPaymentAmount,
-            List<RelatedDeviceDto> devices
+            List<Short> binsetIds,
+            List<RelatedBinsetDto> binsets,
+            List<RelatedPromoPaymentDto> promoPayments
     ) {}
 
     public record PaymentMethodSaveRequest(
             Short paymentmethodId,
             String paymentmethodCode,
             String paymentmethodName,
-            Boolean isActive
+            Boolean isCash,
+            Boolean allowSplitDefault,
+            Boolean requiresBin,
+            Boolean isActive,
+            List<Short> binsetIds
     ) {}
 }

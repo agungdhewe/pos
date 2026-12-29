@@ -20,23 +20,32 @@ export async function showBinsetDetail(row) {
         if (res.ok) detail = await res.json();
     } catch (_) {}
 
-    const bins = Array.isArray(detail.bins) ? detail.bins : [];
+    const binDetails = Array.isArray(detail.binDetails) && detail.binDetails.length
+        ? detail.binDetails
+        : (Array.isArray(detail.bins) ? detail.bins : []).map(b => ({ binNumber: b, binsetCount: 1, otherBinsetNames: [] }));
     const binRowsHtml = renderList(
         'binset',
         'detail-bin-row',
-        bins,
-        (binNumber, idx) => ({
-            seq: idx + 1,
-            binNumber,
-            digitLen: String(binNumber).length
-        }),
+        binDetails,
+        (item, idx) => {
+            const others = Array.isArray(item.otherBinsetNames) ? item.otherBinsetNames : [];
+            const cnt = Number(item.binsetCount ?? 1);
+            return {
+                seq: idx + 1,
+                binNumber: item.binNumber,
+                digitLen: String(item.binNumber).length,
+                binsetCount: cnt,
+                isShared: cnt > 1,
+                otherNamesText: others.join(', ')
+            };
+        },
         'detail-bin-empty'
     );
 
     body.innerHTML = renderTemplate('binset', 'detail', {
         binsetId: detail.binsetId,
         binsetName: detail.binsetName,
-        totalBinsText: Number(bins.length).toLocaleString('id-ID'),
+        totalBinsText: Number(binDetails.length).toLocaleString('id-ID'),
         statusBadge: formatCell('isActive', detail.isActive),
         binRowsHtml
     });

@@ -306,10 +306,10 @@ INSERT INTO paymentmethod (paymentmethod_id, paymentmethod_code, paymentmethod_n
 (5, 'VOUCHER', 'Voucher Belanja', TRUE)
 ON CONFLICT (paymentmethod_id) DO NOTHING;
 
-INSERT INTO device (device_id, device_code, device_name, site_id, paymentmethod_id, is_active) VALUES
-(1,  'EDC-JKT01-01',  'EDC BCA Kasir 1 JKT01',      1,  2, TRUE),
-(2,  'EDC-JKT01-02',  'EDC Mandiri Kasir 2 JKT01',  1,  3, TRUE),
-(3,  'QRIS-JKT02-01', 'QRIS Dynamic JKT02',         2,  4, TRUE),
+INSERT INTO device (device_id, device_code, device_name, site_id, is_active) VALUES
+(1,  'EDC-JKT01-01',  'EDC BCA Kasir 1 JKT01',      1, TRUE),
+(2,  'EDC-JKT01-02',  'EDC Mandiri Kasir 2 JKT01',  1, TRUE),
+(3,  'QRIS-JKT02-01', 'QRIS Dynamic JKT02',         2, TRUE),
 (4,  'EDC-BDG01-01',  'EDC BCA Kasir 1 BDG01',      3,  2, TRUE),
 (5,  'EDC-SBY01-01',  'EDC BCA Kasir 1 SBY01',      4,  2, TRUE),
 (6,  'QRIS-SBY01-01', 'QRIS Dynamic SBY01',         4,  4, TRUE),
@@ -363,7 +363,8 @@ INSERT INTO role (role_id, role_code, role_name, allow_web_login, allow_view_ite
 (4, 'PARTNER',      'Partner',       TRUE,  FALSE),
 (5, 'MANAGER',      'Manager',       TRUE,  TRUE),
 (6, 'MANAGER-UNIT', 'Manager Unit',  TRUE,  TRUE),
-(7, 'MERCHANDISER', 'Merchandiser',  TRUE,  TRUE)
+(7, 'MERCHANDISER', 'Merchandiser',  TRUE,  TRUE),
+(8, 'MARKETING',    'Marketing',     TRUE,  FALSE)
 ON CONFLICT (role_id) DO UPDATE
 SET role_code            = EXCLUDED.role_code,
     role_name            = EXCLUDED.role_name,

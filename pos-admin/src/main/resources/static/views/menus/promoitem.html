@@ -339,7 +339,7 @@
 
         <div class="col-12 col-lg-6">
             <div class="d-flex justify-content-between align-items-center mb-2">
-                <h6 class="fw-semibold mb-0"><i class="bi bi-credit-card me-1"></i>Scope Pembayaran &amp; BIN</h6>
+                <h6 class="fw-semibold mb-0"><i class="bi bi-credit-card me-1"></i>Scope Metode Pembayaran</h6>
                 <span class="badge text-bg-secondary">{{paymentScopeBadgeText}}</span>
             </div>
             <div class="border rounded-3 p-2 bg-body" style="max-height: 150px; overflow-y: auto;">
@@ -823,18 +823,14 @@
         <div class="tab-pane fade" id="crudPromoPaymentChannelPane" role="tabpanel">
             <div class="row g-3">
                 <div class="col-12 col-lg-7">
-                    <div class="small fw-semibold mb-2">Scope Metode Pembayaran &amp; BIN Kartu <span class="text-body-secondary fw-normal">(kosongkan = semua pembayaran)</span></div>
+                    <div class="small fw-semibold mb-2">Scope Metode Pembayaran <span class="text-body-secondary fw-normal">(kosongkan = semua pembayaran)</span></div>
                     <div class="card border bg-body-tertiary p-2 mb-2">
                         <div class="row g-2 align-items-end">
-                            <div class="col-md-5">
+                            <div class="col-md-9">
                                 <label class="form-label small mb-1">Metode Pembayaran</label>
                                 <select class="form-select form-select-sm" id="promoPaymentMethodSelect"></select>
                             </div>
-                            <div class="col-md-5">
-                                <label class="form-label small mb-1">BIN Set (Opsional)</label>
-                                <select class="form-select form-select-sm" id="promoBinsetSelect"></select>
-                            </div>
-                            <div class="col-md-2">
+                            <div class="col-md-3">
                                 <button type="button" class="btn btn-success btn-sm w-100" id="addDraftPromoPaymentBtn">+ Tambah</button>
                             </div>
                         </div>
@@ -844,7 +840,6 @@
                             <thead>
                                 <tr>
                                     <th>Metode Pembayaran</th>
-                                    <th>BIN Set</th>
                                     <th class="text-end">Aksi</th>
                                 </tr>
                             </thead>
@@ -975,7 +970,6 @@
 <template data-tpl="payment-row">
     <tr>
         <td>{{paymentMethodLabel}}</td>
-        <td>{{binsetLabel}}</td>
         <td class="text-end">
             <button type="button" class="btn btn-outline-danger btn-sm del-draft-payment-btn" data-idx="{{idx}}">Hapus</button>
         </td>
@@ -984,7 +978,7 @@
 
 <template data-tpl="payment-empty">
     <tr>
-        <td colspan="3" class="text-center text-muted py-2">Berlaku untuk semua metode pembayaran.</td>
+        <td colspan="2" class="text-center text-muted py-2">Berlaku untuk semua metode pembayaran.</td>
     </tr>
 </template>
 
@@ -997,7 +991,7 @@
 
 <template data-tpl="detail-payment-item">
     <div class="small py-1 px-2 border-bottom">
-        <strong>{{paymentMethodLabel}}</strong> — <span class="text-body-secondary">{{binsetLabel}}</span>
+        <strong>{{paymentMethodLabel}}</strong>
     </div>
 </template>
 

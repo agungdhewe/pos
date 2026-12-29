@@ -35,15 +35,11 @@ public class DeviceController {
                 d.site_id,
                 s.site_code,
                 s.site_name,
-                d.paymentmethod_id,
-                pm.paymentmethod_code,
-                pm.paymentmethod_name,
                 d.is_active,
                 COALESCE(pay.tx_count, 0) AS total_tx_count,
                 COALESCE(pay.payment_amount, 0) AS total_payment_amount
             FROM device d
             JOIN site s ON s.site_id = d.site_id
-            JOIN paymentmethod pm ON pm.paymentmethod_id = d.paymentmethod_id
             LEFT JOIN (
                 SELECT
                     p.device_id,
@@ -67,11 +63,10 @@ public class DeviceController {
     public List<DeviceRowDto> findAll(
             @RequestParam(required = false) String q,
             @RequestParam(required = false) Integer siteId,
-            @RequestParam(required = false) Short paymentmethodId,
             @RequestParam(required = false) Boolean isActive
     ) {
         List<Object> params = new ArrayList<>();
-        String filterSql = buildFilterSql(q, siteId, paymentmethodId, isActive, params);
+        String filterSql = buildFilterSql(q, siteId, isActive, params);
         return queryRows(BASE_SELECT_SQL + filterSql + " ORDER BY d.device_id ASC", params.toArray());
     }
 
@@ -79,14 +74,13 @@ public class DeviceController {
     public PageResponse<DeviceRowDto> findPaged(
             @RequestParam(required = false) String q,
             @RequestParam(required = false) Integer siteId,
-            @RequestParam(required = false) Short paymentmethodId,
             @RequestParam(required = false) Boolean isActive,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "15") int size
     ) {
         int safeSize = PageResponse.clampSize(size);
         List<Object> filterParams = new ArrayList<>();
-        String filterSql = buildFilterSql(q, siteId, paymentmethodId, isActive, filterParams);
+        String filterSql = buildFilterSql(q, siteId, isActive, filterParams);
 
         Long countRes = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM device d WHERE 1=1" + filterSql,
@@ -166,9 +160,6 @@ public class DeviceController {
                 h.siteId(),
                 h.siteCode(),
                 h.siteName(),
-                h.paymentmethodId(),
-                h.paymentmethodCode(),
-                h.paymentmethodName(),
                 h.isActive(),
                 h.totalTxCount(),
                 h.totalPaymentAmount(),
@@ -194,9 +185,6 @@ public class DeviceController {
         if (req.siteId() == null) {
             return ResponseEntity.badRequest().body("Site device wajib dipilih.");
         }
-        if (req.paymentmethodId() == null) {
-            return ResponseEntity.badRequest().body("Metode pembayaran (Payment Method) wajib dipilih.");
-        }
         boolean active = req.isActive() == null || req.isActive();
 
         try {
@@ -204,13 +192,12 @@ public class DeviceController {
             if (id != null) {
                 int updated = jdbcTemplate.update("""
                         UPDATE device
-                        SET device_code      = ?,
-                            device_name      = ?,
-                            site_id          = ?,
-                            paymentmethod_id = ?,
-                            is_active        = ?
+                        SET device_code = ?,
+                            device_name = ?,
+                            site_id     = ?,
+                            is_active   = ?
                         WHERE device_id = ?
-                        """, code, name, req.siteId(), req.paymentmethodId(), active, id);
+                        """, code, name, req.siteId(), active, id);
                 if (updated == 0) {
                     throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Device ID tidak ditemukan");
                 }
@@ -221,14 +208,14 @@ public class DeviceController {
                 );
                 id = nextId != null ? nextId : 1;
                 jdbcTemplate.update("""
-                        INSERT INTO device (device_id, device_code, device_name, site_id, paymentmethod_id, is_active)
-                        VALUES (?, ?, ?, ?, ?, ?)
-                        """, id, code, name, req.siteId(), req.paymentmethodId(), active);
+                        INSERT INTO device (device_id, device_code, device_name, site_id, is_active)
+                        VALUES (?, ?, ?, ?, ?)
+                        """, id, code, name, req.siteId(), active);
             }
-            return ResponseEntity.ok(new DeviceSavedDto(id, code, name, req.siteId(), req.paymentmethodId(), active));
+            return ResponseEntity.ok(new DeviceSavedDto(id, code, name, req.siteId(), active));
         } catch (DataIntegrityViolationException ex) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body("Kode device sudah digunakan atau referensi Site / Payment Method tidak valid.");
+                    .body("Kode device sudah digunakan atau referensi Site tidak valid.");
         }
     }
 
@@ -250,7 +237,6 @@ public class DeviceController {
     private String buildFilterSql(
             String q,
             Integer siteId,
-            Short paymentmethodId,
             Boolean isActive,
             List<Object> params
     ) {
@@ -264,10 +250,6 @@ public class DeviceController {
         if (siteId != null) {
             sql.append(" AND d.site_id = ?");
             params.add(siteId);
-        }
-        if (paymentmethodId != null) {
-            sql.append(" AND d.paymentmethod_id = ?");
-            params.add(paymentmethodId);
         }
         if (isActive != null) {
             sql.append(" AND d.is_active = ?");
@@ -315,9 +297,6 @@ public class DeviceController {
                         rs.getInt("site_id"),
                         rs.getString("site_code"),
                         rs.getString("site_name"),
-                        rs.getShort("paymentmethod_id"),
-                        rs.getString("paymentmethod_code"),
-                        rs.getString("paymentmethod_name"),
                         rs.getBoolean("is_active"),
                         rs.getLong("total_tx_count"),
                         rs.getBigDecimal("total_payment_amount")
@@ -333,9 +312,6 @@ public class DeviceController {
             Integer siteId,
             String siteCode,
             String siteName,
-            Short paymentmethodId,
-            String paymentmethodCode,
-            String paymentmethodName,
             boolean isActive,
             long totalTxCount,
             BigDecimal totalPaymentAmount
@@ -359,9 +335,6 @@ public class DeviceController {
             Integer siteId,
             String siteCode,
             String siteName,
-            Short paymentmethodId,
-            String paymentmethodCode,
-            String paymentmethodName,
             boolean isActive,
             long totalTxCount,
             BigDecimal totalPaymentAmount,
@@ -373,7 +346,6 @@ public class DeviceController {
             String deviceCode,
             String deviceName,
             Integer siteId,
-            Short paymentmethodId,
             boolean isActive
     ) {}
 
@@ -382,7 +354,6 @@ public class DeviceController {
             String deviceCode,
             String deviceName,
             Integer siteId,
-            Short paymentmethodId,
             Boolean isActive
     ) {}
 }

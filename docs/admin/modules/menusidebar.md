@@ -84,7 +84,7 @@ Mengikuti standar `GEMINI.md`: primary key bertipe integer (`SMALLINT`), tanpa s
 
 ---
 
-## 6. Saran Pengelompokan Awal (25 Menu Saat Ini + `menusidebar`)
+## 6. Saran Pengelompokan Awal (25 Menu Saat Ini + `menusidebar` + `promopayment`)
 
 | Urutan | Kelompok (`group_code`) | Icon | Menu |
 | :---: | :--- | :--- | :--- |
@@ -92,7 +92,7 @@ Mengikuti standar `GEMINI.md`: primary key bertipe integer (`SMALLINT`), tanpa s
 | 1 | **Operasional** (`TRANSACTION`) | `bi-receipt` | `Sales`, `Shift` |
 | 2 | **Master Produk** (`MASTER_PRODUCT`) | `bi-box-seam` | `Unit`, `Partner`, `Brand`, `Group`, `Category`, `Season`, `Master SKU` |
 | 3 | **Toko & Perangkat** (`STORE_POS`) | `bi-shop` | `Site`, `Site Type`, `Site Grade`, `Terminal`, `Payment Method`, `BIN Set`, `Device` |
-| 4 | **Promo & Harga** (`PROMO_PRICE`) | `bi-tags` | `Promo Item`, `Harga per Site` |
+| 4 | **Promo & Harga** (`PROMO_PRICE`) | `bi-tags` | `Promo Item`, `Promo Payment`, `Harga per Site` |
 | 5 | **Pengguna & Akses** (`PEOPLE_ACCESS`) | `bi-shield-lock` | `User` *(Wajib ADMIN)*, `Role` *(Wajib ADMIN)*, `Menu Sidebar` *(Wajib ADMIN)*, `Salesperson`, `Customer` |
 | 6 | **Laporan & Audit** (`REPORT_AUDIT`) | `bi-bar-chart-line` | `Laporan`, `Audit Log` |
 

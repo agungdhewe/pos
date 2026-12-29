@@ -29,6 +29,7 @@ import './menus/user.js';
 import './menus/salesperson.js';
 import './menus/customer.js';
 import './menus/promoitem.js';
+import './menus/promopayment.js';
 import './menus/role.js';
 import './menus/menusidebar.js';
 import './menus/sitePrice.js';

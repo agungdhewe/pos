@@ -12,6 +12,8 @@
 ## 2. Entitas, Relasi & Aturan Data
 - **Tabel / Entitas utama:** `binset` (`binset_id` `SMALLINT` PK via `GREATEST(nextval('binset_id_seq')::smallint, MAX(binset_id)+1)`, `binset_name` unique maks. 60, `is_active`).
 - **Tabel anak:** `bin (binset_id, bin_number)` dengan FK `bin.binset_id -> binset.binset_id ON DELETE CASCADE`.
+  - **Satu `bin_number` dapat masuk ke lebih dari satu `binset`** (PK komposit `(binset_id, bin_number)`).
+- **Direferensikan oleh:** `paymentmethod_binset.binset_id` (`V9`, lihat [paymentmethod.md](paymentmethod.md)).
 
 ---
 
@@ -28,13 +30,14 @@
   - **Minimal 1 BIN valid wajib ada** (`400`).
 - Simpan mengganti penuh seluruh baris `bin` milik `binset_id` secara transaksional (`DELETE` lalu `INSERT` terurut).
 - Duplikasi `binset_name` mengembalikan `409 Conflict`.
-- Filter pencarian `q` mencocokkan `binset_name` **atau** `bin.bin_number`.
+- Filter pencarian `q` mencocokkan `binset_name` **atau** `bin.bin_number` (*search by BIN*).
+- **Informasi lintas binset:** saat menampilkan daftar/detail `binset`, backend mengembalikan `binDetails` yang memuat **`binsetCount`** (jumlah total `binset` yang memuat `bin_number` tersebut, termasuk dirinya sendiri) dan `otherBinsetNames` sehingga user mengetahui jika BIN terdaftar di lebih dari satu `binset`.
 
 ---
 
 ## 5. Kebijakan Penghapusan (*Soft Delete* / *Hard Delete*)
 - **Hard Delete** (`DELETE /api/admin/binsets/{id}`); baris anak di `bin` otomatis ikut terhapus (`ON DELETE CASCADE`).
-- `404` jika tidak ada; `409 Conflict` jika masih direferensikan oleh tabel lain.
+- `404` jika tidak ada; `409 Conflict` jika masih direferensikan oleh tabel lain (termasuk `paymentmethod_binset` atau `bin_number` yang sedang dirujuk oleh `promopayment_exclude_bin` pada `promopayment` aktif).
 
 ---
 

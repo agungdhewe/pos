@@ -1,4 +1,3 @@
-import { loadPaymentMethods } from '../core/cache.js';
 import { formatCell } from '../core/format.js';
 import { registerMenu } from '../core/registry.js';
 import { loadTab } from '../core/router.js';
@@ -37,9 +36,6 @@ export async function showDeviceDetail(row) {
         deviceCode: detail.deviceCode,
         deviceName: detail.deviceName,
         siteText: detail.siteCode ? `${detail.siteCode} — ${detail.siteName}` : detail.siteId,
-        paymentMethodText: detail.paymentmethodCode
-            ? `${detail.paymentmethodCode} — ${detail.paymentmethodName}`
-            : detail.paymentmethodId,
         statusBadge: formatCell('isActive', detail.isActive),
         totalTxCountText: Number(detail.totalTxCount ?? 0).toLocaleString('id-ID'),
         totalPaymentAmountText: Number(detail.totalPaymentAmount ?? 0).toLocaleString('id-ID'),
@@ -53,11 +49,9 @@ registerMenu('device', {
     buildParams(params) {
         const q = document.getElementById('deviceSearch')?.value.trim() || '';
         const siteId = document.getElementById('deviceSiteFilter')?.value || '';
-        const paymentmethodId = document.getElementById('devicePmFilter')?.value || '';
         const isActive = document.getElementById('deviceActiveFilter')?.value ?? '';
         if (q) params.set('q', q);
         if (siteId) params.set('siteId', siteId);
-        if (paymentmethodId) params.set('paymentmethodId', paymentmethodId);
         if (isActive !== '') params.set('isActive', isActive);
     },
     bindActions(container, rows) {
@@ -65,10 +59,7 @@ registerMenu('device', {
             btn.addEventListener('click', () => showDeviceDetail(rows[Number(btn.dataset.idx)]));
         });
     },
-    async renderForm(body, row, isEdit) {
-        if (!state.allPaymentMethodsCache.length) {
-            await loadPaymentMethods();
-        }
+    renderForm(body, row, isEdit) {
         body.innerHTML = renderTemplate('device', 'form', {
             isEdit,
             deviceId: row?.deviceId ?? ''
@@ -84,22 +75,11 @@ registerMenu('device', {
             );
         }
 
-        const pmSel = document.getElementById('crudDevicePmSelect');
-        if (pmSel) {
-            pmSel.replaceChildren(
-                ...state.allPaymentMethodsCache.map(pm => {
-                    const label = `${pm.paymentmethodCode} — ${pm.paymentmethodName}${pm.isActive === false ? ' (Nonaktif)' : ''}`;
-                    return new Option(label, String(pm.paymentmethodId), false, pm.paymentmethodId === row?.paymentmethodId);
-                })
-            );
-        }
-
         if (row) {
             fillForm(body, {
                 deviceCode: row.deviceCode ?? '',
                 deviceName: row.deviceName ?? '',
                 siteId: row.siteId ?? '',
-                paymentmethodId: row.paymentmethodId ?? '',
                 isActive: row.isActive !== false
             });
         }
@@ -109,7 +89,6 @@ registerMenu('device', {
         payload.deviceCode = payload.deviceCode ? String(payload.deviceCode).trim() : '';
         payload.deviceName = payload.deviceName ? String(payload.deviceName).trim() : '';
         payload.siteId = Number(payload.siteId);
-        payload.paymentmethodId = Number(payload.paymentmethodId);
     },
     describeForDelete(row) {
         return `Device: ${row.deviceCode} — ${row.deviceName} (#${row.deviceId})`;
@@ -122,10 +101,6 @@ registerMenu('device', {
             loadTab('device');
         });
         document.getElementById('deviceSiteFilter').addEventListener('change', () => {
-            resetTabPage('device');
-            loadTab('device');
-        });
-        document.getElementById('devicePmFilter').addEventListener('change', () => {
             resetTabPage('device');
             loadTab('device');
         });
@@ -142,7 +117,6 @@ registerMenu('device', {
         document.getElementById('deviceResetBtn').addEventListener('click', () => {
             document.getElementById('deviceSearch').value = '';
             document.getElementById('deviceSiteFilter').value = '';
-            document.getElementById('devicePmFilter').value = '';
             document.getElementById('deviceActiveFilter').value = '';
             resetTabPage('device');
             loadTab('device');

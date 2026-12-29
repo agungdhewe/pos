@@ -8,7 +8,8 @@ import { buildPaginationFooterHtml } from './ui.js';
 export function canEditTab(tab) {
     if (!EDITABLE_TABS.includes(tab)) return false;
     if (state.isAdmin) return true;
-    return state.userRoleCode === 'PARTNER' && (tab === 'sku' || tab === 'promoitem');
+    if (state.userRoleCode === 'PARTNER' && (tab === 'sku' || tab === 'promoitem')) return true;
+    return state.userRoleCode === 'MARKETING' && tab === 'promopayment';
 }
 
 let crudActionHandler = null;

@@ -294,8 +294,7 @@ export async function showPromoDetail(row) {
 
         const detailPaymentsHtml = payments.length > 0
             ? renderList('promoitem', 'detail-payment-item', payments, py => ({
-                paymentMethodLabel: `${py.paymentMethodCode} — ${py.paymentMethodName}`,
-                binsetLabel: py.binsetName ? `BIN: ${py.binsetName}` : 'Semua BIN'
+                paymentMethodLabel: `${py.paymentMethodCode} — ${py.paymentMethodName}`
             }))
             : renderTemplate('promoitem', 'detail-payment-all', {});
 
@@ -488,9 +487,7 @@ registerMenu('promoitem', {
             })),
             draftPayments: (detail?.payments || []).map(py => ({
                 paymentMethodId: Number(py.paymentMethodId),
-                paymentMethodLabel: `${py.paymentMethodCode} — ${py.paymentMethodName}`,
-                binsetId: py.binsetId != null ? Number(py.binsetId) : null,
-                binsetLabel: py.binsetName || 'Semua BIN'
+                paymentMethodLabel: `${py.paymentMethodCode} — ${py.paymentMethodName}`
             })),
             selectedChannelIds: new Set((detail?.channels || []).map(ch => Number(ch.channelId)))
         };
@@ -1306,18 +1303,12 @@ registerMenu('promoitem', {
         costBearerSel?.addEventListener('change', () => syncCostBearerUi(true));
         syncCostBearerUi(false);
 
-        // Tab 5: Payment Methods, BIN & Channels
+        // Tab 5: Payment Methods & Channels
         const pmSel = document.getElementById('promoPaymentMethodSelect');
-        const bsSel = document.getElementById('promoBinsetSelect');
         if (pmSel) {
             pmSel.replaceChildren(
+                new Option('-- Pilih Metode Pembayaran --', ''),
                 ...(options.paymentMethods || []).map(pm => new Option(`${pm.paymentMethodCode} — ${pm.paymentMethodName}`, String(pm.paymentMethodId)))
-            );
-        }
-        if (bsSel) {
-            bsSel.replaceChildren(
-                new Option('Semua BIN', ''),
-                ...(options.binsets || []).map(bs => new Option(bs.binsetName, String(bs.binsetId)))
             );
         }
         const updatePayChBadge = () => {
@@ -1336,8 +1327,7 @@ registerMenu('promoitem', {
                 activeFormState.draftPayments,
                 (py, idx) => ({
                     idx,
-                    paymentMethodLabel: py.paymentMethodLabel,
-                    binsetLabel: py.binsetLabel || 'Semua BIN'
+                    paymentMethodLabel: py.paymentMethodLabel
                 }),
                 'payment-empty'
             );
@@ -1350,15 +1340,19 @@ registerMenu('promoitem', {
         };
         document.getElementById('addDraftPromoPaymentBtn')?.addEventListener('click', () => {
             const pmId = pmSel?.value ? Number(pmSel.value) : null;
-            if (!pmId) return;
-            const bsId = bsSel?.value ? Number(bsSel.value) : null;
+            if (!pmId) {
+                showNotice('Pilih metode pembayaran terlebih dahulu.', 'warning');
+                pmSel?.focus();
+                return;
+            }
             const pmLabel = pmSel.options[pmSel.selectedIndex]?.text || `#${pmId}`;
-            const bsLabel = bsId ? (bsSel.options[bsSel.selectedIndex]?.text || `BIN #${bsId}`) : 'Semua BIN';
+            if (activeFormState.draftPayments.some(py => Number(py.paymentMethodId) === pmId)) {
+                showNotice('Metode pembayaran tersebut sudah ada di daftar.', 'warning');
+                return;
+            }
             activeFormState.draftPayments.push({
                 paymentMethodId: pmId,
-                paymentMethodLabel: pmLabel,
-                binsetId: bsId,
-                binsetLabel: bsLabel
+                paymentMethodLabel: pmLabel
             });
             renderDraftPaymentsTable();
         });
@@ -1509,8 +1503,7 @@ registerMenu('promoitem', {
             discountValue: Number(tr.discountValue)
         }));
         payload.payments = activeFormState.draftPayments.map(py => ({
-            paymentMethodId: Number(py.paymentMethodId),
-            binsetId: py.binsetId != null ? Number(py.binsetId) : null
+            paymentMethodId: Number(py.paymentMethodId)
         }));
         payload.channelIds = Array.from(activeFormState.selectedChannelIds);
         return true;
