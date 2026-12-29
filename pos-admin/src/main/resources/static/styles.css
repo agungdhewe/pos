@@ -571,6 +571,44 @@ body.app-shell > footer {
     #promoRulesModal .modal-maximize-btn {
         display: none !important;
     }
+
+    /* Jarak baris daftar lebih lega di tampilan mobile agar tidak desak-desakan */
+    .table-grid-scroll .table > thead > tr > th {
+        padding-top: 0.65rem;
+        padding-bottom: 0.65rem;
+    }
+
+    .table-grid-scroll .table > tbody > tr > td {
+        padding-top: 0.85rem;
+        padding-bottom: 0.85rem;
+    }
+
+    .modal-body .table-sm > thead > tr > th {
+        padding-top: 0.5rem;
+        padding-bottom: 0.5rem;
+    }
+
+    .modal-body .table-sm > tbody > tr > td {
+        padding-top: 0.65rem;
+        padding-bottom: 0.65rem;
+    }
+
+    /* Jarak antar bagian/tabel di dalam dialog detail pada tampilan mobile */
+    #skuDetailBody .bg-body-tertiary .row.g-3 {
+        --bs-gutter-y: 1rem;
+    }
+
+    #skuDetailBody > .row.mb-4 {
+        margin-bottom: 2rem !important;
+    }
+
+    #skuDetailBody .table-responsive.mb-4 {
+        margin-bottom: 4.125rem !important;
+    }
+
+    #skuDetailBody > .row.g-3 {
+        --bs-gutter-y: 3.75rem;
+    }
 }
 
 body.modal-resizing {

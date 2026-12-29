@@ -90,7 +90,7 @@ export async function showPartnerDetail(row) {
 registerMenu('partner', {
     title: 'Partner',
     url: '/api/admin/partners',
-    cols: ['partnerId', 'partnerName', 'totalBrands', 'totalSkus', 'totalPromos', 'totalSalespersons', 'totalUsers', 'isActive'],
+    cols: ['rowNumber', 'partnerName', 'totalBrands', 'totalSkus', 'totalPromos', 'totalSalespersons', 'totalUsers', 'isActive'],
     editable: true,
     paginatedLabel: 'Partner',
     filterBarId: 'partnerFilterBar',

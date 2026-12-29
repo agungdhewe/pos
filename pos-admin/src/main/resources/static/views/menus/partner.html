@@ -12,15 +12,15 @@
     </div>
 </template>
 
-<!-- Judul Kolom Grid (data-col = nama field pada endpoints.partner.cols di config.js) -->
+<!-- Judul Kolom Grid (data-col = nama field pada cols di partner.js) -->
 <template data-tpl="columns">
-    <th data-col="partnerId">ID</th>
-    <th data-col="partnerName">Name</th>
-    <th data-col="totalBrands">Brands</th>
-    <th data-col="totalSkus">SKUs</th>
-    <th data-col="totalPromos">Promos</th>
-    <th data-col="totalSalespersons">Sales Persons</th>
-    <th data-col="totalUsers">Users</th>
+    <th data-col="rowNumber" class="text-center d-none d-md-table-cell">No</th>
+    <th data-col="partnerName">Partner Name</th>
+    <th data-col="totalBrands" class="d-none d-md-table-cell">Brands</th>
+    <th data-col="totalSkus" class="d-none d-md-table-cell">SKUs</th>
+    <th data-col="totalPromos" class="d-none d-md-table-cell">Promos</th>
+    <th data-col="totalSalespersons" class="d-none d-md-table-cell">Sales Persons</th>
+    <th data-col="totalUsers" class="d-none d-md-table-cell">Users</th>
     <th data-col="isActive">Status</th>
 </template>
 
@@ -91,11 +91,11 @@
         <table class="table table-sm table-bordered align-middle mb-0">
             <thead>
                 <tr>
-                    <th>ID</th>
-                    <th>Kode Brand</th>
+                    <th class="d-none d-md-table-cell">ID</th>
+                    <th class="d-none d-md-table-cell">Kode Brand</th>
                     <th>Nama Brand</th>
-                    <th>Unit</th>
-                    <th class="text-end">Jumlah SKU</th>
+                    <th class="d-none d-md-table-cell">Unit</th>
+                    <th class="text-end d-none d-md-table-cell">Jumlah SKU</th>
                     <th>Status</th>
                 </tr>
             </thead>
@@ -113,7 +113,7 @@
                 <table class="table table-sm table-bordered align-middle mb-0">
                     <thead>
                         <tr>
-                            <th>Username</th>
+                            <th class="d-none d-md-table-cell">Username</th>
                             <th>Nama Lengkap</th>
                             <th>Status</th>
                         </tr>
@@ -131,9 +131,9 @@
                 <table class="table table-sm table-bordered align-middle mb-0">
                     <thead>
                         <tr>
-                            <th>Kode SPG</th>
+                            <th class="d-none d-md-table-cell">Kode SPG</th>
                             <th>Nama</th>
-                            <th>Site</th>
+                            <th class="d-none d-md-table-cell">Site</th>
                             <th>Status</th>
                         </tr>
                     </thead>
@@ -146,11 +146,11 @@
 
 <template data-tpl="brand-row">
     <tr>
-        <td>#{{brandId}}</td>
-        <td><code>{{brandCode}}</code></td>
+        <td class="d-none d-md-table-cell">#{{brandId}}</td>
+        <td class="d-none d-md-table-cell"><code>{{brandCode}}</code></td>
         <td class="fw-medium">{{brandName}}</td>
-        <td><span class="badge text-bg-light border text-dark">{{unitCode}}</span></td>
-        <td class="text-end">{{skuCountText}}</td>
+        <td class="d-none d-md-table-cell"><span class="badge text-bg-light border text-dark">{{unitCode}}</span></td>
+        <td class="text-end d-none d-md-table-cell">{{skuCountText}}</td>
         <td>{{{statusBadge}}}</td>
     </tr>
 </template>
@@ -163,7 +163,7 @@
 
 <template data-tpl="user-row">
     <tr>
-        <td><code>{{username}}</code></td>
+        <td class="d-none d-md-table-cell"><code>{{username}}</code></td>
         <td>{{fullName}}</td>
         <td>{{{statusBadge}}}</td>
     </tr>
@@ -177,9 +177,9 @@
 
 <template data-tpl="sp-row">
     <tr>
-        <td><code>{{salespersonCode}}</code></td>
+        <td class="d-none d-md-table-cell"><code>{{salespersonCode}}</code></td>
         <td>{{salespersonName}}</td>
-        <td>{{siteCode}}</td>
+        <td class="d-none d-md-table-cell">{{siteCode}}</td>
         <td>{{{statusBadge}}}</td>
     </tr>
 </template>
