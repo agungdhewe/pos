@@ -34,6 +34,7 @@
 ---
 
 ## 6. Pengingat & Catatan Teknis
+- **Aksi Dialog View:** *(mis. `Edit`, `Approve`, `Return`, `Reject`, atau *read-only* tanpa footer; ikuti standar di `docs/admin/business-rules.md` bagian 6)*
 - *(Catatan sinkronisasi `sync_version` / `pos-api` / `pos-desktop`, perilaku UI khusus, dan hal-hal yang perlu diwaspadai saat pengembangan)*
 
 ---

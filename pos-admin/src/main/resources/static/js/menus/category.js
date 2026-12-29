@@ -1,3 +1,4 @@
+import { renderStandardDetailEditFooter } from '../core/crud.js';
 import { formatCell } from '../core/format.js';
 import { registerMenu } from '../core/registry.js';
 import { loadTab } from '../core/router.js';
@@ -45,6 +46,7 @@ export async function showCategoryDetail(row) {
         totalSkusText: Number(d.totalSkus ?? 0).toLocaleString('id-ID'),
         statusBadge: formatCell('isActive', d.isActive)
     });
+    renderStandardDetailEditFooter('category', d, () => showCategoryDetail(row));
 }
 
 registerMenu('category', {

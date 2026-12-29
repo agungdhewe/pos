@@ -186,6 +186,17 @@ export function showActionConfirmDialog({
     });
 }
 
+function formatCompactTotal(total) {
+    const n = Number(total ?? 0);
+    if (n >= 1000000) {
+        return `${(n / 1000000).toLocaleString('id-ID', { maximumFractionDigits: 1 })} jt`;
+    }
+    if (n >= 1000) {
+        return `${(n / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 })} rb`;
+    }
+    return n.toLocaleString('id-ID');
+}
+
 export function buildPaginationFooterHtml(meta, entityLabel) {
     const page = meta.page ?? 0;
     const size = meta.size ?? 25;
@@ -193,15 +204,16 @@ export function buildPaginationFooterHtml(meta, entityLabel) {
     const totalPages = Math.max(meta.totalPages ?? 1, 1);
     const startItem = totalElements === 0 ? 0 : (page * size) + 1;
     const endItem = Math.min((page + 1) * size, totalElements);
+    const compactTotal = formatCompactTotal(totalElements);
 
     const pageItems = [];
     const pushPage = p => {
-        pageItems.push(`<li class="page-item ${p === page ? 'active' : ''}">
+        pageItems.push(`<li class="page-item d-none d-md-block ${p === page ? 'active' : ''}">
             <button type="button" class="page-link table-page-btn" data-page="${p}">${p + 1}</button>
         </li>`);
     };
     const pushEllipsis = () => {
-        pageItems.push('<li class="page-item disabled"><span class="page-link">&hellip;</span></li>');
+        pageItems.push('<li class="page-item d-none d-md-block disabled"><span class="page-link">&hellip;</span></li>');
     };
 
     if (totalPages <= 7) {
@@ -221,16 +233,17 @@ export function buildPaginationFooterHtml(meta, entityLabel) {
         .join('');
 
     return `
-        <div class="table-grid-pagination flex-shrink-0 border-top px-2 px-sm-3 py-2 d-flex flex-wrap justify-content-between align-items-center gap-2 bg-body rounded-bottom">
-            <div class="d-flex flex-wrap align-items-center gap-2 small text-body-secondary">
-                <span>Menampilkan <strong class="text-body">${startItem.toLocaleString('id-ID')}&ndash;${endItem.toLocaleString('id-ID')}</strong> dari <strong class="text-body">${totalElements.toLocaleString('id-ID')}</strong> ${entityLabel} <span class="ms-1">(Hal. ${page + 1} / ${totalPages.toLocaleString('id-ID')})</span></span>
-                <select id="tablePageSizeSelect" class="form-select form-select-sm w-auto" aria-label="Jumlah baris per halaman">
+        <div class="table-grid-pagination flex-shrink-0 border-top px-2 px-sm-3 py-2 d-flex flex-nowrap flex-md-wrap justify-content-between align-items-center gap-2 bg-body rounded-bottom">
+            <div class="d-flex flex-nowrap flex-md-wrap align-items-center gap-2 small text-body-secondary min-w-0">
+                <span class="d-none d-md-inline order-md-1">Menampilkan <strong class="text-body">${startItem.toLocaleString('id-ID')}&ndash;${endItem.toLocaleString('id-ID')}</strong> dari <strong class="text-body">${totalElements.toLocaleString('id-ID')}</strong> ${entityLabel} <span class="ms-1">(Hal. ${page + 1} / ${totalPages.toLocaleString('id-ID')})</span></span>
+                <select id="tablePageSizeSelect" class="form-select form-select-sm w-auto order-1 order-md-2 flex-shrink-0" aria-label="Jumlah baris per halaman">
                     ${sizeOptions}
                 </select>
+                <span class="d-md-none order-2 text-nowrap text-truncate"><strong class="text-body">${startItem.toLocaleString('id-ID')}&ndash;${endItem.toLocaleString('id-ID')}</strong> / ${compactTotal}</span>
             </div>
-            <nav aria-label="Navigasi halaman ${entityLabel}">
+            <nav aria-label="Navigasi halaman ${entityLabel}" class="flex-shrink-0">
                 <ul class="pagination pagination-sm mb-0">
-                    <li class="page-item ${page <= 0 ? 'disabled' : ''}">
+                    <li class="page-item d-none d-md-block ${page <= 0 ? 'disabled' : ''}">
                         <button type="button" class="page-link table-page-btn" data-page="0" title="Halaman Pertama">&laquo;</button>
                     </li>
                     <li class="page-item ${page <= 0 ? 'disabled' : ''}">
@@ -240,7 +253,7 @@ export function buildPaginationFooterHtml(meta, entityLabel) {
                     <li class="page-item ${page >= totalPages - 1 ? 'disabled' : ''}">
                         <button type="button" class="page-link table-page-btn" data-page="${page + 1}" title="Berikutnya">&rsaquo;</button>
                     </li>
-                    <li class="page-item ${page >= totalPages - 1 ? 'disabled' : ''}">
+                    <li class="page-item d-none d-md-block ${page >= totalPages - 1 ? 'disabled' : ''}">
                         <button type="button" class="page-link table-page-btn" data-page="${totalPages - 1}" title="Halaman Terakhir">&raquo;</button>
                     </li>
                 </ul>
@@ -924,5 +937,170 @@ export function enhanceSearchableBrandSelect(selectEl, {
         placeholderText,
         isFilterBar
     });
+}
+
+let detailModalResetBound = false;
+
+export function renderDetailFooterActions(actions = []) {
+    const modalEl = document.getElementById('skuDetailModal');
+    const footerEl = document.getElementById('skuDetailFooter');
+    if (!footerEl) return;
+
+    if (modalEl && !detailModalResetBound) {
+        detailModalResetBound = true;
+        modalEl.addEventListener('hidden.bs.modal', () => {
+            footerEl.replaceChildren();
+            footerEl.classList.add('d-none');
+        });
+    }
+
+    footerEl.replaceChildren();
+    const validActions = (Array.isArray(actions) ? actions : []).filter(a => a && a.label);
+    if (validActions.length === 0) {
+        footerEl.classList.add('d-none');
+        return;
+    }
+
+    validActions.forEach(action => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `btn btn-sm ${action.btnClass || 'btn-primary'}`;
+        if (action.title) btn.title = action.title;
+        if (action.disabled) btn.disabled = true;
+
+        if (action.icon) {
+            const iconEl = document.createElement('i');
+            iconEl.className = `bi ${action.icon} me-1`;
+            btn.appendChild(iconEl);
+        }
+        btn.appendChild(document.createTextNode(action.label));
+
+        if (typeof action.onClick === 'function') {
+            btn.addEventListener('click', ev => action.onClick(btn, ev));
+        }
+        footerEl.appendChild(btn);
+    });
+    footerEl.classList.remove('d-none');
+}
+
+export function closeDetailModalAndRun(callback) {
+    const modalEl = document.getElementById('skuDetailModal');
+    if (!modalEl || !modalEl.classList.contains('show')) {
+        if (typeof callback === 'function') callback();
+        return;
+    }
+    modalEl.addEventListener('hidden.bs.modal', () => {
+        if (typeof callback === 'function') callback();
+    }, { once: true });
+    bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+}
+
+export function switchDetailToModal(targetModalEl, triggerEl = null) {
+    const detailEl = document.getElementById('skuDetailModal');
+    const targetInstance = targetModalEl ? bootstrap.Modal.getOrCreateInstance(targetModalEl) : null;
+    if (!detailEl || !detailEl.classList.contains('show')) {
+        targetInstance?.show();
+        return;
+    }
+
+    const triggerRect = triggerEl?.getBoundingClientRect?.() || null;
+    const prefersReducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+    const detailInstance = bootstrap.Modal.getOrCreateInstance(detailEl);
+    const hadFade = detailEl.classList.contains('fade');
+    const hadBackdropAnim = Boolean(detailInstance?._backdrop?._config?.isAnimated);
+    const targetHadBackdropAnim = Boolean(targetInstance?._backdrop?._config?.isAnimated);
+
+    if (targetModalEl && triggerRect && !prefersReducedMotion) {
+        targetModalEl.classList.add('modal-origin-swap');
+    }
+    if (targetInstance?._backdrop?._config) {
+        targetInstance._backdrop._config.isAnimated = false;
+    }
+
+    if (targetInstance) {
+        targetInstance.show();
+    }
+
+    detailEl.classList.remove('fade');
+    if (detailInstance?._backdrop?._config) {
+        detailInstance._backdrop._config.isAnimated = false;
+    }
+    detailInstance.hide();
+
+    if (hadFade) detailEl.classList.add('fade');
+    if (detailInstance?._backdrop?._config) {
+        detailInstance._backdrop._config.isAnimated = hadBackdropAnim;
+    }
+    if (targetInstance?._backdrop?._config) {
+        targetInstance._backdrop._config.isAnimated = targetHadBackdropAnim;
+    }
+
+    if (targetModalEl && document.querySelector('.modal.show')) {
+        document.body.classList.add('modal-open');
+        document.body.style.overflow = 'hidden';
+    }
+
+    if (targetModalEl && triggerRect && !prefersReducedMotion) {
+        const dialog = targetModalEl.querySelector('.modal-dialog');
+        const dialogRect = dialog?.getBoundingClientRect?.();
+        if (dialog && typeof dialog.animate === 'function' && dialogRect && dialogRect.width > 0 && dialogRect.height > 0) {
+            const originX = (triggerRect.left + triggerRect.width / 2) - (dialogRect.left + dialogRect.width / 2);
+            const originY = (triggerRect.top + triggerRect.height / 2) - (dialogRect.top + dialogRect.height / 2);
+            const anim = dialog.animate(
+                [
+                    { transform: `translate(${Math.round(originX)}px, ${Math.round(originY)}px) scale(0.18)`, opacity: 0.25 },
+                    { transform: 'translate(0px, 0px) scale(1)', opacity: 1 }
+                ],
+                {
+                    duration: 240,
+                    easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                    fill: 'none'
+                }
+            );
+            const cleanup = () => targetModalEl.classList.remove('modal-origin-swap');
+            anim.onfinish = cleanup;
+            anim.oncancel = cleanup;
+        } else {
+            targetModalEl.classList.remove('modal-origin-swap');
+        }
+    }
+}
+
+export function switchModalToDetail(sourceModalEl, reopenDetailFn) {
+    const detailEl = document.getElementById('skuDetailModal');
+    if (!sourceModalEl || !sourceModalEl.classList.contains('show')) {
+        if (typeof reopenDetailFn === 'function') reopenDetailFn();
+        return;
+    }
+
+    const sourceInstance = bootstrap.Modal.getOrCreateInstance(sourceModalEl);
+    const hadFade = sourceModalEl.classList.contains('fade');
+    const hadBackdropAnim = Boolean(sourceInstance?._backdrop?._config?.isAnimated);
+
+    if (typeof reopenDetailFn === 'function') {
+        reopenDetailFn();
+    } else if (detailEl) {
+        bootstrap.Modal.getOrCreateInstance(detailEl).show();
+    }
+
+    const detailInstance = detailEl ? bootstrap.Modal.getOrCreateInstance(detailEl) : null;
+    if (detailInstance?._backdrop?._config) {
+        detailInstance._backdrop._config.isAnimated = false;
+    }
+
+    sourceModalEl.classList.remove('fade');
+    if (sourceInstance?._backdrop?._config) {
+        sourceInstance._backdrop._config.isAnimated = false;
+    }
+    sourceInstance.hide();
+
+    if (hadFade) sourceModalEl.classList.add('fade');
+    if (sourceInstance?._backdrop?._config) {
+        sourceInstance._backdrop._config.isAnimated = hadBackdropAnim;
+    }
+    if (detailEl && document.querySelector('.modal.show')) {
+        document.body.classList.add('modal-open');
+        document.body.style.overflow = 'hidden';
+    }
 }
 

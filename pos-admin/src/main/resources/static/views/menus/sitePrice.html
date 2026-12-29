@@ -12,4 +12,39 @@
     <th data-col="discvalue">Disc Value</th>
     <th data-col="effectiveFrom">Effective From</th>
     <th data-col="effectiveTo">Effective To</th>
-</template>     
+</template>
+
+<template data-tpl="col-skuName">
+    <a href="#" class="fw-semibold grid-view-link view-siteprice-link" data-idx="{{idx}}">{{skuName}}</a>
+</template>
+
+<template data-tpl="detail">
+    <div class="bg-body-tertiary rounded-3 p-3">
+        <div class="row g-3 small">
+            <div class="col-6 col-md-4">
+                <div class="text-body-secondary">Site Code</div>
+                <div class="fw-semibold">{{siteCode}}</div>
+            </div>
+            <div class="col-6 col-md-4">
+                <div class="text-body-secondary">SKU Code</div>
+                <div class="fw-semibold"><code>{{skuCode}}</code></div>
+            </div>
+            <div class="col-12 col-md-4">
+                <div class="text-body-secondary">SKU Name</div>
+                <div class="fw-semibold">{{skuName}}</div>
+            </div>
+            <div class="col-6 col-md-4">
+                <div class="text-body-secondary">Sell Price</div>
+                <div class="fw-semibold">Rp {{sellpriceText}}</div>
+            </div>
+            <div class="col-6 col-md-4">
+                <div class="text-body-secondary">Discount</div>
+                <div class="fw-semibold">{{disctype}} ({{discvalue}})</div>
+            </div>
+            <div class="col-12 col-md-4">
+                <div class="text-body-secondary">Periode Berlaku</div>
+                <div class="fw-semibold">{{effectiveFromText}} s/d {{effectiveToText}}</div>
+            </div>
+        </div>
+    </div>
+</template>

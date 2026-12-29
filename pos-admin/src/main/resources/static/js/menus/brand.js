@@ -1,3 +1,4 @@
+import { renderStandardDetailEditFooter } from '../core/crud.js';
 import { buildUnitSelectOptions, formatCell, populatePartnerSelectEl } from '../core/format.js';
 import { registerMenu } from '../core/registry.js';
 import { loadTab } from '../core/router.js';
@@ -50,6 +51,7 @@ export async function showBrandDetail(brandRow) {
         siteCount: sites.length,
         siteRowsHtml
     });
+    renderStandardDetailEditFooter('brand', brandRow, () => showBrandDetail(brandRow));
 }
 
 registerMenu('brand', {

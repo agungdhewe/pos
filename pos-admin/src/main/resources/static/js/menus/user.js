@@ -1,4 +1,5 @@
 import { loadPartners, loadRoles, loadSites, loadUnits } from '../core/cache.js';
+import { renderStandardDetailEditFooter } from '../core/crud.js';
 import { formatCell, formatRelativeLogin, populatePartnerSelectEl } from '../core/format.js';
 import { registerMenu } from '../core/registry.js';
 import { loadTab } from '../core/router.js';
@@ -549,6 +550,7 @@ export async function showUserDetail(userRow) {
         unitRowsHtml,
         siteRowsHtml
     });
+    renderStandardDetailEditFooter('user', u, () => showUserDetail(userRow));
 }
 
 registerMenu('user', {

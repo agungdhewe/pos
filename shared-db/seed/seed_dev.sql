@@ -310,19 +310,19 @@ INSERT INTO device (device_id, device_code, device_name, site_id, is_active) VAL
 (1,  'EDC-JKT01-01',  'EDC BCA Kasir 1 JKT01',      1, TRUE),
 (2,  'EDC-JKT01-02',  'EDC Mandiri Kasir 2 JKT01',  1, TRUE),
 (3,  'QRIS-JKT02-01', 'QRIS Dynamic JKT02',         2, TRUE),
-(4,  'EDC-BDG01-01',  'EDC BCA Kasir 1 BDG01',      3,  2, TRUE),
-(5,  'EDC-SBY01-01',  'EDC BCA Kasir 1 SBY01',      4,  2, TRUE),
-(6,  'QRIS-SBY01-01', 'QRIS Dynamic SBY01',         4,  4, TRUE),
-(7,  'EDC-JKT03-01',  'EDC BCA Kasir 1 JKT03',      5,  2, TRUE),
-(8,  'EDC-JKT04-01',  'EDC Mandiri Kasir 1 JKT04',  6,  3, TRUE),
-(9,  'EDC-JKT05-01',  'EDC BCA Kasir 1 JKT05',      7,  2, TRUE),
-(10, 'QRIS-DPK01-01', 'QRIS Dynamic DPK01',         8,  4, TRUE),
-(11, 'EDC-TGR01-01',  'EDC BCA Kasir 1 TGR01',      9,  2, TRUE),
-(12, 'EDC-BGR01-01',  'EDC Mandiri Kasir 1 BGR01',  10, 3, TRUE),
-(13, 'EDC-SMG01-01',  'EDC BCA Kasir 1 SMG01',      11, 2, TRUE),
-(14, 'QRIS-SOL01-01', 'QRIS Dynamic SOL01',         12, 4, TRUE),
-(15, 'EDC-MKS01-01',  'EDC BCA Kasir 1 MKS01',      13, 2, TRUE),
-(16, 'EDC-MDN01-01',  'EDC Mandiri Kasir 1 MDN01',  14, 3, TRUE)
+(4,  'EDC-BDG01-01',  'EDC BCA Kasir 1 BDG01',      3, TRUE),
+(5,  'EDC-SBY01-01',  'EDC BCA Kasir 1 SBY01',      4, TRUE),
+(6,  'QRIS-SBY01-01', 'QRIS Dynamic SBY01',         4, TRUE),
+(7,  'EDC-JKT03-01',  'EDC BCA Kasir 1 JKT03',      5, TRUE),
+(8,  'EDC-JKT04-01',  'EDC Mandiri Kasir 1 JKT04',  6, TRUE),
+(9,  'EDC-JKT05-01',  'EDC BCA Kasir 1 JKT05',      7, TRUE),
+(10, 'QRIS-DPK01-01', 'QRIS Dynamic DPK01',         8, TRUE),
+(11, 'EDC-TGR01-01',  'EDC BCA Kasir 1 TGR01',      9, TRUE),
+(12, 'EDC-BGR01-01',  'EDC Mandiri Kasir 1 BGR01',  10, TRUE),
+(13, 'EDC-SMG01-01',  'EDC BCA Kasir 1 SMG01',      11, TRUE),
+(14, 'QRIS-SOL01-01', 'QRIS Dynamic SOL01',         12, TRUE),
+(15, 'EDC-MKS01-01',  'EDC BCA Kasir 1 MKS01',      13, TRUE),
+(16, 'EDC-MDN01-01',  'EDC Mandiri Kasir 1 MDN01',  14, TRUE)
 ON CONFLICT (device_id) DO NOTHING;
 
 INSERT INTO binset (binset_id, binset_name, is_active) VALUES

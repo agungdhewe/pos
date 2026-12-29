@@ -1,11 +1,12 @@
 import { loadBrands, loadPaymentMethods, loadSites } from '../core/cache.js';
+import { openEditFromDetail } from '../core/crud.js';
 import { DAY_LABELS } from '../core/config.js';
 import { formatCell, formatNumberComma, populateBrandSelectEl } from '../core/format.js';
 import { registerMenu } from '../core/registry.js';
 import { loadTab } from '../core/router.js';
 import { resetTabPage, state } from '../core/state.js';
 import { renderList, renderTemplate } from '../core/template.js';
-import { showNotice } from '../core/ui.js';
+import { renderDetailFooterActions, setBusyCursor, showActionConfirmDialog, showNotice } from '../core/ui.js';
 
 let formBrands = [];
 let formExcludeBins = new Set();
@@ -79,10 +80,12 @@ function formatPpCell(col, _val, row) {
 }
 
 async function showPromoPaymentDetail(row) {
+    const modalEl = document.getElementById('skuDetailModal');
     document.getElementById('skuDetailTitle').textContent = `Detail Promo Payment — ${row.promopaymentCode}`;
     const body = document.getElementById('skuDetailBody');
     body.textContent = 'Memuat detail promo payment...';
-    bootstrap.Modal.getOrCreateInstance(document.getElementById('skuDetailModal')).show();
+    renderDetailFooterActions([]);
+    bootstrap.Modal.getOrCreateInstance(modalEl).show();
 
     let detail = { header: row, excludeBins: [], brands: [], sites: [] };
     try {
@@ -129,6 +132,141 @@ async function showPromoPaymentDetail(row) {
             ? renderList('promopayment', 'detail-site-badge', detail.sites)
             : renderTemplate('promopayment', 'bin-empty', { message: 'Berlaku Nasional (Semua Site).' })
     });
+
+    const isCreatorRole = state.isAdmin || state.userRoleCode === 'MARKETING';
+    const isApproverRole = state.isAdmin || state.userRoleCode === 'MANAGER';
+    const st = String(h.approvalStatus || 'DRAFT').toUpperCase();
+    const isDraftOrReturned = st === 'DRAFT' || st === 'RETURNED';
+    const isRequested = st === 'REQUESTED';
+    const isApprovedActive = st === 'APPROVED' && h.isActive;
+
+    const runDetailPpWorkflow = async (action, bodyPayload = null, triggerBtn = null) => {
+        if (triggerBtn && triggerBtn.dataset.busy === '1') return false;
+        const footerBtns = Array.from(document.querySelectorAll('#skuDetailFooter button'));
+        footerBtns.forEach(b => {
+            b.dataset.busy = '1';
+            b.disabled = true;
+        });
+        setBusyCursor(true);
+        try {
+            const ok = await runWorkflowAction(h.promopaymentId, action, bodyPayload);
+            if (ok) {
+                bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+            }
+            return ok;
+        } finally {
+            setBusyCursor(false);
+            footerBtns.forEach(b => {
+                delete b.dataset.busy;
+                b.disabled = false;
+            });
+        }
+    };
+
+    const footerActions = [];
+    if (isCreatorRole && isDraftOrReturned) {
+        footerActions.push({
+            label: 'Edit',
+            icon: 'bi-pencil',
+            btnClass: 'btn-primary',
+            title: 'Edit Promo Payment',
+            onClick: btn => openEditFromDetail('promopayment', h, btn, () => showPromoPaymentDetail(row))
+        });
+        footerActions.push({
+            label: 'Ajukan',
+            icon: 'bi-send',
+            btnClass: 'btn-outline-primary',
+            title: 'Ajukan untuk Approval',
+            onClick: btn => runDetailPpWorkflow('request', null, btn)
+        });
+    }
+    if (isApproverRole && isRequested) {
+        footerActions.push({
+            label: 'Approve',
+            icon: 'bi-check-lg',
+            btnClass: 'btn-success',
+            title: 'Setujui Promo Payment',
+            onClick: async btn => {
+                const { confirmed } = await showActionConfirmDialog({
+                    title: 'Konfirmasi Approve Promo Payment',
+                    itemLabel: `${h.promopaymentCode} — ${h.promopaymentName}`,
+                    message: 'Apakah Anda yakin ingin menyetujui (Approve) promo payment ini?',
+                    confirmText: 'Ya, Setujui',
+                    confirmBtnClass: 'btn-success',
+                    iconClass: 'bi-check-circle-fill text-success',
+                    confirmIconClass: 'bi-check-lg'
+                });
+                if (!confirmed) return;
+                await runDetailPpWorkflow('approve', null, btn);
+            }
+        });
+        footerActions.push({
+            label: 'Return',
+            icon: 'bi-arrow-return-left',
+            btnClass: 'btn-outline-warning',
+            title: 'Kembalikan untuk Revisi',
+            onClick: async btn => {
+                const { confirmed, reason } = await showActionConfirmDialog({
+                    title: 'Konfirmasi Return Promo Payment',
+                    itemLabel: `${h.promopaymentCode} — ${h.promopaymentName}`,
+                    message: 'Kembalikan promo payment ini ke pembuat untuk revisi?',
+                    confirmText: 'Ya, Kembalikan',
+                    confirmBtnClass: 'btn-warning',
+                    iconClass: 'bi-arrow-return-left text-warning',
+                    confirmIconClass: 'bi-arrow-return-left',
+                    showReasonInput: true,
+                    reasonLabel: 'Alasan Pengembalian (Return)',
+                    reasonPlaceholder: 'Masukkan alasan pengembalian (Return)...',
+                    reasonRequired: true
+                });
+                if (!confirmed) return;
+                await runDetailPpWorkflow('return', { approvalNote: reason }, btn);
+            }
+        });
+        footerActions.push({
+            label: 'Reject',
+            icon: 'bi-x-lg',
+            btnClass: 'btn-outline-danger',
+            title: 'Tolak Final Promo Payment',
+            onClick: async btn => {
+                const { confirmed, reason } = await showActionConfirmDialog({
+                    title: 'Konfirmasi Reject Promo Payment',
+                    itemLabel: `${h.promopaymentCode} — ${h.promopaymentName}`,
+                    message: 'Apakah Anda yakin ingin menolak final (Reject) promo payment ini?',
+                    subNote: 'Tindakan ini bersifat final dan promo tidak dapat diajukan ulang.',
+                    confirmText: 'Ya, Tolak Final',
+                    confirmBtnClass: 'btn-danger',
+                    iconClass: 'bi-x-octagon-fill text-danger',
+                    confirmIconClass: 'bi-x-lg',
+                    showReasonInput: true,
+                    reasonLabel: 'Alasan Penolakan Final (Reject)',
+                    reasonPlaceholder: 'Masukkan alasan penolakan final (Reject)...',
+                    reasonRequired: true
+                });
+                if (!confirmed) return;
+                await runDetailPpWorkflow('reject', { approvalNote: reason }, btn);
+            }
+        });
+    }
+    if (isApproverRole && isApprovedActive) {
+        footerActions.push({
+            label: 'Nonaktifkan',
+            icon: 'bi-pause-circle',
+            btnClass: 'btn-outline-secondary',
+            title: 'Nonaktifkan Promo Payment',
+            onClick: btn => runDetailPpWorkflow('deactivate', null, btn)
+        });
+    }
+    if (isCreatorRole) {
+        footerActions.push({
+            label: 'Duplikasi',
+            icon: 'bi-copy',
+            btnClass: 'btn-outline-secondary',
+            title: 'Duplikasi ke Draft Baru',
+            onClick: btn => runDetailPpWorkflow('clone', null, btn)
+        });
+    }
+    renderDetailFooterActions(footerActions);
 }
 
 async function runWorkflowAction(id, action, bodyPayload = null) {
@@ -162,22 +300,6 @@ registerMenu('promopayment', {
     formatCell(col, val, row) {
         return formatPpCell(col, val, row);
     },
-    renderActions(row, idx, _editable, idVal) {
-        const isCreatorRole = state.isAdmin || state.userRoleCode === 'MARKETING';
-        const isApproverRole = state.isAdmin || state.userRoleCode === 'MANAGER';
-        const isDraftOrReturned = row.approvalStatus === 'DRAFT' || row.approvalStatus === 'RETURNED';
-        const isRequested = row.approvalStatus === 'REQUESTED';
-        const isApprovedActive = row.approvalStatus === 'APPROVED' && row.isActive;
-
-        return renderTemplate('promopayment', 'actions', {
-            idx,
-            idVal,
-            canEditDraft: isCreatorRole && isDraftOrReturned,
-            canApprove: isApproverRole && isRequested,
-            canDeactivate: isApproverRole && isApprovedActive,
-            canClone: isCreatorRole
-        });
-    },
     buildParams(params) {
         const q = document.getElementById('ppSearch')?.value.trim() || '';
         const pmId = document.getElementById('ppPmFilter')?.value || '';
@@ -197,34 +319,6 @@ registerMenu('promopayment', {
                 const row = rows.find(r => String(r.promopaymentId) === String(link.dataset.ppId));
                 if (row) showPromoPaymentDetail(row);
             });
-        });
-        container.querySelectorAll('.pp-request-btn').forEach(btn => {
-            btn.addEventListener('click', () => runWorkflowAction(rows[Number(btn.dataset.idx)].promopaymentId, 'request'));
-        });
-        container.querySelectorAll('.pp-approve-btn').forEach(btn => {
-            btn.addEventListener('click', () => runWorkflowAction(rows[Number(btn.dataset.idx)].promopaymentId, 'approve'));
-        });
-        container.querySelectorAll('.pp-return-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const note = window.prompt('Masukkan alasan pengembalian (Return):');
-                if (note && note.trim()) {
-                    runWorkflowAction(rows[Number(btn.dataset.idx)].promopaymentId, 'return', { approvalNote: note.trim() });
-                }
-            });
-        });
-        container.querySelectorAll('.pp-reject-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const note = window.prompt('Masukkan alasan penolakan (Reject):');
-                if (note && note.trim()) {
-                    runWorkflowAction(rows[Number(btn.dataset.idx)].promopaymentId, 'reject', { approvalNote: note.trim() });
-                }
-            });
-        });
-        container.querySelectorAll('.pp-deactivate-btn').forEach(btn => {
-            btn.addEventListener('click', () => runWorkflowAction(rows[Number(btn.dataset.idx)].promopaymentId, 'deactivate'));
-        });
-        container.querySelectorAll('.pp-clone-btn').forEach(btn => {
-            btn.addEventListener('click', () => runWorkflowAction(rows[Number(btn.dataset.idx)].promopaymentId, 'clone'));
         });
     },
     async renderForm(body, row, isEdit) {

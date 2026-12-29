@@ -13,4 +13,51 @@
     <th data-col="entityId">Entity ID</th>
     <th data-col="reason">Reason</th>
     <th data-col="createdAt">Created</th>
-</template>         
+</template>
+
+<template data-tpl="col-action">
+    <a href="#" class="fw-semibold grid-view-link view-audit-link" data-audit-id="{{auditId}}">{{action}}</a>
+</template>
+
+<template data-tpl="detail">
+    <div class="bg-body-tertiary rounded-3 p-3">
+        <div class="row g-3 small">
+            <div class="col-6 col-md-4">
+                <div class="text-body-secondary">Audit ID</div>
+                <div class="fw-semibold">#{{auditId}}</div>
+            </div>
+            <div class="col-6 col-md-4">
+                <div class="text-body-secondary">Action</div>
+                <div class="fw-semibold">{{action}}</div>
+            </div>
+            <div class="col-12 col-md-4">
+                <div class="text-body-secondary">Created At</div>
+                <div class="fw-semibold">{{createdAtText}}</div>
+            </div>
+            <div class="col-6 col-md-4">
+                <div class="text-body-secondary">Site</div>
+                <div class="fw-semibold">{{siteCode}}</div>
+            </div>
+            <div class="col-6 col-md-4">
+                <div class="text-body-secondary">Terminal</div>
+                <div class="fw-semibold">{{terminalCode}}</div>
+            </div>
+            <div class="col-12 col-md-4">
+                <div class="text-body-secondary">Username</div>
+                <div class="fw-semibold">{{username}}</div>
+            </div>
+            <div class="col-6 col-md-4">
+                <div class="text-body-secondary">Entity Name</div>
+                <div class="fw-semibold">{{entityName}}</div>
+            </div>
+            <div class="col-6 col-md-4">
+                <div class="text-body-secondary">Entity ID</div>
+                <div class="fw-semibold">{{entityId}}</div>
+            </div>
+            <div class="col-12">
+                <div class="text-body-secondary">Reason / Catatan</div>
+                <div class="fw-semibold">{{reason}}</div>
+            </div>
+        </div>
+    </div>
+</template>

@@ -294,36 +294,30 @@ body.app-shell > footer {
 /* ==========================================================================
    Popup Dialog Lebih Lebar, Draggable & Resizable (Mouse + Sentuhan Tablet)
    ========================================================================== */
-#crudModalDialog {
-    --bs-modal-width: min(760px, 94vw);
+#crudModalDialog,
+#crudModalDialog.modal-lg,
+#crudModalDialog.modal-xl,
+#skuDetailModal .modal-dialog,
+#rolePermModal .modal-dialog {
+    --bs-modal-width: min(1320px, 95vw);
     width: var(--bs-modal-width);
     max-width: 96vw;
 }
 
-#crudModalDialog.modal-lg,
 #userInviteModal .modal-dialog {
     --bs-modal-width: min(1100px, 94vw);
     width: var(--bs-modal-width);
     max-width: 96vw;
 }
 
-#crudModalDialog.modal-xl {
-    --bs-modal-width: min(1320px, 95vw);
-    width: var(--bs-modal-width);
-    max-width: 96vw;
-}
-
+#crudModalDialog:not(.modal-user-resized):not(.modal-maximized) > .modal-content,
 #crudModalDialog.modal-lg:not(.modal-user-resized):not(.modal-maximized) > .modal-content,
 #crudModalDialog.modal-xl:not(.modal-user-resized):not(.modal-maximized) > .modal-content,
+#skuDetailModal .modal-dialog:not(.modal-user-resized):not(.modal-maximized) > .modal-content,
+#rolePermModal .modal-dialog:not(.modal-user-resized):not(.modal-maximized) > .modal-content,
 #userInviteModal .modal-dialog:not(.modal-user-resized):not(.modal-maximized) > .modal-content {
     height: min(88dvh, 930px);
     min-height: min(88dvh, 930px);
-}
-
-#skuDetailModal .modal-dialog {
-    --bs-modal-width: min(1120px, 94vw);
-    width: var(--bs-modal-width);
-    max-width: 96vw;
 }
 
 #promoRulesModal .modal-dialog {
@@ -346,6 +340,10 @@ body.app-shell > footer {
 
 .modal.show .modal-dialog.modal-positioned {
     transform: translate(var(--modal-tx, 0px), var(--modal-ty, 0px));
+}
+
+.modal.modal-origin-swap .modal-dialog {
+    transition: none !important;
 }
 
 .modal-content {
@@ -530,6 +528,51 @@ body.app-shell > footer {
     display: none;
 }
 
+/* Dialog Utama Full-Screen di Mobile (< 768px) */
+@media (max-width: 767.98px) {
+    #crudModalDialog,
+    #crudModalDialog.modal-lg,
+    #crudModalDialog.modal-xl,
+    #skuDetailModal .modal-dialog,
+    #rolePermModal .modal-dialog,
+    #userInviteModal .modal-dialog,
+    #promoRulesModal .modal-dialog {
+        --bs-modal-width: 100vw;
+        width: 100vw !important;
+        max-width: 100vw !important;
+        height: 100dvh;
+        margin: 0 !important;
+        transform: none !important;
+    }
+
+    #crudModalDialog > .modal-content,
+    #crudModalDialog.modal-lg > .modal-content,
+    #crudModalDialog.modal-xl > .modal-content,
+    #skuDetailModal .modal-dialog > .modal-content,
+    #rolePermModal .modal-dialog > .modal-content,
+    #userInviteModal .modal-dialog > .modal-content,
+    #promoRulesModal .modal-dialog > .modal-content {
+        height: 100dvh !important;
+        min-height: 100dvh !important;
+        max-height: 100dvh !important;
+        border: 0;
+        border-radius: 0;
+    }
+
+    #crudModalDialog .modal-resize-handle,
+    #skuDetailModal .modal-resize-handle,
+    #rolePermModal .modal-resize-handle,
+    #userInviteModal .modal-resize-handle,
+    #promoRulesModal .modal-resize-handle,
+    #crudModalDialog .modal-maximize-btn,
+    #skuDetailModal .modal-maximize-btn,
+    #rolePermModal .modal-maximize-btn,
+    #userInviteModal .modal-maximize-btn,
+    #promoRulesModal .modal-maximize-btn {
+        display: none !important;
+    }
+}
+
 body.modal-resizing {
     user-select: none !important;
 }
@@ -676,6 +719,10 @@ body.modal-resizing {
 .grid-view-link:hover,
 .grid-view-link:focus-visible {
     text-decoration: underline;
+}
+
+.grid-row-clickable {
+    cursor: pointer;
 }
 
 body.app-busy,

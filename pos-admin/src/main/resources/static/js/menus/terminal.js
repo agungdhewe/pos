@@ -1,3 +1,4 @@
+import { renderStandardDetailEditFooter } from '../core/crud.js';
 import { formatCell } from '../core/format.js';
 import { registerMenu } from '../core/registry.js';
 import { loadTab } from '../core/router.js';
@@ -19,6 +20,7 @@ export function showTerminalDetail(t) {
         todaySalesQtyText: Number(t.todaySalesQty ?? 0).toLocaleString('id-ID'),
         todaySalesAmountText: Number(t.todaySalesAmount ?? 0).toLocaleString('id-ID')
     });
+    renderStandardDetailEditFooter('terminal', t, () => showTerminalDetail(t));
     bootstrap.Modal.getOrCreateInstance(document.getElementById('skuDetailModal')).show();
 }
 

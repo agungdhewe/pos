@@ -1,4 +1,5 @@
 import { refreshSpSiteFilterDropdown } from '../core/cache.js';
+import { renderStandardDetailEditFooter } from '../core/crud.js';
 import { buildUnitSelectOptions, formatCell, populatePartnerSelectEl } from '../core/format.js';
 import { registerMenu } from '../core/registry.js';
 import { loadTab } from '../core/router.js';
@@ -25,6 +26,7 @@ export function showSalespersonDetail(sp) {
         totalTxCountText: Number(sp.totalTxCount ?? 0).toLocaleString('id-ID'),
         totalSalesAmountText: Number(sp.totalSalesAmount ?? 0).toLocaleString('id-ID')
     });
+    renderStandardDetailEditFooter('salesperson', sp, () => showSalespersonDetail(sp));
     bootstrap.Modal.getOrCreateInstance(document.getElementById('skuDetailModal')).show();
 }
 

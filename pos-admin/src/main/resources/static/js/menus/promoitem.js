@@ -1,11 +1,12 @@
 import { refreshPromoBrandFilterDropdown } from '../core/cache.js';
 import { DAY_LABELS } from '../core/config.js';
 import { buildUnitSelectOptions, formatCell, formatNumberComma, formatValidDays, populatePartnerSelectEl } from '../core/format.js';
+import { openEditFromDetail } from '../core/crud.js';
 import { registerMenu } from '../core/registry.js';
-import { loadTab } from '../core/router.js';
+import { canEditTab, loadTab } from '../core/router.js';
 import { resetTabPage, state } from '../core/state.js';
 import { fillForm, renderList, renderTemplate } from '../core/template.js';
-import { setBusyCursor, showActionConfirmDialog, showNotice } from '../core/ui.js';
+import { renderDetailFooterActions, setBusyCursor, showActionConfirmDialog, showNotice } from '../core/ui.js';
 
 const TYPE_HINTS = {
     ITEM_DISC: 'Pilih daftar SKU, Brand, atau Kategori yang mendapatkan potongan harga item (Peran: TRIGGER).',
@@ -209,6 +210,7 @@ export async function showPromoDetail(row) {
     const bodyEl = document.getElementById('skuDetailBody');
     titleEl.textContent = `Detail Promo — ${row.promoCode}`;
     bodyEl.innerHTML = renderTemplate('promoitem', 'detail-loading', {});
+    renderDetailFooterActions([]);
     bootstrap.Modal.getOrCreateInstance(modalEl).show();
 
     setBusyCursor(true);
@@ -364,6 +366,139 @@ export async function showPromoDetail(row) {
             channelScopeBadgeText: channels.length > 0 ? `${channels.length} Channel` : 'Semua',
             detailChannelsHtml
         });
+
+        const st = String(p.approvalStatus || 'DRAFT').toUpperCase();
+        const editable = canEditTab('promoitem');
+        const unlocked = st === 'DRAFT' || st === 'RETURNED';
+        const role = String(state.userRoleCode || '').toUpperCase();
+        const isApprover = ['ADMIN', 'MANAGER', 'MANAGER-UNIT'].includes(role);
+
+        const runDetailWorkflow = async (endpoint, bodyObj, successMsg, triggerBtn) => {
+            if (triggerBtn && triggerBtn.dataset.busy === '1') return;
+            const footerBtns = Array.from(document.querySelectorAll('#skuDetailFooter button'));
+            footerBtns.forEach(b => {
+                b.dataset.busy = '1';
+                b.disabled = true;
+            });
+            setBusyCursor(true);
+            try {
+                const actionRes = await fetch(`/api/admin/promoitems/${p.promoId}/${endpoint}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: bodyObj ? JSON.stringify(bodyObj) : null
+                });
+                if (!actionRes.ok) {
+                    showNotice(await actionRes.text() || `HTTP ${actionRes.status}`, 'danger');
+                    return;
+                }
+                bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+                showNotice(successMsg, 'success');
+                await loadTab('promoitem');
+            } finally {
+                setBusyCursor(false);
+                footerBtns.forEach(b => {
+                    delete b.dataset.busy;
+                    b.disabled = false;
+                });
+            }
+        };
+
+        const footerActions = [];
+        if (editable && unlocked) {
+            footerActions.push({
+                label: 'Edit',
+                icon: 'bi-pencil',
+                btnClass: 'btn-primary',
+                title: 'Edit Promo, Item, Site & Rules',
+                onClick: btn => openEditFromDetail('promoitem', p, btn, () => showPromoDetail(row))
+            });
+            footerActions.push({
+                label: 'Ajukan Approval',
+                icon: 'bi-send',
+                btnClass: 'btn-outline-primary',
+                title: 'Ajukan Promo untuk Approval',
+                onClick: btn => runDetailWorkflow('request', null, 'Promo diajukan untuk approval.', btn)
+            });
+        }
+        if (st === 'REQUESTED' && isApprover) {
+            footerActions.push({
+                label: 'Approve',
+                icon: 'bi-check-lg',
+                btnClass: 'btn-success',
+                title: 'Setujui Promo',
+                onClick: async btn => {
+                    const { confirmed } = await showActionConfirmDialog({
+                        title: 'Konfirmasi Approve Promo',
+                        itemLabel: `${p.promoCode} — ${p.promoName}`,
+                        message: 'Apakah Anda yakin ingin menyetujui (Approve) promo ini?',
+                        subNote: 'Promo yang disetujui akan aktif sesuai jadwal yang telah ditetapkan.',
+                        confirmText: 'Ya, Setujui',
+                        confirmBtnClass: 'btn-success',
+                        iconClass: 'bi-check-circle-fill text-success',
+                        confirmIconClass: 'bi-check-lg'
+                    });
+                    if (!confirmed) return;
+                    await runDetailWorkflow('approve', { note: '' }, 'Promo disetujui (APPROVED).', btn);
+                }
+            });
+            footerActions.push({
+                label: 'Return',
+                icon: 'bi-arrow-return-left',
+                btnClass: 'btn-outline-warning',
+                title: 'Kembalikan untuk Revisi',
+                onClick: async btn => {
+                    const { confirmed, reason } = await showActionConfirmDialog({
+                        title: 'Konfirmasi Return Promo',
+                        itemLabel: `${p.promoCode} — ${p.promoName}`,
+                        message: 'Kembalikan promo ini ke pembuat untuk revisi?',
+                        confirmText: 'Ya, Kembalikan',
+                        confirmBtnClass: 'btn-warning',
+                        iconClass: 'bi-arrow-return-left text-warning',
+                        confirmIconClass: 'bi-arrow-return-left',
+                        showReasonInput: true,
+                        reasonLabel: 'Alasan Pengembalian (Return)',
+                        reasonPlaceholder: 'Masukkan alasan pengembalian (Return) promo...',
+                        reasonRequired: true
+                    });
+                    if (!confirmed) return;
+                    await runDetailWorkflow('return', { note: reason }, 'Promo dikembalikan untuk revisi (RETURNED).', btn);
+                }
+            });
+            footerActions.push({
+                label: 'Reject',
+                icon: 'bi-x-lg',
+                btnClass: 'btn-outline-danger',
+                title: 'Tolak Final Promo',
+                onClick: async btn => {
+                    const { confirmed, reason } = await showActionConfirmDialog({
+                        title: 'Konfirmasi Reject Promo',
+                        itemLabel: `${p.promoCode} — ${p.promoName}`,
+                        message: 'Apakah Anda yakin ingin menolak final (Reject) promo ini?',
+                        subNote: 'Tindakan ini bersifat final dan promo tidak dapat diajukan ulang.',
+                        confirmText: 'Ya, Tolak Final',
+                        confirmBtnClass: 'btn-danger',
+                        iconClass: 'bi-x-octagon-fill text-danger',
+                        confirmIconClass: 'bi-x-lg',
+                        showReasonInput: true,
+                        reasonLabel: 'Alasan Penolakan Final (Reject)',
+                        reasonPlaceholder: 'Masukkan alasan penolakan final (Reject) promo...',
+                        reasonRequired: true
+                    });
+                    if (!confirmed) return;
+                    await runDetailWorkflow('reject', { note: reason }, 'Promo ditolak final (REJECTED).', btn);
+                }
+            });
+        }
+        if (editable) {
+            footerActions.push({
+                label: 'Duplikasi',
+                icon: 'bi-copy',
+                btnClass: 'btn-outline-secondary',
+                title: 'Duplikasi ke Draft Baru',
+                onClick: btn => runDetailWorkflow('clone', {}, 'Promo berhasil diduplikasi ke Draft baru.', btn)
+            });
+        }
+        renderDetailFooterActions(footerActions);
     } catch (err) {
         bodyEl.textContent = `Gagal memuat detail promo: ${err.message}`;
     } finally {
@@ -411,20 +546,6 @@ registerMenu('promoitem', {
         if (approvalStatus) params.set('approvalStatus', approvalStatus);
         if (isActive !== '') params.set('isActive', isActive);
     },
-    renderActions(row, idx, editable, idVal) {
-        const st = String(row?.approvalStatus || 'DRAFT').toUpperCase();
-        const unlocked = st === 'DRAFT' || st === 'RETURNED';
-        const role = String(state.userRoleCode || '').toUpperCase();
-        const isApprover = ['ADMIN', 'MANAGER', 'MANAGER-UNIT'].includes(role);
-        return renderTemplate('promoitem', 'actions', {
-            idx,
-            idVal,
-            canEdit: editable && unlocked,
-            canSubmitRequest: editable && unlocked,
-            canApprove: st === 'REQUESTED' && isApprover,
-            canClone: editable
-        });
-    },
     bindActions(container, rows) {
         container.querySelectorAll('.view-promo-link').forEach(link => {
             link.addEventListener('click', (ev) => {
@@ -432,96 +553,6 @@ registerMenu('promoitem', {
                 const row = rows.find(r => String(r.promoId) === String(link.dataset.promoId));
                 if (row) showPromoDetail(row);
             });
-        });
-        const runWorkflowAction = async (row, endpoint, bodyObj, successMsg, triggerBtn = null) => {
-            const rowButtons = Array.from(triggerBtn?.closest('tr')?.querySelectorAll('button') || []);
-            if (triggerBtn && triggerBtn.dataset.busy === '1') return;
-            rowButtons.forEach(b => {
-                b.dataset.busy = '1';
-                b.disabled = true;
-            });
-            setBusyCursor(true);
-            try {
-                const res = await fetch(`/api/admin/promoitems/${row.promoId}/${endpoint}`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: bodyObj ? JSON.stringify(bodyObj) : null
-                });
-                if (!res.ok) {
-                    showNotice(await res.text() || `HTTP ${res.status}`, 'danger');
-                    return;
-                }
-                showNotice(successMsg, 'success');
-                await loadTab('promoitem');
-            } finally {
-                setBusyCursor(false);
-                rowButtons.forEach(b => {
-                    delete b.dataset.busy;
-                    b.disabled = false;
-                });
-            }
-        };
-        container.querySelectorAll('.req-promo-btn').forEach(btn => {
-            btn.addEventListener('click', () => runWorkflowAction(rows[Number(btn.dataset.idx)], 'request', null, 'Promo diajukan untuk approval.', btn));
-        });
-        container.querySelectorAll('.approve-promo-btn').forEach(btn => {
-            btn.addEventListener('click', async () => {
-                const row = rows[Number(btn.dataset.idx)];
-                const { confirmed } = await showActionConfirmDialog({
-                    title: 'Konfirmasi Approve Promo',
-                    itemLabel: `${row.promoCode} — ${row.promoName}`,
-                    message: 'Apakah Anda yakin ingin menyetujui (Approve) promo ini?',
-                    subNote: 'Promo yang disetujui akan aktif sesuai jadwal yang telah ditetapkan.',
-                    confirmText: 'Ya, Setujui',
-                    confirmBtnClass: 'btn-success',
-                    iconClass: 'bi-check-circle-fill text-success',
-                    confirmIconClass: 'bi-check-lg'
-                });
-                if (!confirmed) return;
-                await runWorkflowAction(row, 'approve', { note: '' }, 'Promo disetujui (APPROVED).', btn);
-            });
-        });
-        container.querySelectorAll('.return-promo-btn').forEach(btn => {
-            btn.addEventListener('click', async () => {
-                const row = rows[Number(btn.dataset.idx)];
-                const { confirmed, reason } = await showActionConfirmDialog({
-                    title: 'Konfirmasi Return Promo',
-                    itemLabel: `${row.promoCode} — ${row.promoName}`,
-                    message: 'Kembalikan promo ini ke pembuat untuk revisi?',
-                    confirmText: 'Ya, Kembalikan',
-                    confirmBtnClass: 'btn-warning',
-                    iconClass: 'bi-arrow-return-left text-warning',
-                    confirmIconClass: 'bi-arrow-return-left',
-                    showReasonInput: true,
-                    reasonLabel: 'Alasan Pengembalian (Return)',
-                    reasonPlaceholder: 'Masukkan alasan pengembalian (Return) promo...'
-                });
-                if (!confirmed) return;
-                await runWorkflowAction(row, 'return', { note: reason }, 'Promo dikembalikan untuk revisi (RETURNED).', btn);
-            });
-        });
-        container.querySelectorAll('.reject-promo-btn').forEach(btn => {
-            btn.addEventListener('click', async () => {
-                const row = rows[Number(btn.dataset.idx)];
-                const { confirmed, reason } = await showActionConfirmDialog({
-                    title: 'Konfirmasi Reject Promo',
-                    itemLabel: `${row.promoCode} — ${row.promoName}`,
-                    message: 'Apakah Anda yakin ingin menolak final (Reject) promo ini?',
-                    subNote: 'Tindakan ini bersifat final dan promo tidak dapat diajukan ulang.',
-                    confirmText: 'Ya, Tolak Final',
-                    confirmBtnClass: 'btn-danger',
-                    iconClass: 'bi-x-octagon-fill text-danger',
-                    confirmIconClass: 'bi-x-lg',
-                    showReasonInput: true,
-                    reasonLabel: 'Alasan Penolakan Final (Reject)',
-                    reasonPlaceholder: 'Masukkan alasan penolakan final (Reject) promo...'
-                });
-                if (!confirmed) return;
-                await runWorkflowAction(row, 'reject', { note: reason }, 'Promo ditolak final (REJECTED).', btn);
-            });
-        });
-        container.querySelectorAll('.clone-promo-btn').forEach(btn => {
-            btn.addEventListener('click', () => runWorkflowAction(rows[Number(btn.dataset.idx)], 'clone', {}, 'Promo berhasil diduplikasi ke Draft baru.', btn));
         });
     },
     async renderForm(body, row, isEdit) {

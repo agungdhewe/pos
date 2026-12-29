@@ -1,3 +1,4 @@
+import { renderStandardDetailEditFooter } from '../core/crud.js';
 import { formatCell } from '../core/format.js';
 import { registerMenu } from '../core/registry.js';
 import { loadTab } from '../core/router.js';
@@ -38,6 +39,7 @@ export async function showSitegradeDetail(row) {
         siteCount: sites.length,
         siteRowsHtml
     });
+    renderStandardDetailEditFooter('sitegrade', row, () => showSitegradeDetail(row));
 }
 
 registerMenu('sitegrade', {

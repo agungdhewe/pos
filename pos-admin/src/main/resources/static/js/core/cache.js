@@ -92,42 +92,70 @@ async function ensureMeLoaded() {
     } catch (_) {}
 }
 
+export function syncUnitFilterDropdowns() {
+    const units = state.allUnitsCache || [];
+    const opts = '<option value="">Semua Unit</option>' +
+        units.map(u => `<option value="${u.unitId}">${u.unitCode} - ${u.unitName}</option>`).join('');
+    ['siteUnitFilter'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+            const cur = el.value;
+            el.innerHTML = opts;
+            el.value = cur;
+        }
+    });
+    const allowedUnitSet = Array.isArray(state.allowedUnitIds) && state.allowedUnitIds.length > 0
+        ? new Set(state.allowedUnitIds.map(Number))
+        : null;
+    const allowedUnits = allowedUnitSet
+        ? units.filter(u => allowedUnitSet.has(Number(u.unitId)))
+        : units;
+    const allowedUnitOpts = '<option value="">Semua Unit</option>' +
+        allowedUnits.map(u => `<option value="${u.unitId}">${u.unitCode} - ${u.unitName}</option>`).join('');
+    ['brandFilterUnit', 'promoUnitFilter', 'spUnitFilter', 'skuUnitFilter'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+            const cur = el.value;
+            el.innerHTML = allowedUnitOpts;
+            el.value = allowedUnits.some(u => String(u.unitId) === String(cur)) ? cur : '';
+        }
+    });
+    refreshSkuBrandFilterDropdown();
+    refreshPromoBrandFilterDropdown();
+    refreshSpSiteFilterDropdown();
+}
+
 export async function loadUnits() {
     try {
         await ensureMeLoaded();
         const res = await fetch('/api/admin/units');
         if (!res.ok) return;
         state.allUnitsCache = await res.json();
-        const opts = '<option value="">Semua Unit</option>' +
-            state.allUnitsCache.map(u => `<option value="${u.unitId}">${u.unitCode} - ${u.unitName}</option>`).join('');
-        ['siteUnitFilter'].forEach(id => {
-            const el = document.getElementById(id);
-            if (el) {
-                const cur = el.value;
-                el.innerHTML = opts;
-                el.value = cur;
-            }
-        });
-        const allowedUnitSet = Array.isArray(state.allowedUnitIds) && state.allowedUnitIds.length > 0
-            ? new Set(state.allowedUnitIds.map(Number))
-            : null;
-        const allowedUnits = allowedUnitSet
-            ? state.allUnitsCache.filter(u => allowedUnitSet.has(Number(u.unitId)))
-            : state.allUnitsCache;
-        const allowedUnitOpts = '<option value="">Semua Unit</option>' +
-            allowedUnits.map(u => `<option value="${u.unitId}">${u.unitCode} - ${u.unitName}</option>`).join('');
-        ['brandFilterUnit', 'promoUnitFilter', 'spUnitFilter', 'skuUnitFilter'].forEach(id => {
-            const el = document.getElementById(id);
-            if (el) {
-                const cur = el.value;
-                el.innerHTML = allowedUnitOpts;
-                el.value = allowedUnits.some(u => String(u.unitId) === String(cur)) ? cur : '';
-            }
-        });
-        refreshSkuBrandFilterDropdown();
-        refreshPromoBrandFilterDropdown();
-        refreshSpSiteFilterDropdown();
+        syncUnitFilterDropdowns();
     } catch (_) {}
+}
+
+export function syncPartnerFilterDropdowns() {
+    const isPartnerLocked = state.userPartnerId != null && (state.userRoleCode === 'PARTNER' || !state.userRoleCode);
+    ['brandFilterPartner', 'skuPartnerFilter', 'promoPartnerFilter', 'spPartnerFilter', 'userFilterPartner'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+            if ((id === 'brandFilterPartner' || id === 'promoPartnerFilter' || id === 'spPartnerFilter' || id === 'skuPartnerFilter') && isPartnerLocked) {
+                el.disabled = true;
+                populatePartnerSelectEl(el, String(state.userPartnerId), 'Semua Partner', { isFilterBar: true });
+            } else {
+                const cur = state.allPartnersCache.some(p => String(p.partnerId) === String(el.value)) ? el.value : '';
+                populatePartnerSelectEl(el, cur, 'Semua Partner', { isFilterBar: true });
+            }
+        }
+    });
+    refreshSkuBrandFilterDropdown();
+    refreshPromoBrandFilterDropdown();
+    const skuConsEl = document.getElementById('skuConsignmentFilter');
+    if (skuConsEl && isPartnerLocked) {
+        skuConsEl.value = 'true';
+        skuConsEl.disabled = true;
+    }
 }
 
 export async function loadPartners() {
@@ -136,27 +164,18 @@ export async function loadPartners() {
         const res = await fetch('/api/admin/partners/options');
         if (!res.ok) return;
         state.allPartnersCache = await res.json();
-        const isPartnerLocked = state.userPartnerId != null && (state.userRoleCode === 'PARTNER' || !state.userRoleCode);
-        ['brandFilterPartner', 'skuPartnerFilter', 'promoPartnerFilter', 'spPartnerFilter', 'userFilterPartner'].forEach(id => {
-            const el = document.getElementById(id);
-            if (el) {
-                if ((id === 'brandFilterPartner' || id === 'promoPartnerFilter' || id === 'spPartnerFilter' || id === 'skuPartnerFilter') && isPartnerLocked) {
-                    el.disabled = true;
-                    populatePartnerSelectEl(el, String(state.userPartnerId), 'Semua Partner', { isFilterBar: true });
-                } else {
-                    const cur = state.allPartnersCache.some(p => String(p.partnerId) === String(el.value)) ? el.value : '';
-                    populatePartnerSelectEl(el, cur, 'Semua Partner', { isFilterBar: true });
-                }
-            }
-        });
-        refreshSkuBrandFilterDropdown();
-        refreshPromoBrandFilterDropdown();
-        const skuConsEl = document.getElementById('skuConsignmentFilter');
-        if (skuConsEl && isPartnerLocked) {
-            skuConsEl.value = 'true';
-            skuConsEl.disabled = true;
-        }
+        syncPartnerFilterDropdowns();
     } catch (_) {}
+}
+
+export function syncRoleFilterDropdowns() {
+    const roleFilterEl = document.getElementById('userFilterRole');
+    if (roleFilterEl) {
+        const cur = roleFilterEl.value;
+        roleFilterEl.innerHTML = '<option value="">Semua Role</option>' +
+            state.allRolesCache.map(r => `<option value="${r.roleId}">${r.roleCode} - ${r.roleName}</option>`).join('');
+        roleFilterEl.value = cur;
+    }
 }
 
 export async function loadRoles() {
@@ -164,14 +183,14 @@ export async function loadRoles() {
         const res = await fetch('/api/admin/roles');
         if (!res.ok) return;
         state.allRolesCache = await res.json();
-        const roleFilterEl = document.getElementById('userFilterRole');
-        if (roleFilterEl) {
-            const cur = roleFilterEl.value;
-            roleFilterEl.innerHTML = '<option value="">Semua Role</option>' +
-                state.allRolesCache.map(r => `<option value="${r.roleId}">${r.roleCode} - ${r.roleName}</option>`).join('');
-            roleFilterEl.value = cur;
-        }
+        syncRoleFilterDropdowns();
     } catch (_) {}
+}
+
+export function syncBrandFilterDropdowns() {
+    refreshSkuBrandFilterDropdown();
+    refreshSiteBrandFilterDropdown();
+    refreshPromoBrandFilterDropdown();
 }
 
 export async function loadBrands() {
@@ -179,10 +198,20 @@ export async function loadBrands() {
         const res = await fetch('/api/admin/brands');
         if (!res.ok) return;
         state.allBrandsCache = await res.json();
-        refreshSkuBrandFilterDropdown();
-        refreshSiteBrandFilterDropdown();
-        refreshPromoBrandFilterDropdown();
+        syncBrandFilterDropdowns();
     } catch (_) {}
+}
+
+export function syncSitetypeFilterDropdowns() {
+    const filterEl = document.getElementById('siteTypeFilter');
+    if (filterEl) {
+        const cur = filterEl.value;
+        filterEl.replaceChildren(
+            new Option('Semua Tipe', ''),
+            ...state.allSitetypesCache.map(st => new Option(st.sitetypeName, String(st.sitetypeId)))
+        );
+        filterEl.value = state.allSitetypesCache.some(st => String(st.sitetypeId) === String(cur)) ? cur : '';
+    }
 }
 
 export async function loadSitetypes() {
@@ -190,16 +219,20 @@ export async function loadSitetypes() {
         const res = await fetch('/api/admin/sitetypes');
         if (!res.ok) return;
         state.allSitetypesCache = await res.json();
-        const filterEl = document.getElementById('siteTypeFilter');
-        if (filterEl) {
-            const cur = filterEl.value;
-            filterEl.replaceChildren(
-                new Option('Semua Tipe', ''),
-                ...state.allSitetypesCache.map(st => new Option(st.sitetypeName, String(st.sitetypeId)))
-            );
-            filterEl.value = state.allSitetypesCache.some(st => String(st.sitetypeId) === String(cur)) ? cur : '';
-        }
+        syncSitetypeFilterDropdowns();
     } catch (_) {}
+}
+
+export function syncSitegradeFilterDropdowns() {
+    const filterEl = document.getElementById('siteGradeFilter');
+    if (filterEl) {
+        const cur = filterEl.value;
+        filterEl.replaceChildren(
+            new Option('Semua Grade', ''),
+            ...state.allSitegradesCache.map(sg => new Option(`Grade ${sg.sitegradeName}`, String(sg.sitegradeId)))
+        );
+        filterEl.value = state.allSitegradesCache.some(sg => String(sg.sitegradeId) === String(cur)) ? cur : '';
+    }
 }
 
 export async function loadSitegrades() {
@@ -207,74 +240,82 @@ export async function loadSitegrades() {
         const res = await fetch('/api/admin/sitegrades');
         if (!res.ok) return;
         state.allSitegradesCache = await res.json();
-        const filterEl = document.getElementById('siteGradeFilter');
-        if (filterEl) {
-            const cur = filterEl.value;
-            filterEl.replaceChildren(
-                new Option('Semua Grade', ''),
-                ...state.allSitegradesCache.map(sg => new Option(`Grade ${sg.sitegradeName}`, String(sg.sitegradeId)))
-            );
-            filterEl.value = state.allSitegradesCache.some(sg => String(sg.sitegradeId) === String(cur)) ? cur : '';
-        }
+        syncSitegradeFilterDropdowns();
     } catch (_) {}
+}
+
+export function syncSiteFilterDropdowns() {
+    const sites = state.allSitesCache || [];
+    const optionsHtml = '<option value="">Semua Site</option>' +
+        sites.map(s => `<option value="${s.siteId}">${s.siteCode} - ${s.siteName}</option>`).join('');
+    const select = document.getElementById('siteFilter');
+    if (select) {
+        const current = select.value;
+        select.innerHTML = optionsHtml;
+        select.value = current;
+    }
+    const salesSelect = document.getElementById('salesSiteFilter');
+    const shiftSelect = document.getElementById('shiftSiteFilter');
+    const deviceSiteSelect = document.getElementById('deviceSiteFilter');
+    if (salesSelect || shiftSelect || deviceSiteSelect) {
+        const allowedSet = Array.isArray(state.allowedSiteIds) && state.allowedSiteIds.length > 0
+            ? new Set(state.allowedSiteIds.map(Number))
+            : null;
+        const allowedSites = allowedSet ? sites.filter(s => allowedSet.has(Number(s.siteId))) : sites;
+        if (salesSelect) {
+            const salesOptionsHtml = '<option value="">Semua Site</option>' +
+                allowedSites.map(s => `<option value="${s.siteId}">${s.siteCode} - ${s.siteName}</option>`).join('');
+            const sc = salesSelect.value;
+            salesSelect.innerHTML = salesOptionsHtml;
+            salesSelect.value = sc;
+        }
+        if (shiftSelect) {
+            const shc = shiftSelect.value;
+            shiftSelect.replaceChildren(
+                new Option('Semua Site', ''),
+                ...allowedSites.map(s => new Option(`${s.siteCode} - ${s.siteName}`, String(s.siteId)))
+            );
+            shiftSelect.value = allowedSites.some(s => String(s.siteId) === String(shc)) ? shc : '';
+        }
+        if (deviceSiteSelect) {
+            const dc = deviceSiteSelect.value;
+            deviceSiteSelect.replaceChildren(
+                new Option('Semua Site', ''),
+                ...allowedSites.map(s => new Option(`${s.siteCode} - ${s.siteName}`, String(s.siteId)))
+            );
+            deviceSiteSelect.value = allowedSites.some(s => String(s.siteId) === String(dc)) ? dc : '';
+        }
+    }
+    const userSiteSelect = document.getElementById('userFilterSite');
+    if (userSiteSelect) {
+        const usc = userSiteSelect.value;
+        userSiteSelect.innerHTML = '<option value="">Semua Site</option>' +
+            sites.map(s => `<option value="${s.siteId}">${s.siteCode} - ${s.siteName}</option>`).join('');
+        userSiteSelect.value = usc;
+    }
+    refreshSpSiteFilterDropdown();
 }
 
 export async function loadSites() {
     try {
+        await ensureMeLoaded();
         const res = await fetch('/api/admin/sites');
         if (!res.ok) return;
-        const sites = await res.json();
-        state.allSitesCache = sites;
-        const optionsHtml = '<option value="">Semua Site</option>' +
-            sites.map(s => `<option value="${s.siteId}">${s.siteCode} - ${s.siteName}</option>`).join('');
-        const select = document.getElementById('siteFilter');
-        if (select) {
-            const current = select.value;
-            select.innerHTML = optionsHtml;
-            select.value = current;
-        }
-        const salesSelect = document.getElementById('salesSiteFilter');
-        const shiftSelect = document.getElementById('shiftSiteFilter');
-        const deviceSiteSelect = document.getElementById('deviceSiteFilter');
-        if (salesSelect || shiftSelect || deviceSiteSelect) {
-            await ensureMeLoaded();
-            const allowedSet = Array.isArray(state.allowedSiteIds) && state.allowedSiteIds.length > 0
-                ? new Set(state.allowedSiteIds.map(Number))
-                : null;
-            const allowedSites = allowedSet ? sites.filter(s => allowedSet.has(Number(s.siteId))) : sites;
-            if (salesSelect) {
-                const salesOptionsHtml = '<option value="">Semua Site</option>' +
-                    allowedSites.map(s => `<option value="${s.siteId}">${s.siteCode} - ${s.siteName}</option>`).join('');
-                const sc = salesSelect.value;
-                salesSelect.innerHTML = salesOptionsHtml;
-                salesSelect.value = sc;
-            }
-            if (shiftSelect) {
-                const shc = shiftSelect.value;
-                shiftSelect.replaceChildren(
-                    new Option('Semua Site', ''),
-                    ...allowedSites.map(s => new Option(`${s.siteCode} - ${s.siteName}`, String(s.siteId)))
-                );
-                shiftSelect.value = allowedSites.some(s => String(s.siteId) === String(shc)) ? shc : '';
-            }
-            if (deviceSiteSelect) {
-                const dc = deviceSiteSelect.value;
-                deviceSiteSelect.replaceChildren(
-                    new Option('Semua Site', ''),
-                    ...allowedSites.map(s => new Option(`${s.siteCode} - ${s.siteName}`, String(s.siteId)))
-                );
-                deviceSiteSelect.value = allowedSites.some(s => String(s.siteId) === String(dc)) ? dc : '';
-            }
-        }
-        const userSiteSelect = document.getElementById('userFilterSite');
-        if (userSiteSelect) {
-            const usc = userSiteSelect.value;
-            userSiteSelect.innerHTML = '<option value="">Semua Site</option>' +
-                sites.map(s => `<option value="${s.siteId}">${s.siteCode} - ${s.siteName}</option>`).join('');
-            userSiteSelect.value = usc;
-        }
-        refreshSpSiteFilterDropdown();
+        state.allSitesCache = await res.json();
+        syncSiteFilterDropdowns();
     } catch (_) {}
+}
+
+export function syncPaymentMethodFilterDropdowns() {
+    const pmFilterEl = document.getElementById('ppPmFilter');
+    if (pmFilterEl) {
+        const cur = pmFilterEl.value;
+        pmFilterEl.replaceChildren(
+            new Option('Semua Metode Pembayaran', ''),
+            ...state.allPaymentMethodsCache.map(pm => new Option(`${pm.paymentmethodCode} - ${pm.paymentmethodName}`, String(pm.paymentmethodId)))
+        );
+        pmFilterEl.value = state.allPaymentMethodsCache.some(pm => String(pm.paymentmethodId) === String(cur)) ? cur : '';
+    }
 }
 
 export async function loadPaymentMethods() {
@@ -282,16 +323,19 @@ export async function loadPaymentMethods() {
         const res = await fetch('/api/admin/payment-methods');
         if (!res.ok) return;
         state.allPaymentMethodsCache = await res.json();
-        const pmFilterEl = document.getElementById('ppPmFilter');
-        if (pmFilterEl) {
-            const cur = pmFilterEl.value;
-            pmFilterEl.replaceChildren(
-                new Option('Semua Metode Pembayaran', ''),
-                ...state.allPaymentMethodsCache.map(pm => new Option(`${pm.paymentmethodCode} - ${pm.paymentmethodName}`, String(pm.paymentmethodId)))
-            );
-            pmFilterEl.value = state.allPaymentMethodsCache.some(pm => String(pm.paymentmethodId) === String(cur)) ? cur : '';
-        }
+        syncPaymentMethodFilterDropdowns();
     } catch (_) {}
+}
+
+export function syncFilterBarDropdowns() {
+    syncUnitFilterDropdowns();
+    syncPartnerFilterDropdowns();
+    syncBrandFilterDropdowns();
+    syncRoleFilterDropdowns();
+    syncSitetypeFilterDropdowns();
+    syncSitegradeFilterDropdowns();
+    syncSiteFilterDropdowns();
+    syncPaymentMethodFilterDropdowns();
 }
 
 export async function loadSalesTerminals(siteId = '') {

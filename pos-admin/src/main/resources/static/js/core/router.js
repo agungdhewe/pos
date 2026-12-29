@@ -1,7 +1,8 @@
+import { syncFilterBarDropdowns } from './cache.js';
 import { formatCell } from './format.js';
 import { getMenuHandler } from './registry.js';
 import { state } from './state.js';
-import { getColumnClasses, getColumnLabels, hasTemplate, loadMenuTemplateFile, mountMenuShellTemplates, renderTemplate } from './template.js';
+import { getColumnClasses, getColumnLabels, loadMenuTemplateFile, mountMenuShellTemplates } from './template.js';
 import { buildPaginationFooterHtml, initResizableModals, setBusyCursor } from './ui.js';
 
 const loadedMenus = new Set();
@@ -20,6 +21,7 @@ export async function ensureMenuLoaded(tab) {
             loadMenuTemplateFile(tab)
         ]);
         mountMenuShellTemplates([tab]);
+        syncFilterBarDropdowns();
         initResizableModals();
         const handler = getMenuHandler(tab);
         if (handler.initEvents) {
@@ -48,6 +50,61 @@ export function setCrudActionHandler(handler) {
     crudActionHandler = handler;
 }
 
+let mobileFilterInitBound = false;
+
+function updateMobileFilterBadge(filterBarId) {
+    const toggleBtn = document.getElementById('mobileFilterToggleBtn');
+    const countBadge = document.getElementById('mobileFilterActiveCount');
+    if (!toggleBtn || !countBadge) return;
+    if (!filterBarId) {
+        toggleBtn.classList.add('d-none');
+        countBadge.classList.add('d-none');
+        return;
+    }
+    toggleBtn.classList.remove('d-none');
+    const bar = document.getElementById(filterBarId);
+    let activeCount = 0;
+    if (bar) {
+        bar.querySelectorAll('input, select').forEach(el => {
+            if (el.closest('.partner-combo-menu')) return;
+            if (el.type === 'checkbox' || el.type === 'radio') {
+                if (el.checked) activeCount += 1;
+            } else if (String(el.value || '').trim() !== '') {
+                activeCount += 1;
+            }
+        });
+    }
+    countBadge.textContent = String(activeCount);
+    countBadge.classList.toggle('d-none', activeCount === 0);
+    toggleBtn.classList.toggle('btn-outline-primary', activeCount > 0);
+    toggleBtn.classList.toggle('btn-outline-secondary', activeCount === 0);
+}
+
+function initMobileFilterCollapse() {
+    if (mobileFilterInitBound) return;
+    const container = document.getElementById('filterBarContainer');
+    const collapseEl = document.getElementById('filterBarCollapse');
+    if (!container || !collapseEl) return;
+    mobileFilterInitBound = true;
+
+    const refreshBadge = () => {
+        const handler = getMenuHandler(state.currentTab);
+        updateMobileFilterBadge(handler?.filterBarId || null);
+    };
+
+    container.addEventListener('input', refreshBadge);
+    container.addEventListener('change', refreshBadge);
+    container.addEventListener('click', ev => {
+        const btn = ev.target.closest('button');
+        if (!btn) return;
+        if (btn.closest('.partner-combo-wrap')) return;
+        setTimeout(refreshBadge, 0);
+        if (window.matchMedia?.('(max-width: 767.98px)').matches && collapseEl.classList.contains('show')) {
+            bootstrap.Collapse.getOrCreateInstance(collapseEl, { toggle: false }).hide();
+        }
+    });
+}
+
 export async function loadTab(tab) {
     state.currentTab = tab;
     document.querySelectorAll('#adminTabs .nav-link').forEach(btn => {
@@ -67,12 +124,14 @@ export async function loadTab(tab) {
     }
 
     const handler = getMenuHandler(tab);
+    initMobileFilterCollapse();
     document.querySelectorAll('#filterBarContainer > *').forEach(el => {
         el.classList.add('d-none');
     });
     if (handler.filterBarId) {
         document.getElementById(handler.filterBarId)?.classList.remove('d-none');
     }
+    updateMobileFilterBadge(handler.filterBarId || null);
 
     const editable = canEditTab(tab);
     document.getElementById('addBtn').classList.toggle('d-none', !editable);
@@ -134,9 +193,6 @@ export async function loadTab(tab) {
             return;
         }
 
-        const hasActionsTemplate = hasTemplate(tab, 'actions');
-        const hasCustomActions = Boolean(handler.renderActions) || hasActionsTemplate;
-        const showActions = editable || hasCustomActions;
         const colWidths = handler.colWidths || {};
         const colLabels = getColumnLabels(tab);
         const colClasses = getColumnClasses(tab);
@@ -147,22 +203,10 @@ export async function loadTab(tab) {
             const label = colLabels.get(c) ?? c;
             const cls = getColClass(c);
             return `<th${cls ? ` class="${cls}"` : ''}${w}>${label}</th>`;
-        }).join('') + (showActions ? '<th>Aksi</th>' : '');
+        }).join('');
 
-        const idField = handler.idField;
         const startRowNum = pageMeta ? ((pageMeta.page ?? 0) * (pageMeta.size ?? 15)) : 0;
         const body = state.currentRows.map((r, idx) => {
-            const idVal = idField ? r[idField] : undefined;
-            let actions = '';
-            if (handler.renderActions) {
-                actions = handler.renderActions(r, idx, editable, idVal);
-            } else if (hasActionsTemplate) {
-                actions = renderTemplate(tab, 'actions', { idx, editable, isAdmin: state.isAdmin, idVal });
-            } else if (editable) {
-                actions = `<td class="text-nowrap row-actions-cell">
-                    <button class="btn btn-outline-primary btn-sm edit-btn" data-idx="${idx}">Edit</button>
-                   </td>`;
-            }
             const trClass = handler.rowClass ? handler.rowClass(r) : '';
             return `<tr${trClass ? ` class="${trClass}"` : ''}>${cols.map(c => {
                 const cls = getColClass(c);
@@ -170,7 +214,7 @@ export async function loadTab(tab) {
                 const customHtml = handler.formatCell ? handler.formatCell(c, cellVal, r, formatCell) : undefined;
                 const cellHtml = customHtml !== undefined ? customHtml : formatCell(c, cellVal, r);
                 return `<td${cls ? ` class="${cls}"` : ''}>${cellHtml}</td>`;
-            }).join('')}${actions}</tr>`;
+            }).join('')}</tr>`;
         }).join('');
 
         const paginationHtml = (pageMeta && handler.paginatedLabel)
@@ -203,32 +247,16 @@ export async function loadTab(tab) {
             handler.bindActions(content, state.currentRows);
         }
 
-        if (editable && crudActionHandler) {
-            content.querySelectorAll('.edit-btn').forEach(btn => {
-                btn.addEventListener('click', async () => {
-                    if (btn.disabled) return;
-                    btn.disabled = true;
-                    setBusyCursor(true);
-                    try {
-                        await crudActionHandler.openCrudModal(tab, state.currentRows[Number(btn.dataset.idx)]);
-                    } finally {
-                        setBusyCursor(false);
-                        btn.disabled = false;
-                    }
-                });
+        content.querySelectorAll('tbody tr').forEach(tr => {
+            const viewLink = tr.querySelector('.grid-view-link');
+            if (!viewLink) return;
+            tr.classList.add('grid-row-clickable');
+            tr.addEventListener('click', ev => {
+                if (window.getSelection()?.toString().trim()) return;
+                if (ev.target.closest('a, button, input, select, textarea, label')) return;
+                viewLink.click();
             });
-            content.querySelectorAll('.del-btn').forEach(btn => {
-                btn.addEventListener('click', async () => {
-                    if (btn.disabled) return;
-                    btn.disabled = true;
-                    try {
-                        await crudActionHandler.deleteRow(tab, btn.dataset.id, state.currentRows[Number(btn.dataset.idx)]);
-                    } finally {
-                        btn.disabled = false;
-                    }
-                });
-            });
-        }
+        });
     } catch (err) {
         content.innerHTML = `<div class="p-4 text-danger">Gagal memuat data: ${err.message}</div>`;
     } finally {

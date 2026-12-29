@@ -1,17 +1,23 @@
-<!-- Judul Kolom Grid (data-col = nama field pada endpoints.unit.cols di config.js) -->
+<!-- Judul Kolom Grid (data-col = nama field pada cols di unit.js) -->
 <template data-tpl="columns">
-    <th data-col="unitId">ID</th>
-    <th data-col="unitCode">Code</th>
-    <th data-col="unitName">Unit Name</th>
-    <th data-col="description">Description</th>
-    <th data-col="totalBrands" class="text-center">Brands</th>
-    <th data-col="totalSites" class="text-center">Sites</th>
-    <th data-col="totalUsers" class="text-center">Users</th>
+    <th data-col="rowNumber" class="text-center d-none d-md-table-cell">No</th>
+    <th data-col="unitInfo">Unit</th>
+    <th data-col="totalBrands" class="text-center d-none d-md-table-cell">Brands</th>
+    <th data-col="totalSites" class="text-center d-none d-md-table-cell">Sites</th>
+    <th data-col="totalUsers" class="text-center d-none d-md-table-cell">Users</th>
     <th data-col="isActive" class="text-center">Status</th>
 </template>
 
-<template data-tpl="col-unitName">
-    <a href="#" class="fw-semibold grid-view-link view-unit-link" data-unit-id="{{unitId}}">{{unitName}}</a>
+<template data-tpl="col-unitInfo">
+    <div>
+        <div class="font-monospace text-body-secondary lh-sm" style="font-size: 0.78rem;">{{unitCode}}</div>
+        <div class="lh-sm mt-1">
+            <a href="#" class="fw-semibold grid-view-link view-unit-link" data-unit-id="{{unitId}}">{{unitName}}</a>
+        </div>
+        {{#if description}}
+        <div class="text-body-secondary fst-italic lh-sm mt-1" style="font-size: 0.78rem;">{{description}}</div>
+        {{/if}}
+    </div>
 </template>
 
 <!-- Kolom Aksi Tabel -->
@@ -85,11 +91,11 @@
         <table class="table table-sm table-bordered align-middle mb-0">
             <thead>
                 <tr>
-                    <th>ID</th>
-                    <th>Kode Site</th>
+                    <th class="d-none d-md-table-cell">ID</th>
+                    <th class="d-none d-md-table-cell">Kode Site</th>
                     <th>Nama Site</th>
-                    <th>Cakupan Brand Unit</th>
-                    <th class="text-center">Terminal</th>
+                    <th class="d-none d-md-table-cell">Cakupan Brand Unit</th>
+                    <th class="text-center d-none d-md-table-cell">Terminal</th>
                     <th>Status</th>
                 </tr>
             </thead>
@@ -105,10 +111,10 @@
         <table class="table table-sm table-bordered align-middle mb-0">
             <thead>
                 <tr>
-                    <th>ID</th>
-                    <th>Kode Brand</th>
+                    <th class="d-none d-md-table-cell">ID</th>
+                    <th class="d-none d-md-table-cell">Kode Brand</th>
                     <th>Nama Brand</th>
-                    <th class="text-end">Total SKU</th>
+                    <th class="text-end d-none d-md-table-cell">Total SKU</th>
                     <th>Status</th>
                 </tr>
             </thead>
@@ -119,11 +125,11 @@
 
 <template data-tpl="site-row">
     <tr>
-        <td>#{{siteId}}</td>
-        <td><code>{{siteCode}}</code></td>
+        <td class="d-none d-md-table-cell">#{{siteId}}</td>
+        <td class="d-none d-md-table-cell"><code>{{siteCode}}</code></td>
         <td class="fw-medium">{{siteName}}</td>
-        <td>{{{brandScopeHtml}}}</td>
-        <td class="text-center">{{terminalCountText}}</td>
+        <td class="d-none d-md-table-cell">{{{brandScopeHtml}}}</td>
+        <td class="text-center d-none d-md-table-cell">{{terminalCountText}}</td>
         <td>{{{statusBadge}}}</td>
     </tr>
 </template>
@@ -150,10 +156,10 @@
 
 <template data-tpl="brand-row">
     <tr>
-        <td>#{{brandId}}</td>
-        <td><code>{{brandCode}}</code></td>
+        <td class="d-none d-md-table-cell">#{{brandId}}</td>
+        <td class="d-none d-md-table-cell"><code>{{brandCode}}</code></td>
         <td>{{brandName}}</td>
-        <td class="text-end">{{totalSkusText}}</td>
+        <td class="text-end d-none d-md-table-cell">{{totalSkusText}}</td>
         <td>{{{statusBadge}}}</td>
     </tr>
 </template>

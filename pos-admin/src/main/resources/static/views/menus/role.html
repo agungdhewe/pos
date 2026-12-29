@@ -10,30 +10,56 @@
     <th data-col="roleMenusSummary">Menu Tampil</th>
 </template>
 
-<!-- Kolom Aksi Tabel (hanya Edit Menu & Akses untuk ADMIN; role sistem tidak dapat ditambah/dihapus) -->
-<template data-tpl="actions">
-    <td class="text-nowrap">
-        {{#if isAdmin}}
-        <button class="btn btn-outline-primary btn-sm edit-role-perm-btn" data-idx="{{idx}}">
-            <i class="bi bi-sliders me-1"></i>Edit Menu &amp; Akses
-        </button>
-        {{/if}}
-    </td>
+<!-- Kolom Role Name sebagai hyperlink View -->
+<template data-tpl="col-roleName">
+    <a href="#" class="fw-semibold grid-view-link view-role-link" data-role-id="{{roleId}}">{{roleName}}</a>
+</template>
+
+<!-- Detail Role Modal -->
+<template data-tpl="detail">
+    <div class="bg-body-tertiary rounded-3 p-3">
+        <div class="row g-3 small">
+            <div class="col-6 col-md-4">
+                <div class="text-body-secondary">Role ID</div>
+                <div class="fw-semibold">#{{roleId}}</div>
+            </div>
+            <div class="col-6 col-md-4">
+                <div class="text-body-secondary">Kode Role</div>
+                <div class="fw-semibold"><code>{{roleCode}}</code></div>
+            </div>
+            <div class="col-12 col-md-4">
+                <div class="text-body-secondary">Nama Role</div>
+                <div class="fw-semibold">{{roleName}}</div>
+            </div>
+            <div class="col-6 col-md-4">
+                <div class="text-body-secondary">Allow Web Login</div>
+                <div class="mt-1">{{{allowWebLoginBadge}}}</div>
+            </div>
+            <div class="col-6 col-md-4">
+                <div class="text-body-secondary">Allow View Item Cost</div>
+                <div class="mt-1">{{{allowViewItemCostBadge}}}</div>
+            </div>
+            <div class="col-12 col-md-4">
+                <div class="text-body-secondary">Menu Tampil</div>
+                <div class="mt-1">{{{menuSummaryBadge}}}</div>
+            </div>
+        </div>
+    </div>
 </template>
 
 <!-- Modal Edit Menu & Akses Role -->
 <template data-tpl="modal">
-    <div class="modal fade" id="rolePermModal" tabindex="-1" aria-hidden="true">
+    <div class="modal fade" id="rolePermModal" tabindex="-1" data-bs-keyboard="false" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content">
                 <form id="rolePermForm">
                     <div class="modal-header">
                         <h5 class="modal-title fw-semibold" id="rolePermTitle">Edit Menu &amp; Akses Role</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        <button type="button" class="btn-close" id="rolePermCloseBtn" aria-label="Close"></button>
                     </div>
                     <div class="modal-body p-4" id="rolePermBody"></div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
+                        <button type="button" class="btn btn-secondary btn-sm" id="rolePermCancelBtn">Batal</button>
                         <button type="submit" class="btn btn-primary btn-sm">Simpan Perubahan</button>
                     </div>
                 </form>

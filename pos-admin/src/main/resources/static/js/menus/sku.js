@@ -1,4 +1,5 @@
 import { refreshSkuBrandFilterDropdown } from '../core/cache.js';
+import { renderStandardDetailEditFooter } from '../core/crud.js';
 import { buildUnitSelectOptions, formatNumberComma, populateBrandSelectEl, populatePartnerSelectEl } from '../core/format.js';
 import { registerMenu } from '../core/registry.js';
 import { loadTab } from '../core/router.js';
@@ -50,6 +51,7 @@ export async function showSkuDetail(sku) {
         isDisabled: Boolean(sku.skuIsdisabled),
         barcodeRowsHtml
     });
+    renderStandardDetailEditFooter('sku', sku, () => showSkuDetail(sku));
 }
 
 registerMenu('sku', {

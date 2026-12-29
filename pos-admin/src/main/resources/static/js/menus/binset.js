@@ -1,3 +1,4 @@
+import { renderStandardDetailEditFooter } from '../core/crud.js';
 import { formatCell } from '../core/format.js';
 import { registerMenu } from '../core/registry.js';
 import { loadTab } from '../core/router.js';
@@ -49,6 +50,7 @@ export async function showBinsetDetail(row) {
         statusBadge: formatCell('isActive', detail.isActive),
         binRowsHtml
     });
+    renderStandardDetailEditFooter('binset', detail, () => showBinsetDetail(row));
 }
 
 function tryAddBinsFromRawInput(rawText) {

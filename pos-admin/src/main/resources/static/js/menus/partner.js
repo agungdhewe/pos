@@ -1,3 +1,4 @@
+import { renderStandardDetailEditFooter } from '../core/crud.js';
 import { formatCell } from '../core/format.js';
 import { registerMenu } from '../core/registry.js';
 import { loadTab } from '../core/router.js';
@@ -83,6 +84,7 @@ export async function showPartnerDetail(row) {
         userRowsHtml,
         spRowsHtml
     });
+    renderStandardDetailEditFooter('partner', row, () => showPartnerDetail(row));
 }
 
 registerMenu('partner', {

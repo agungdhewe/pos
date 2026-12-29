@@ -1,4 +1,5 @@
 import { refreshSiteBrandFilterDropdown } from '../core/cache.js';
+import { renderStandardDetailEditFooter } from '../core/crud.js';
 import { formatCell } from '../core/format.js';
 import { registerMenu } from '../core/registry.js';
 import { loadTab } from '../core/router.js';
@@ -61,6 +62,7 @@ export function showSiteDetail(site) {
         unitRowsHtml,
         brandRowsHtml
     });
+    renderStandardDetailEditFooter('site', site, () => showSiteDetail(site));
     bootstrap.Modal.getOrCreateInstance(document.getElementById('skuDetailModal')).show();
 }
 

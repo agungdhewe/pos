@@ -1,3 +1,4 @@
+import { renderStandardDetailEditFooter } from '../core/crud.js';
 import { formatCell } from '../core/format.js';
 import { registerMenu } from '../core/registry.js';
 import { fillForm, renderList, renderTemplate } from '../core/template.js';
@@ -74,19 +75,25 @@ export async function showUnitDetail(unitRow) {
         siteRowsHtml,
         brandRowsHtml
     });
+    renderStandardDetailEditFooter('unit', unitRow, () => showUnitDetail(unitRow));
 }
 
 registerMenu('unit', {
     title: 'Unit Bisnis',
     url: '/api/admin/units',
-    cols: ['unitId', 'unitCode', 'unitName', 'description', 'totalBrands', 'totalSites', 'totalUsers', 'isActive'],
+    cols: ['rowNumber', 'unitInfo', 'totalBrands', 'totalSites', 'totalUsers', 'isActive'],
     editable: true,
     paginatedLabel: 'Unit',
     idField: 'unitId',
     modalTitle: 'Unit Bisnis',
     formatCell(col, val, row) {
-        if (col === 'unitName' && row) {
-            return renderTemplate('unit', 'col-unitName', { unitId: row.unitId, unitName: val || '-' });
+        if (col === 'unitInfo' && row) {
+            return renderTemplate('unit', 'col-unitInfo', {
+                unitId: row.unitId,
+                unitCode: row.unitCode || '-',
+                unitName: row.unitName || '-',
+                description: row.description || ''
+            });
         }
         return undefined;
     },

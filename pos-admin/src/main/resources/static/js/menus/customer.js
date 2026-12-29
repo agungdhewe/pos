@@ -1,3 +1,4 @@
+import { renderStandardDetailEditFooter } from '../core/crud.js';
 import { formatCell } from '../core/format.js';
 import { registerMenu } from '../core/registry.js';
 import { loadTab } from '../core/router.js';
@@ -43,6 +44,7 @@ export async function showCustomerDetail(row) {
         totalSalesAmountText: Number(detail.totalSalesAmount ?? 0).toLocaleString('id-ID'),
         txRowsHtml
     });
+    renderStandardDetailEditFooter('customer', row, () => showCustomerDetail(row));
 }
 
 registerMenu('customer', {

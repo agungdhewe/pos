@@ -90,7 +90,39 @@ Dokumen ini adalah *business rules* lintas modul pada **`pos-admin`**. Untuk det
 
 ---
 
-## 6. Daftar Dokumentasi Modul (`docs/admin/modules/`)
+## 6. Standar Visual & Interaksi UI (`pos-admin`)
+
+Berlaku lintas modul untuk seluruh halaman daftar (*grid*) dan modal di `pos-admin`:
+
+1. **Grid (Tabel Data):**
+   - **Tanpa kolom aksi:** tombol Edit/Hapus/aksi workflow tidak ditampilkan di dalam baris grid.
+   - Pembukaan detail dilakukan lewat hyperlink `grid-view-link` pada kolom nama/judul utama (warna aksen jelas, tanpa garis bawah saat normal dan bergaris bawah saat *hover*); opsional dukung klik baris (*row click*).
+2. **Dialog View (Detail):**
+   - Tombol **Edit** dan seluruh aksi workflow (mis. **Approve**, **Return**, **Reject**) ditempatkan di **bawah tengah** footer dialog dengan `gap` dan `flex-wrap`.
+   - Visibilitas tombol mengikuti **status data** dan **hak akses (RBAC)** user; jika tidak ada tombol aksi sama sekali (mis. modul *read-only* seperti `sales`, `shift`, `audit_log`), **footer disembunyikan**.
+   - **Hierarki visual tombol:** **Approve** (*success*), **Edit** (*primary/secondary*), **Return** (*warning / outline*), **Reject** (*danger / outline*).
+   - Aksi **Return** dan **Reject** wajib menyediakan input alasan/catatan (konfirmasi) untuk kebutuhan *audit trail*.
+   - **Tidak ada tombol Close di bawah kanan** — penutupan menggunakan **ikon silang (`×`) kanan atas**, tombol keyboard **`Esc`**, atau klik area luar (*backdrop*).
+3. **Dialog Edit (Tambah / Ubah Data):**
+   - Menekan **Edit** dari dialog View **mengganti** modal aktif (tidak menumpuk dua modal).
+   - **Tombol Hapus** (`#crudDeleteBtn`) berada di **kiri bawah** footer dialog dengan gaya *danger*, wajib melalui dialog konfirmasi sebelum eksekusi, dan **disembunyikan** pada mode **Tambah Baru (*Create*)** maupun saat user tidak memiliki hak akses hapus.
+   - Tombol **Batal** dan **Simpan** tetap berada di **kanan bawah** footer dialog.
+   - **Alur Simpan:** nonaktifkan tombol Simpan (dengan indikator proses `"Menyimpan..."`) → eksekusi simpan → tunggu **refresh grid** selesai → tutup dialog dan kembali ke grid. Jika simpan gagal (`400`/`409`/error jaringan), dialog **tetap terbuka**, tombol Simpan diaktifkan kembali, dan pesan error ditampilkan.
+   - **Alur Batal / Tutup:** tombol **Batal** dan **`Esc`** kembali ke **dialog View** (pada mode *Create* yang belum memiliki View, langsung kembali ke grid), sedangkan ikon silang (**`×`**) langsung menutup dialog dan kembali ke **grid**.
+   - Klik *backdrop* **tidak** boleh menutup dialog Edit secara otomatis jika form sedang diubah (*dirty*). Saat form *dirty*, tampilkan konfirmasi ringan (*"Buang perubahan?"*) sebelum meninggalkan Edit lewat **Batal**, **`Esc`**, maupun **`×`**.
+4. **Ukuran & Transisi Dialog View ↔ Edit** *(diimplementasikan 2026-12-29)*:
+   - Dialog View (`#skuDetailModal`) dan Dialog Edit (`#crudModal`, `#rolePermModal`) menggunakan ukuran seragam mengikuti ukuran terbesar: lebar `min(1320px, 95vw)` dan tinggi `min(88dvh, 930px)` saat tidak di-*resize* manual atau di-*maximize*.
+   - Perpindahan dari Dialog View ke Dialog Edit mengganti modal aktif **tanpa kedipan *backdrop***, menggunakan animasi *expand-from-trigger* (dialog Edit membesar dari posisi tombol Edit; menghormati `prefers-reduced-motion`).
+5. **Panel Filter *Collapsible* (Desktop & Mobile)** *(diimplementasikan 2026-12-29)*:
+   - Panel filter menu (`#filterBarCollapse`) bersifat *collapsible* di seluruh ukuran layar dengan kondisi awal **terlipat (*collapsed*)**, dibuka melalui tombol **Filter** di header (hanya tampil pada menu yang memiliki filter) beserta *badge* jumlah filter yang aktif.
+   - Pada layar mobile (`< 768px`), panel filter otomatis terlipat kembali setelah aksi **Cari** atau **Reset** (tanpa mengganggu interaksi *searchable combobox*), sedangkan di desktop (`>= 768px`) tetap terbuka hingga ditutup manual.
+6. **Paginasi Responsif Mobile (1 Baris)** *(diimplementasikan 2026-12-29)*:
+   - Pada layar mobile (`< 768px`), footer paginasi grid ditampilkan ringkas dalam **1 baris** berisi: *dropdown* jumlah baris per halaman, ringkasan rentang & total data format kompak (mis. `1-25 / 200` atau `1-25 / 3 rb`), serta hanya tombol Prev (`<`) dan Next (`>`) tanpa deretan nomor halaman maupun tombol pertama/terakhir (`<<` / `>>`).
+   - Pada layar desktop (`>= 768px`), paginasi lengkap tetap ditampilkan.
+
+---
+
+## 7. Daftar Dokumentasi Modul (`docs/admin/modules/`)
 
 | Kategori | Modul | Dokumen |
 | :--- | :--- | :--- |
