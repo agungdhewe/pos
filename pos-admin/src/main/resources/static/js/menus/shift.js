@@ -73,7 +73,18 @@ export async function showShiftDetail(row) {
 }
 
 registerMenu('shift', {
+    title: 'Shift Kasir',
+    url: '/api/admin/shifts',
+    cols: ['shiftId', 'siteCode', 'terminalCode', 'cashierName', 'openedAt', 'closedAt', 'openingCash', 'totalSales', 'closingCash', 'variance', 'shiftStatus'],
+    paginatedLabel: 'Shift',
+    filterBarId: 'shiftFilterBar',
     idField: 'shiftId',
+    formatCell(col, val, row) {
+        if (col === 'shiftId' && row) {
+            return renderTemplate('shift', 'col-shiftId', { shiftId: val });
+        }
+        return undefined;
+    },
     buildParams(params) {
         const q = document.getElementById('shiftSearch')?.value.trim() || '';
         const siteId = document.getElementById('shiftSiteFilter')?.value || '';
@@ -91,8 +102,12 @@ registerMenu('shift', {
         if (dateTo) params.set('dateTo', dateTo);
     },
     bindActions(container, rows) {
-        container.querySelectorAll('.view-shift-btn').forEach(btn => {
-            btn.addEventListener('click', () => showShiftDetail(rows[Number(btn.dataset.idx)]));
+        container.querySelectorAll('.view-shift-link').forEach(link => {
+            link.addEventListener('click', ev => {
+                ev.preventDefault();
+                const target = rows.find(r => Number(r.shiftId) === Number(link.dataset.shiftId));
+                if (target) showShiftDetail(target);
+            });
         });
     },
     initEvents() {

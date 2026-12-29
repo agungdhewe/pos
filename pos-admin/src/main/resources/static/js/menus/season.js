@@ -28,6 +28,12 @@ export async function showSeasonDetail(row) {
 }
 
 registerMenu('season', {
+    title: 'Season Koleksi',
+    url: '/api/admin/seasons',
+    cols: ['seaId', 'seaCode', 'seaName', 'seaYear', 'seagroup', 'totalSkus', 'isActive'],
+    editable: true,
+    paginatedLabel: 'Season',
+    filterBarId: 'seasonFilterBar',
     idField: 'seaId',
     modalTitle: 'Season Koleksi',
     buildParams(params) {
@@ -38,9 +44,19 @@ registerMenu('season', {
         if (seagroup) params.set('seagroup', seagroup);
         if (isActive !== '') params.set('isActive', isActive);
     },
+    formatCell(col, val, row) {
+        if (col === 'seaName' && row) {
+            return renderTemplate('season', 'col-seaName', { seaId: row.seaId, seaName: val || '-' });
+        }
+        return undefined;
+    },
     bindActions(container, rows) {
-        container.querySelectorAll('.view-season-btn').forEach(btn => {
-            btn.addEventListener('click', () => showSeasonDetail(rows[Number(btn.dataset.idx)]));
+        container.querySelectorAll('.view-season-link').forEach(link => {
+            link.addEventListener('click', ev => {
+                ev.preventDefault();
+                const target = rows.find(r => Number(r.seaId) === Number(link.dataset.seaId));
+                if (target) showSeasonDetail(target);
+            });
         });
     },
     renderForm(body, row, isEdit) {

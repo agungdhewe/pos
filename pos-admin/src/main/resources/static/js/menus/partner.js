@@ -86,8 +86,20 @@ export async function showPartnerDetail(row) {
 }
 
 registerMenu('partner', {
+    title: 'Partner',
+    url: '/api/admin/partners',
+    cols: ['partnerId', 'partnerName', 'totalBrands', 'totalSkus', 'totalPromos', 'totalSalespersons', 'totalUsers', 'isActive'],
+    editable: true,
+    paginatedLabel: 'Partner',
+    filterBarId: 'partnerFilterBar',
     idField: 'partnerId',
     modalTitle: 'Partner',
+    formatCell(col, val, row) {
+        if (col === 'partnerName' && row) {
+            return renderTemplate('partner', 'col-partnerName', { partnerId: row.partnerId, partnerName: val || '-' });
+        }
+        return undefined;
+    },
     buildParams(params) {
         const q = document.getElementById('partnerSearchInput')?.value.trim() || '';
         const isActive = document.getElementById('partnerActiveFilter')?.value ?? '';
@@ -95,8 +107,12 @@ registerMenu('partner', {
         if (isActive !== '') params.set('isActive', isActive);
     },
     bindActions(container, rows) {
-        container.querySelectorAll('.view-partner-btn').forEach(btn => {
-            btn.addEventListener('click', () => showPartnerDetail(rows[Number(btn.dataset.idx)]));
+        container.querySelectorAll('.view-partner-link').forEach(link => {
+            link.addEventListener('click', ev => {
+                ev.preventDefault();
+                const target = rows.find(r => Number(r.partnerId) === Number(link.dataset.partnerId));
+                if (target) showPartnerDetail(target);
+            });
         });
     },
     renderForm(body, row, isEdit) {

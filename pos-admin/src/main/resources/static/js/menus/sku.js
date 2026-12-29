@@ -53,9 +53,21 @@ export async function showSkuDetail(sku) {
 }
 
 registerMenu('sku', {
+    title: 'SKU',
+    url: '/api/admin/skus',
+    cols: ['skuId', 'skuCode', 'skuName', 'productCode', 'brandLabel', 'unitLabel', 'sellprice', 'skuStatus', 'syncVersion'],
+    editable: true,
+    paginatedLabel: 'SKU',
+    filterBarId: 'skuFilterBar',
     idField: 'skuId',
     modalTitle: 'SKU',
     largeModal: true,
+    formatCell(col, val, row) {
+        if (col === 'skuName' && row) {
+            return renderTemplate('sku', 'col-skuName', { skuId: row.skuId, skuName: val || '-' });
+        }
+        return undefined;
+    },
     buildParams(params) {
         const q = document.getElementById('skuSearch').value.trim();
         const unitId = document.getElementById('skuUnitFilter')?.value || '';
@@ -69,8 +81,12 @@ registerMenu('sku', {
         if (partnerId) params.set('partnerId', partnerId);
     },
     bindActions(container, rows) {
-        container.querySelectorAll('.view-sku-btn').forEach(btn => {
-            btn.addEventListener('click', () => showSkuDetail(rows[Number(btn.dataset.idx)]));
+        container.querySelectorAll('.view-sku-link').forEach(link => {
+            link.addEventListener('click', ev => {
+                ev.preventDefault();
+                const target = rows.find(r => Number(r.skuId) === Number(link.dataset.skuId));
+                if (target) showSkuDetail(target);
+            });
         });
     },
     renderForm(body, row, isEdit) {

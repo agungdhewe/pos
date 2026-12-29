@@ -1,56 +1,13 @@
 import { loadBrands, loadMe, loadPartners, loadPaymentMethods, loadRoles, loadSalesTerminals, loadShiftTerminals, loadSitegrades, loadSites, loadSitetypes, loadUnits } from './core/cache.js';
-import { endpoints } from './core/config.js';
 import { deleteRow, initCrudForm, openCrudModal } from './core/crud.js';
-import { menuRegistry } from './core/registry.js';
+import { getMenuHandler } from './core/registry.js';
 import { loadTab, setCrudActionHandler } from './core/router.js';
 import { state } from './core/state.js';
-import { mountMenuShellTemplates, preloadMenuTemplates } from './core/template.js';
-
-import { initResizableModals } from './core/ui.js';
-
-import './menus/dashboard.js';
-import './menus/sales.js';
-import './menus/shift.js';
-import './menus/unit.js';
-import './menus/partner.js';
-import './menus/brand.js';
-import './menus/group.js';
-import './menus/category.js';
-import './menus/season.js';
-import './menus/sku.js';
-import './menus/site.js';
-import './menus/sitetype.js';
-import './menus/sitegrade.js';
-import './menus/terminal.js';
-import './menus/paymentmethod.js';
-import './menus/binset.js';
-import './menus/device.js';
-import './menus/user.js';
-import './menus/salesperson.js';
-import './menus/customer.js';
-import './menus/promoitem.js';
-import './menus/promopayment.js';
-import './menus/role.js';
-import './menus/menusidebar.js';
-import './menus/sitePrice.js';
-import './menus/report.js';
-import './menus/auditLog.js';
-import './menus/profile.js';
+import { applyTheme, initResizableModals } from './core/ui.js';
 
 setCrudActionHandler({ openCrudModal, deleteRow });
 
-function applyTheme(theme) {
-    document.documentElement.setAttribute('data-bs-theme', theme);
-    localStorage.setItem('posadmin_theme', theme);
-    const btn = document.getElementById('themeToggle');
-    if (btn) btn.textContent = theme === 'dark' ? 'Light' : 'Dark';
-}
-
 applyTheme(localStorage.getItem('posadmin_theme') || 'light');
-document.getElementById('themeToggle').addEventListener('click', () => {
-    const next = document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark';
-    applyTheme(next);
-});
 
 const SIDEBAR_GROUPS_STORAGE_PREFIX = 'posadmin_sidebar_groups_';
 
@@ -196,7 +153,7 @@ function applySidebarMenuFilter() {
         }
         const tabKey = btn.dataset.tab || '';
         const labelText = btn.textContent.trim().toLowerCase();
-        const fullTitle = String(endpoints[tabKey]?.title || '').toLowerCase();
+        const fullTitle = String(getMenuHandler(tabKey)?.title || '').toLowerCase();
         const matched = !kw
             || labelText.includes(kw)
             || tabKey.toLowerCase().includes(kw)
@@ -270,15 +227,7 @@ document.getElementById('refreshBtn').addEventListener('click', () => loadTab(st
 document.getElementById('navbarProfileBtn')?.addEventListener('click', () => loadTab('profile'));
 
 async function bootstrapApp() {
-    const menuNames = Object.keys(menuRegistry);
-    await preloadMenuTemplates(menuNames);
-    mountMenuShellTemplates(menuNames);
     initResizableModals();
-
-    Object.values(menuRegistry).forEach(handler => {
-        if (handler.initEvents) handler.initEvents();
-    });
-
     initCrudForm();
 
     await loadMe();

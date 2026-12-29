@@ -26,26 +26,36 @@
 
 <!-- Judul Kolom Grid (data-col = nama field pada endpoints.site.cols di config.js) -->
 <template data-tpl="columns">
-    <th data-col="siteId">ID</th>
-    <th data-col="siteCode">Code</th>
-    <th data-col="siteName">Name</th>
-    <th data-col="sitetypeLabel">Type</th>
-    <th data-col="sitegradeLabel">Grade</th>
-    <th data-col="managedUnits">Managed Units</th>
-    <th data-col="siteBrandsSummary">Brands</th>
-    <th data-col="terminalCount">Terminals</th>
+    <th data-col="rowNumber" class="text-center d-none d-md-table-cell">No</th>
+    <th data-col="siteInfo">Site</th>
+    <th data-col="siteUnitsBrands" class="d-none d-md-table-cell">Units &amp; Brands</th>
+    <th data-col="terminalCount" class="d-none d-md-table-cell">Terminals</th>
     <th data-col="isActive">Status</th>
+</template>
+
+<!-- Template Sel Komposit Grid Site -->
+<template data-tpl="col-siteInfo">
+    <div>
+        <div class="font-monospace text-body-secondary lh-sm" style="font-size: 0.78rem;">{{siteCode}}</div>
+        <div class="lh-sm mt-1">
+            <a href="#" class="fw-semibold grid-view-link view-site-link" data-site-id="{{siteId}}">{{siteName}}</a>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-1 mt-1">{{{sitetypeBadge}}}{{{sitegradeBadge}}}</div>
+    </div>
+</template>
+
+<template data-tpl="col-siteUnitsBrands">
+    <div>
+        <div>{{{unitsHtml}}}</div>
+        <div class="mt-1">{{{brandsHtml}}}</div>
+    </div>
 </template>
 
 <!-- Kolom Aksi Tabel -->
 <template data-tpl="actions">
     <td class="text-nowrap">
-        <button class="btn btn-outline-info btn-sm me-1 view-site-btn" data-idx="{{idx}}" title="Lihat Detail Site">
-            <i class="bi bi-eye me-1"></i>View
-        </button>
         {{#if editable}}
-        <button class="btn btn-outline-primary btn-sm me-1 edit-btn" data-idx="{{idx}}">Edit</button>
-        <button class="btn btn-outline-danger btn-sm del-btn" data-id="{{idVal}}" data-idx="{{idx}}">Hapus</button>
+        <button class="btn btn-outline-primary btn-sm edit-btn" data-idx="{{idx}}">Edit</button>
         {{/if}}
     </td>
 </template>

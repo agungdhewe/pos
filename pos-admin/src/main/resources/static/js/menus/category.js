@@ -48,8 +48,20 @@ export async function showCategoryDetail(row) {
 }
 
 registerMenu('category', {
+    title: 'Category Produk',
+    url: '/api/admin/categories',
+    cols: ['ctgId', 'ctgCode', 'ctgName', 'groName', 'ctgDescr', 'totalSkus', 'isActive'],
+    editable: true,
+    paginatedLabel: 'Category',
+    filterBarId: 'categoryFilterBar',
     idField: 'ctgId',
     modalTitle: 'Category Produk',
+    formatCell(col, val, row) {
+        if (col === 'ctgName' && row) {
+            return renderTemplate('category', 'col-ctgName', { ctgId: row.ctgId, ctgName: val || '-' });
+        }
+        return undefined;
+    },
     buildParams(params) {
         const q = document.getElementById('categorySearchInput')?.value.trim() || '';
         const groId = document.getElementById('categoryGroupFilter')?.value || '';
@@ -59,8 +71,12 @@ registerMenu('category', {
         if (isActive !== '') params.set('isActive', isActive);
     },
     bindActions(container, rows) {
-        container.querySelectorAll('.view-category-btn').forEach(btn => {
-            btn.addEventListener('click', () => showCategoryDetail(rows[Number(btn.dataset.idx)]));
+        container.querySelectorAll('.view-category-link').forEach(link => {
+            link.addEventListener('click', ev => {
+                ev.preventDefault();
+                const target = rows.find(r => Number(r.ctgId) === Number(link.dataset.ctgId));
+                if (target) showCategoryDetail(target);
+            });
         });
     },
     async renderForm(body, row, isEdit) {

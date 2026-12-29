@@ -27,7 +27,6 @@
                     </button>
                     <span class="badge rounded-pill border border-secondary text-light bg-transparent fw-normal d-none" id="navbarUserBadge"></span>
                 </span>
-                <button class="btn btn-outline-light btn-sm" id="themeToggle" type="button">Dark</button>
                 <a href="/logout" class="btn btn-outline-light btn-sm">Logout</a>
             </div>
         </div>
@@ -115,6 +114,9 @@
                     </div>
                     <div class="modal-body" id="crudModalBody"></div>
                     <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-danger btn-sm me-auto d-none" id="crudDeleteBtn">
+                            <i class="bi bi-trash me-1"></i>Hapus
+                        </button>
                         <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
                         <button type="submit" class="btn btn-primary btn-sm">Simpan</button>
                     </div>

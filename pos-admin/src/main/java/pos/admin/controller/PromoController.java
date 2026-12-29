@@ -741,7 +741,6 @@ public class PromoController {
                     pi.item_role,
                     sk.sku_name,
                     b.brand_name,
-                    un.unit_name,
                     ct.ctg_name,
                     gr.gro_name,
                     se.sea_code,

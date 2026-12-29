@@ -65,9 +65,34 @@ export function showSiteDetail(site) {
 }
 
 registerMenu('site', {
+    title: 'Site',
+    url: '/api/admin/sites',
+    cols: ['rowNumber', 'siteInfo', 'siteUnitsBrands', 'terminalCount', 'isActive'],
+    editable: true,
+    paginatedLabel: 'Site',
+    filterBarId: 'siteFilterBar',
     idField: 'siteId',
     modalTitle: 'Site',
     largeModal: true,
+    formatCell(col, _val, row, coreFormatCell) {
+        if (!row) return undefined;
+        if (col === 'siteInfo') {
+            return renderTemplate('site', 'col-siteInfo', {
+                siteId: row.siteId,
+                siteCode: row.siteCode || '-',
+                siteName: row.siteName || '-',
+                sitetypeBadge: coreFormatCell('sitetypeLabel', null, row),
+                sitegradeBadge: coreFormatCell('sitegradeLabel', null, row)
+            });
+        }
+        if (col === 'siteUnitsBrands') {
+            return renderTemplate('site', 'col-siteUnitsBrands', {
+                unitsHtml: coreFormatCell('managedUnits', null, row),
+                brandsHtml: coreFormatCell('siteBrandsSummary', null, row)
+            });
+        }
+        return undefined;
+    },
     buildParams(params) {
         const q = document.getElementById('siteSearchInput')?.value.trim() || '';
         const sitetypeId = document.getElementById('siteTypeFilter')?.value || '';
@@ -83,8 +108,12 @@ registerMenu('site', {
         if (isActive !== '') params.set('isActive', isActive);
     },
     bindActions(container, rows) {
-        container.querySelectorAll('.view-site-btn').forEach(btn => {
-            btn.addEventListener('click', () => showSiteDetail(rows[Number(btn.dataset.idx)]));
+        container.querySelectorAll('.view-site-link').forEach(link => {
+            link.addEventListener('click', ev => {
+                ev.preventDefault();
+                const target = rows.find(r => Number(r.siteId) === Number(link.dataset.siteId));
+                if (target) showSiteDetail(target);
+            });
         });
     },
     renderForm(body, row, isEdit) {

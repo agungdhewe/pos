@@ -46,8 +46,20 @@ export async function showCustomerDetail(row) {
 }
 
 registerMenu('customer', {
+    title: 'Customer',
+    url: '/api/admin/customers',
+    cols: ['customerId', 'customerCode', 'customerName', 'gender', 'phone', 'email', 'totalTxCount', 'totalSalesAmount', 'isActive'],
+    editable: true,
+    paginatedLabel: 'Customer',
+    filterBarId: 'customerFilterBar',
     idField: 'customerId',
     modalTitle: 'Customer',
+    formatCell(col, val, row) {
+        if (col === 'customerName' && row) {
+            return renderTemplate('customer', 'col-customerName', { customerId: row.customerId, customerName: val || '-' });
+        }
+        return undefined;
+    },
     buildParams(params) {
         const q = document.getElementById('customerSearch')?.value.trim() || '';
         const gender = document.getElementById('customerGenderFilter')?.value || '';
@@ -57,8 +69,12 @@ registerMenu('customer', {
         if (isActive !== '') params.set('isActive', isActive);
     },
     bindActions(container, rows) {
-        container.querySelectorAll('.view-customer-btn').forEach(btn => {
-            btn.addEventListener('click', () => showCustomerDetail(rows[Number(btn.dataset.idx)]));
+        container.querySelectorAll('.view-customer-link').forEach(link => {
+            link.addEventListener('click', ev => {
+                ev.preventDefault();
+                const target = rows.find(r => Number(r.customerId) === Number(link.dataset.customerId));
+                if (target) showCustomerDetail(target);
+            });
         });
     },
     renderForm(body, row, isEdit) {

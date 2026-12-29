@@ -78,9 +78,21 @@ function tryAddBinsFromRawInput(rawText) {
 }
 
 registerMenu('binset', {
+    title: 'BIN Set (Kartu Kredit/Debit)',
+    url: '/api/admin/binsets',
+    cols: ['binsetId', 'binsetName', 'binsSummary', 'totalBins', 'isActive'],
+    editable: true,
+    paginatedLabel: 'BIN Set',
+    filterBarId: 'binsetFilterBar',
     idField: 'binsetId',
     modalTitle: 'BIN Set',
     largeModal: true,
+    formatCell(col, val, row) {
+        if (col === 'binsetName' && row) {
+            return renderTemplate('binset', 'col-binsetName', { binsetId: row.binsetId, binsetName: val || '-' });
+        }
+        return undefined;
+    },
     buildParams(params) {
         const q = document.getElementById('binsetSearch')?.value.trim() || '';
         const isActive = document.getElementById('binsetActiveFilter')?.value ?? '';
@@ -88,8 +100,12 @@ registerMenu('binset', {
         if (isActive !== '') params.set('isActive', isActive);
     },
     bindActions(container, rows) {
-        container.querySelectorAll('.view-binset-btn').forEach(btn => {
-            btn.addEventListener('click', () => showBinsetDetail(rows[Number(btn.dataset.idx)]));
+        container.querySelectorAll('.view-binset-link').forEach(link => {
+            link.addEventListener('click', ev => {
+                ev.preventDefault();
+                const target = rows.find(r => Number(r.binsetId) === Number(link.dataset.bsId));
+                if (target) showBinsetDetail(target);
+            });
         });
     },
     renderForm(body, row, isEdit) {

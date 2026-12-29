@@ -1,5 +1,19 @@
 import { escapeHtml } from './format.js';
 
+let busyCursorCount = 0;
+
+export function setBusyCursor(isBusy) {
+    busyCursorCount = isBusy ? busyCursorCount + 1 : Math.max(0, busyCursorCount - 1);
+    document.body?.classList.toggle('app-busy', busyCursorCount > 0);
+}
+
+export function applyTheme(theme) {
+    const resolved = theme === 'dark' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-bs-theme', resolved);
+    localStorage.setItem('posadmin_theme', resolved);
+    return resolved;
+}
+
 export function showNotice(message, variant = 'danger', title = null) {
     const container = document.getElementById('appToastContainer');
     if (!container) return;
@@ -77,6 +91,92 @@ export function showConfirmDialog({
                 document.body.classList.add('modal-open');
             }
             resolve(settled);
+        };
+
+        okBtn.addEventListener('click', onOk);
+        modalEl.addEventListener('shown.bs.modal', onShown);
+        modalEl.addEventListener('hidden.bs.modal', onHidden);
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    });
+}
+
+export function showActionConfirmDialog({
+    title = 'Konfirmasi Aksi',
+    itemLabel = '',
+    message = 'Apakah Anda yakin ingin melanjutkan tindakan ini?',
+    subNote = '',
+    confirmText = 'Ya, Lanjutkan',
+    confirmBtnClass = 'btn-primary',
+    iconClass = 'bi-question-circle-fill text-primary',
+    confirmIconClass = 'bi-check-lg',
+    showReasonInput = false,
+    reasonLabel = 'Alasan / Catatan',
+    reasonPlaceholder = 'Masukkan catatan...',
+    reasonRequired = false
+} = {}) {
+    return new Promise(resolve => {
+        const modalEl = document.getElementById('appConfirmModal');
+        const titleEl = document.getElementById('appConfirmTitle');
+        const bodyEl = document.getElementById('appConfirmBody');
+        const okBtn = document.getElementById('appConfirmOkBtn');
+        const origOkClass = okBtn.className;
+
+        titleEl.innerHTML = `<i class="bi ${escapeHtml(iconClass)}"></i><span>${escapeHtml(title)}</span>`;
+        bodyEl.innerHTML = `
+            <p class="mb-2 small">${escapeHtml(message)}</p>
+            ${itemLabel ? `<div class="bg-body-tertiary border rounded-3 px-3 py-2 mb-2 fw-semibold small text-break">${escapeHtml(itemLabel)}</div>` : ''}
+            ${showReasonInput ? `
+                <div class="mt-2">
+                    <label class="form-label small fw-semibold mb-1" for="appConfirmReasonInput">${escapeHtml(reasonLabel)}${reasonRequired ? ' <span class="text-danger">*</span>' : ''}</label>
+                    <textarea class="form-control form-control-sm" id="appConfirmReasonInput" rows="3" placeholder="${escapeHtml(reasonPlaceholder)}"></textarea>
+                    <div class="invalid-feedback">Alasan wajib diisi.</div>
+                </div>
+            ` : ''}
+            ${subNote ? `<div class="text-body-secondary small mt-2">${escapeHtml(subNote)}</div>` : ''}
+        `;
+        okBtn.className = `btn ${confirmBtnClass} btn-sm px-3`;
+        okBtn.innerHTML = `<i class="bi ${escapeHtml(confirmIconClass)} me-1"></i>${escapeHtml(confirmText)}`;
+
+        const hadOpenModal = Boolean(document.querySelector('.modal.show'));
+        const reasonInput = showReasonInput ? document.getElementById('appConfirmReasonInput') : null;
+        let settled = false;
+        let reasonValue = '';
+
+        const onOk = () => {
+            if (reasonInput) {
+                reasonValue = reasonInput.value.trim();
+                if (reasonRequired && !reasonValue) {
+                    reasonInput.classList.add('is-invalid');
+                    reasonInput.focus();
+                    return;
+                }
+                reasonInput.classList.remove('is-invalid');
+            }
+            settled = true;
+            bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+        };
+
+        const onShown = () => {
+            const backdrops = document.querySelectorAll('.modal-backdrop');
+            if (hadOpenModal && backdrops.length > 1) {
+                backdrops[backdrops.length - 1].classList.add('confirm-backdrop');
+            }
+            if (reasonInput) {
+                reasonInput.focus();
+            } else {
+                okBtn.focus();
+            }
+        };
+
+        const onHidden = () => {
+            okBtn.className = origOkClass;
+            okBtn.removeEventListener('click', onOk);
+            modalEl.removeEventListener('shown.bs.modal', onShown);
+            modalEl.removeEventListener('hidden.bs.modal', onHidden);
+            if (document.querySelector('.modal.show')) {
+                document.body.classList.add('modal-open');
+            }
+            resolve({ confirmed: settled, reason: reasonValue });
         };
 
         okBtn.addEventListener('click', onOk);

@@ -5,7 +5,7 @@ import { registerMenu } from '../core/registry.js';
 import { loadTab } from '../core/router.js';
 import { resetTabPage, state } from '../core/state.js';
 import { fillForm, renderList, renderTemplate } from '../core/template.js';
-import { showNotice } from '../core/ui.js';
+import { setBusyCursor, showActionConfirmDialog, showNotice } from '../core/ui.js';
 
 const TYPE_HINTS = {
     ITEM_DISC: 'Pilih daftar SKU, Brand, atau Kategori yang mendapatkan potongan harga item (Peran: TRIGGER).',
@@ -24,6 +24,7 @@ function formatPromoCell(col, val, row) {
         const extraSites = sites.slice(maxShow);
         const fallbackSiteLabel = (row.siteCount ?? 0) > 0 ? `${row.siteCount} Site` : 'Semua Site';
         return renderTemplate('promoitem', 'col-promoInfo', {
+            promoId: row.promoId,
             promoCode: row.promoCode || '-',
             promoName: row.promoName || '-',
             partnerName: row.partnerId ? (row.partnerName || `#${row.partnerId}`) : '',
@@ -207,9 +208,10 @@ export async function showPromoDetail(row) {
     const titleEl = document.getElementById('skuDetailTitle');
     const bodyEl = document.getElementById('skuDetailBody');
     titleEl.textContent = `Detail Promo — ${row.promoCode}`;
-    bodyEl.textContent = 'Memuat detail promo...';
+    bodyEl.innerHTML = renderTemplate('promoitem', 'detail-loading', {});
     bootstrap.Modal.getOrCreateInstance(modalEl).show();
 
+    setBusyCursor(true);
     try {
         const res = await fetch(`/api/admin/promoitems/${row.promoId}/details`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -364,13 +366,25 @@ export async function showPromoDetail(row) {
         });
     } catch (err) {
         bodyEl.textContent = `Gagal memuat detail promo: ${err.message}`;
+    } finally {
+        setBusyCursor(false);
     }
 }
 
 registerMenu('promoitem', {
+    title: 'Promo Item',
+    url: '/api/admin/promoitems',
+    cols: ['rowNumber', 'promoInfo', 'promoTypeScope', 'promoBenefit', 'promoSchedulePeriod', 'priority', 'isActive'],
+    editable: true,
+    paginatedLabel: 'Promo Item',
+    filterBarId: 'promoFilterBar',
     idField: 'promoId',
     modalTitle: 'Promo Item',
     xlModal: true,
+    canDeleteInModal(row) {
+        const st = String(row?.approvalStatus || 'DRAFT').toUpperCase();
+        return st === 'DRAFT' || st === 'RETURNED';
+    },
     formatCell(col, val, row) {
         return formatPromoCell(col, val, row);
     },
@@ -412,44 +426,102 @@ registerMenu('promoitem', {
         });
     },
     bindActions(container, rows) {
-        container.querySelectorAll('.view-promo-btn').forEach(btn => {
-            btn.addEventListener('click', () => showPromoDetail(rows[Number(btn.dataset.idx)]));
-        });
-        const runWorkflowAction = async (row, endpoint, bodyObj, successMsg) => {
-            const res = await fetch(`/api/admin/promoitems/${row.promoId}/${endpoint}`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: bodyObj ? JSON.stringify(bodyObj) : null
+        container.querySelectorAll('.view-promo-link').forEach(link => {
+            link.addEventListener('click', (ev) => {
+                ev.preventDefault();
+                const row = rows.find(r => String(r.promoId) === String(link.dataset.promoId));
+                if (row) showPromoDetail(row);
             });
-            if (!res.ok) {
-                showNotice(await res.text() || `HTTP ${res.status}`, 'danger');
-                return;
+        });
+        const runWorkflowAction = async (row, endpoint, bodyObj, successMsg, triggerBtn = null) => {
+            const rowButtons = Array.from(triggerBtn?.closest('tr')?.querySelectorAll('button') || []);
+            if (triggerBtn && triggerBtn.dataset.busy === '1') return;
+            rowButtons.forEach(b => {
+                b.dataset.busy = '1';
+                b.disabled = true;
+            });
+            setBusyCursor(true);
+            try {
+                const res = await fetch(`/api/admin/promoitems/${row.promoId}/${endpoint}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: bodyObj ? JSON.stringify(bodyObj) : null
+                });
+                if (!res.ok) {
+                    showNotice(await res.text() || `HTTP ${res.status}`, 'danger');
+                    return;
+                }
+                showNotice(successMsg, 'success');
+                await loadTab('promoitem');
+            } finally {
+                setBusyCursor(false);
+                rowButtons.forEach(b => {
+                    delete b.dataset.busy;
+                    b.disabled = false;
+                });
             }
-            showNotice(successMsg, 'success');
-            loadTab('promoitem');
         };
         container.querySelectorAll('.req-promo-btn').forEach(btn => {
-            btn.addEventListener('click', () => runWorkflowAction(rows[Number(btn.dataset.idx)], 'request', null, 'Promo diajukan untuk approval.'));
+            btn.addEventListener('click', () => runWorkflowAction(rows[Number(btn.dataset.idx)], 'request', null, 'Promo diajukan untuk approval.', btn));
         });
         container.querySelectorAll('.approve-promo-btn').forEach(btn => {
-            btn.addEventListener('click', () => runWorkflowAction(rows[Number(btn.dataset.idx)], 'approve', { note: '' }, 'Promo disetujui (APPROVED).'));
+            btn.addEventListener('click', async () => {
+                const row = rows[Number(btn.dataset.idx)];
+                const { confirmed } = await showActionConfirmDialog({
+                    title: 'Konfirmasi Approve Promo',
+                    itemLabel: `${row.promoCode} — ${row.promoName}`,
+                    message: 'Apakah Anda yakin ingin menyetujui (Approve) promo ini?',
+                    subNote: 'Promo yang disetujui akan aktif sesuai jadwal yang telah ditetapkan.',
+                    confirmText: 'Ya, Setujui',
+                    confirmBtnClass: 'btn-success',
+                    iconClass: 'bi-check-circle-fill text-success',
+                    confirmIconClass: 'bi-check-lg'
+                });
+                if (!confirmed) return;
+                await runWorkflowAction(row, 'approve', { note: '' }, 'Promo disetujui (APPROVED).', btn);
+            });
         });
         container.querySelectorAll('.return-promo-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const note = window.prompt('Masukkan alasan pengembalian (Return) promo:');
-                if (note === null) return;
-                runWorkflowAction(rows[Number(btn.dataset.idx)], 'return', { note }, 'Promo dikembalikan untuk revisi (RETURNED).');
+            btn.addEventListener('click', async () => {
+                const row = rows[Number(btn.dataset.idx)];
+                const { confirmed, reason } = await showActionConfirmDialog({
+                    title: 'Konfirmasi Return Promo',
+                    itemLabel: `${row.promoCode} — ${row.promoName}`,
+                    message: 'Kembalikan promo ini ke pembuat untuk revisi?',
+                    confirmText: 'Ya, Kembalikan',
+                    confirmBtnClass: 'btn-warning',
+                    iconClass: 'bi-arrow-return-left text-warning',
+                    confirmIconClass: 'bi-arrow-return-left',
+                    showReasonInput: true,
+                    reasonLabel: 'Alasan Pengembalian (Return)',
+                    reasonPlaceholder: 'Masukkan alasan pengembalian (Return) promo...'
+                });
+                if (!confirmed) return;
+                await runWorkflowAction(row, 'return', { note: reason }, 'Promo dikembalikan untuk revisi (RETURNED).', btn);
             });
         });
         container.querySelectorAll('.reject-promo-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const note = window.prompt('Masukkan alasan penolakan final (Reject) promo:');
-                if (note === null) return;
-                runWorkflowAction(rows[Number(btn.dataset.idx)], 'reject', { note }, 'Promo ditolak final (REJECTED).');
+            btn.addEventListener('click', async () => {
+                const row = rows[Number(btn.dataset.idx)];
+                const { confirmed, reason } = await showActionConfirmDialog({
+                    title: 'Konfirmasi Reject Promo',
+                    itemLabel: `${row.promoCode} — ${row.promoName}`,
+                    message: 'Apakah Anda yakin ingin menolak final (Reject) promo ini?',
+                    subNote: 'Tindakan ini bersifat final dan promo tidak dapat diajukan ulang.',
+                    confirmText: 'Ya, Tolak Final',
+                    confirmBtnClass: 'btn-danger',
+                    iconClass: 'bi-x-octagon-fill text-danger',
+                    confirmIconClass: 'bi-x-lg',
+                    showReasonInput: true,
+                    reasonLabel: 'Alasan Penolakan Final (Reject)',
+                    reasonPlaceholder: 'Masukkan alasan penolakan final (Reject) promo...'
+                });
+                if (!confirmed) return;
+                await runWorkflowAction(row, 'reject', { note: reason }, 'Promo ditolak final (REJECTED).', btn);
             });
         });
         container.querySelectorAll('.clone-promo-btn').forEach(btn => {
-            btn.addEventListener('click', () => runWorkflowAction(rows[Number(btn.dataset.idx)], 'clone', {}, 'Promo berhasil diduplikasi ke Draft baru.'));
+            btn.addEventListener('click', () => runWorkflowAction(rows[Number(btn.dataset.idx)], 'clone', {}, 'Promo berhasil diduplikasi ke Draft baru.', btn));
         });
     },
     async renderForm(body, row, isEdit) {

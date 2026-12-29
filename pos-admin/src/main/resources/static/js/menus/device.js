@@ -44,8 +44,20 @@ export async function showDeviceDetail(row) {
 }
 
 registerMenu('device', {
+    title: 'Device',
+    url: '/api/admin/devices',
+    cols: ['deviceId', 'deviceCode', 'deviceName', 'siteLabel', 'totalTxCount', 'totalPaymentAmount', 'isActive'],
+    editable: true,
+    paginatedLabel: 'Device',
+    filterBarId: 'deviceFilterBar',
     idField: 'deviceId',
     modalTitle: 'Device',
+    formatCell(col, val, row) {
+        if (col === 'deviceName' && row) {
+            return renderTemplate('device', 'col-deviceName', { deviceId: row.deviceId, deviceName: val || '-' });
+        }
+        return undefined;
+    },
     buildParams(params) {
         const q = document.getElementById('deviceSearch')?.value.trim() || '';
         const siteId = document.getElementById('deviceSiteFilter')?.value || '';
@@ -55,8 +67,12 @@ registerMenu('device', {
         if (isActive !== '') params.set('isActive', isActive);
     },
     bindActions(container, rows) {
-        container.querySelectorAll('.view-device-btn').forEach(btn => {
-            btn.addEventListener('click', () => showDeviceDetail(rows[Number(btn.dataset.idx)]));
+        container.querySelectorAll('.view-device-link').forEach(link => {
+            link.addEventListener('click', ev => {
+                ev.preventDefault();
+                const target = rows.find(r => Number(r.deviceId) === Number(link.dataset.deviceId));
+                if (target) showDeviceDetail(target);
+            });
         });
     },
     renderForm(body, row, isEdit) {

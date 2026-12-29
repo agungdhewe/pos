@@ -61,6 +61,10 @@ function openRolePermModal(row) {
 }
 
 registerMenu('role', {
+    title: 'Role',
+    url: '/api/admin/roles',
+    cols: ['roleId', 'roleCode', 'roleName', 'allowWebLogin', 'allowViewItemCost', 'roleMenusSummary'],
+    paginatedLabel: 'Role',
     idField: 'roleId',
     bindActions(container, rows) {
         container.querySelectorAll('.edit-role-perm-btn').forEach(btn => {

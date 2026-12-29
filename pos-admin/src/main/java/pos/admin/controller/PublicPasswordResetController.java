@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import pos.admin.service.AuditLogService;
 import pos.admin.service.EmailService;
+import pos.admin.service.LoginAttemptService;
 import pos.admin.service.PasswordPolicyValidator;
 import pos.admin.service.PublicRateLimiter;
 import pos.admin.service.TokenUtils;
@@ -36,6 +37,7 @@ public class PublicPasswordResetController {
     private final EmailService emailService;
     private final AuditLogService auditLogService;
     private final PublicRateLimiter rateLimiter;
+    private final LoginAttemptService loginAttemptService;
     private final int resetTtlMinutes;
 
     public PublicPasswordResetController(
@@ -45,6 +47,7 @@ public class PublicPasswordResetController {
             EmailService emailService,
             AuditLogService auditLogService,
             PublicRateLimiter rateLimiter,
+            LoginAttemptService loginAttemptService,
             @Value("${app.password-reset.ttl-minutes:45}") int resetTtlMinutes
     ) {
         this.jdbcTemplate = jdbcTemplate;
@@ -53,6 +56,7 @@ public class PublicPasswordResetController {
         this.emailService = emailService;
         this.auditLogService = auditLogService;
         this.rateLimiter = rateLimiter;
+        this.loginAttemptService = loginAttemptService;
         this.resetTtlMinutes = Math.max(5, resetTtlMinutes);
     }
 
@@ -217,6 +221,9 @@ public class PublicPasswordResetController {
                 "Reset password melalui tautan email"
         );
 
+        String resetUsername = tokenRow.get("username") != null ? String.valueOf(tokenRow.get("username")) : null;
+        loginAttemptService.reset(resetUsername, rateLimiter.extractClientIp(request));
+
         return ResponseEntity.ok(Map.of(
                 "ok", true,
                 "redirectUrl", "/login.html?reset=success"
@@ -237,7 +244,7 @@ public class PublicPasswordResetController {
         String lockClause = lockRow ? " FOR UPDATE OF prt" : "";
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(
                 """
-                SELECT prt.reset_id, prt.user_id, prt.expires_at, prt.used_at, u.is_active
+                SELECT prt.reset_id, prt.user_id, prt.expires_at, prt.used_at, u.is_active, u.username
                 FROM password_reset_token prt
                 JOIN "user" u ON u.user_id = prt.user_id
                 WHERE prt.token_hash = ?

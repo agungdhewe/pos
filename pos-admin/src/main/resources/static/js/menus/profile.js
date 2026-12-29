@@ -2,6 +2,7 @@ import { formatCell } from '../core/format.js';
 import { bindPasswordChecklist } from '../core/passwordPolicy.js';
 import { registerMenu } from '../core/registry.js';
 import { renderList, renderTemplate } from '../core/template.js';
+import { applyTheme } from '../core/ui.js';
 
 let currentMinPasswordLength = 8;
 
@@ -107,6 +108,8 @@ function openResetPasswordModal() {
 }
 
 registerMenu('profile', {
+    title: 'My Profile',
+    url: '/api/admin/profile',
     renderCustom(content, profile) {
         currentMinPasswordLength = Number(profile?.minPasswordLength || 8);
         const units = Array.isArray(profile?.units) ? profile.units : [];
@@ -141,10 +144,14 @@ registerMenu('profile', {
             passwordChangedText: profile?.passwordChangedAt ? fmtTs(profile.passwordChangedAt) : 'Belum tercatat',
             unitBadgeText: (isManager || units.length === 0) ? 'Semua Unit' : `${units.length} Unit`,
             siteBadgeText: sites.length === 0 ? 'Semua Site' : `${sites.length} Site`,
+            isDark: (localStorage.getItem('posadmin_theme') || 'light') === 'dark',
             unitRowsHtml,
             siteRowsHtml
         });
 
+        document.getElementById('profileThemeSwitch')?.addEventListener('change', ev => {
+            applyTheme(ev.target.checked ? 'dark' : 'light');
+        });
         document.getElementById('profileOpenResetBtn')?.addEventListener('click', openResetPasswordModal);
     }
 });

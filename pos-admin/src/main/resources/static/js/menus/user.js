@@ -552,6 +552,12 @@ export async function showUserDetail(userRow) {
 }
 
 registerMenu('user', {
+    title: 'User',
+    url: '/api/admin/users',
+    cols: ['userId', 'userInfo', 'userRolePartner', 'userAuthority', 'userStatusLogin'],
+    editable: true,
+    paginatedLabel: 'Pengguna',
+    filterBarId: 'userFilterBar',
     idField: 'userId',
     modalTitle: 'Pengguna',
     largeModal: true,
@@ -559,6 +565,7 @@ registerMenu('user', {
         if (!row) return undefined;
         if (col === 'userInfo') {
             return renderTemplate('user', 'col-userInfo', {
+                userId: row.userId,
                 username: row.username || '-',
                 fullName: row.fullName || '-',
                 emailText: row.email || '-'
@@ -623,8 +630,12 @@ registerMenu('user', {
     bindActions(container, rows) {
         userViewMode = 'users';
         syncUserFilterBarMode();
-        container.querySelectorAll('.view-user-btn').forEach(btn => {
-            btn.addEventListener('click', () => showUserDetail(rows[Number(btn.dataset.idx)]));
+        container.querySelectorAll('.view-user-link').forEach(link => {
+            link.addEventListener('click', ev => {
+                ev.preventDefault();
+                const target = rows.find(r => Number(r.userId) === Number(link.dataset.userId));
+                if (target) showUserDetail(target);
+            });
         });
     },
     renderForm(body, row, isEdit) {

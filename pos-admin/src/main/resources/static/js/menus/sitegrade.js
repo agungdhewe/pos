@@ -41,15 +41,31 @@ export async function showSitegradeDetail(row) {
 }
 
 registerMenu('sitegrade', {
+    title: 'Site Grade',
+    url: '/api/admin/sitegrades',
+    cols: ['sitegradeId', 'sitegradeName', 'totalSites'],
+    editable: true,
+    paginatedLabel: 'Site Grade',
+    filterBarId: 'sitegradeFilterBar',
     idField: 'sitegradeId',
     modalTitle: 'Site Grade',
+    formatCell(col, val, row) {
+        if (col === 'sitegradeName' && row) {
+            return renderTemplate('sitegrade', 'col-sitegradeName', { sitegradeId: row.sitegradeId, sitegradeName: val || '-' });
+        }
+        return undefined;
+    },
     buildParams(params) {
         const q = document.getElementById('sitegradeSearchInput')?.value.trim() || '';
         if (q) params.set('q', q);
     },
     bindActions(container, rows) {
-        container.querySelectorAll('.view-sitegrade-btn').forEach(btn => {
-            btn.addEventListener('click', () => showSitegradeDetail(rows[Number(btn.dataset.idx)]));
+        container.querySelectorAll('.view-sitegrade-link').forEach(link => {
+            link.addEventListener('click', ev => {
+                ev.preventDefault();
+                const target = rows.find(r => Number(r.sitegradeId) === Number(link.dataset.sgId));
+                if (target) showSitegradeDetail(target);
+            });
         });
     },
     renderForm(body, row, isEdit) {

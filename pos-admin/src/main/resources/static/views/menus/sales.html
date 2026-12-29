@@ -39,13 +39,8 @@
     <th data-col="netAmount">Net Amount</th>
 </template>
 
-<!-- Kolom Aksi Tabel -->
-<template data-tpl="actions">
-    <td>
-        <button class="btn btn-outline-info btn-sm view-sales-btn" data-idx="{{idx}}" title="Lihat Detail">
-            <i class="bi bi-eye me-1"></i>View
-        </button>
-    </td>
+<template data-tpl="col-txNumber">
+    <a href="#" class="fw-semibold font-monospace grid-view-link view-sales-link" data-tx-id="{{txId}}">{{txNumber}}</a>
 </template>
 
 <!-- Detail Transaksi Modal -->

@@ -23,8 +23,20 @@ export function showTerminalDetail(t) {
 }
 
 registerMenu('terminal', {
+    title: 'Terminal',
+    url: '/api/admin/terminals',
+    cols: ['terminalId', 'terminalCode', 'siteId', 'terminalName', 'online', 'lastSyncAt', 'isActive'],
+    editable: true,
+    paginatedLabel: 'Terminal',
+    filterBarId: 'terminalFilterBar',
     idField: 'terminalId',
     modalTitle: 'Terminal',
+    formatCell(col, val, row) {
+        if (col === 'terminalName' && row) {
+            return renderTemplate('terminal', 'col-terminalName', { terminalId: row.terminalId, terminalName: val || '-' });
+        }
+        return undefined;
+    },
     buildParams(params) {
         const siteId = document.getElementById('siteFilter').value;
         const isActive = document.getElementById('terminalActiveFilter').value;
@@ -32,8 +44,12 @@ registerMenu('terminal', {
         if (isActive !== '') params.set('isActive', isActive);
     },
     bindActions(container, rows) {
-        container.querySelectorAll('.view-term-btn').forEach(btn => {
-            btn.addEventListener('click', () => showTerminalDetail(rows[Number(btn.dataset.idx)]));
+        container.querySelectorAll('.view-term-link').forEach(link => {
+            link.addEventListener('click', ev => {
+                ev.preventDefault();
+                const target = rows.find(r => Number(r.terminalId) === Number(link.dataset.termId));
+                if (target) showTerminalDetail(target);
+            });
         });
     },
     renderForm(body, row, isEdit) {

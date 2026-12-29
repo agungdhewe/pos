@@ -1,6 +1,5 @@
-import { endpoints } from '../core/config.js';
 import { formatNumberComma } from '../core/format.js';
-import { registerMenu } from '../core/registry.js';
+import { getMenuHandler, registerMenu } from '../core/registry.js';
 import { loadTab } from '../core/router.js';
 import { renderList, renderTemplate } from '../core/template.js';
 
@@ -20,6 +19,8 @@ function renderGroupCard(title, items) {
 }
 
 registerMenu('report', {
+    title: 'Laporan Penjualan & Shift',
+    url: '/api/admin/reports/summary',
     renderCustom(content, r, url) {
         const shiftRowsHtml = renderList(
             'report',
@@ -78,12 +79,12 @@ registerMenu('report', {
             const p = new URLSearchParams();
             if (df) p.set('dateFrom', df);
             if (dt) p.set('dateTo', dt);
-            endpoints.report.url = '/api/admin/reports/summary' + (p.toString() ? `?${p.toString()}` : '');
+            getMenuHandler('report').url = '/api/admin/reports/summary' + (p.toString() ? `?${p.toString()}` : '');
             await loadTab('report');
         });
 
         document.getElementById('reportResetBtn').addEventListener('click', async () => {
-            endpoints.report.url = '/api/admin/reports/summary';
+            getMenuHandler('report').url = '/api/admin/reports/summary';
             await loadTab('report');
         });
     }

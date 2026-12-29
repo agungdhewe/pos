@@ -58,7 +58,7 @@
 <template data-tpl="col-promoInfo">
     <div>
         <div class="font-monospace text-body-secondary lh-sm" style="font-size: 0.78rem;">{{promoCode}}</div>
-        <div class="fw-semibold lh-sm mt-1">{{promoName}}</div>
+        <div class="lh-sm mt-1"><a href="#" class="fw-semibold grid-view-link view-promo-link" data-promo-id="{{promoId}}">{{promoName}}</a></div>
         {{#if partnerName}}
         <div class="mt-1"><span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">{{partnerName}}</span></div>
         {{/if}}
@@ -171,12 +171,8 @@
 <!-- Kolom Aksi Tabel -->
 <template data-tpl="actions">
     <td class="text-nowrap row-actions-cell">
-        <button class="btn btn-outline-info btn-sm me-1 view-promo-btn" data-idx="{{idx}}" title="Lihat Detail Promo">
-            <i class="bi bi-eye me-1"></i>View
-        </button>
         {{#if canEdit}}
         <button class="btn btn-outline-primary btn-sm me-1 edit-btn" data-idx="{{idx}}" title="Edit Promo, Item, Site & Rules">Edit</button>
-        <button class="btn btn-outline-danger btn-sm me-1 del-btn" data-id="{{idVal}}" data-idx="{{idx}}">Hapus</button>
         {{/if}}
         {{#if canSubmitRequest}}
         <button class="btn btn-outline-success btn-sm me-1 req-promo-btn" data-idx="{{idx}}" title="Ajukan Request Approval">
@@ -1019,5 +1015,12 @@
     <div class="form-check form-check-inline me-2">
         <input class="form-check-input promo-day-chk" type="checkbox" id="promoDay{{val}}" value="{{val}}" {{#if checked}}checked{{/if}}>
         <label class="form-check-label small" for="promoDay{{val}}">{{label}}</label>
+    </div>
+</template>
+
+<template data-tpl="detail-loading">
+    <div class="d-flex flex-column align-items-center justify-content-center text-muted" style="min-height: 68vh;">
+        <div class="spinner-border text-primary mb-3" role="status" aria-hidden="true"></div>
+        <div class="small">Memuat detail promo...</div>
     </div>
 </template>

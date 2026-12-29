@@ -41,15 +41,31 @@ export async function showSitetypeDetail(row) {
 }
 
 registerMenu('sitetype', {
+    title: 'Site Type',
+    url: '/api/admin/sitetypes',
+    cols: ['sitetypeId', 'sitetypeName', 'totalSites'],
+    editable: true,
+    paginatedLabel: 'Site Type',
+    filterBarId: 'sitetypeFilterBar',
     idField: 'sitetypeId',
     modalTitle: 'Site Type',
+    formatCell(col, val, row) {
+        if (col === 'sitetypeName' && row) {
+            return renderTemplate('sitetype', 'col-sitetypeName', { sitetypeId: row.sitetypeId, sitetypeName: val || '-' });
+        }
+        return undefined;
+    },
     buildParams(params) {
         const q = document.getElementById('sitetypeSearchInput')?.value.trim() || '';
         if (q) params.set('q', q);
     },
     bindActions(container, rows) {
-        container.querySelectorAll('.view-sitetype-btn').forEach(btn => {
-            btn.addEventListener('click', () => showSitetypeDetail(rows[Number(btn.dataset.idx)]));
+        container.querySelectorAll('.view-sitetype-link').forEach(link => {
+            link.addEventListener('click', ev => {
+                ev.preventDefault();
+                const target = rows.find(r => Number(r.sitetypeId) === Number(link.dataset.stId));
+                if (target) showSitetypeDetail(target);
+            });
         });
     },
     renderForm(body, row, isEdit) {

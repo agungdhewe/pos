@@ -49,7 +49,9 @@
 <template data-tpl="col-userInfo">
     <div>
         <div class="fw-semibold font-monospace lh-sm">{{username}}</div>
-        <div class="lh-sm mt-1">{{fullName}}</div>
+        <div class="lh-sm mt-1">
+            <a href="#" class="fw-semibold grid-view-link view-user-link" data-user-id="{{userId}}">{{fullName}}</a>
+        </div>
         <div class="small text-body-secondary lh-sm mt-1">{{emailText}}</div>
     </div>
 </template>
@@ -100,12 +102,8 @@
 <!-- Kolom Aksi Tabel -->
 <template data-tpl="actions">
     <td class="text-nowrap">
-        <button class="btn btn-outline-info btn-sm me-1 view-user-btn" data-idx="{{idx}}" title="Lihat Detail Pengguna">
-            <i class="bi bi-eye me-1"></i>View
-        </button>
         {{#if editable}}
-        <button class="btn btn-outline-primary btn-sm me-1 edit-btn" data-idx="{{idx}}">Edit</button>
-        <button class="btn btn-outline-danger btn-sm del-btn" data-id="{{idVal}}" data-idx="{{idx}}">Hapus</button>
+        <button class="btn btn-outline-primary btn-sm edit-btn" data-idx="{{idx}}">Edit</button>
         {{/if}}
     </td>
 </template>

@@ -15,6 +15,7 @@ function formatPpCell(col, _val, row) {
     if (!row) return undefined;
     if (col === 'ppInfo') {
         return renderTemplate('promopayment', 'col-ppInfo', {
+            promopaymentId: row.promopaymentId,
             code: row.promopaymentCode,
             name: row.promopaymentName,
             pmCode: row.paymentmethodCode,
@@ -146,9 +147,18 @@ async function runWorkflowAction(id, action, bodyPayload = null) {
 }
 
 registerMenu('promopayment', {
+    title: 'Promo Payment',
+    url: '/api/admin/promopayments',
+    cols: ['rowNumber', 'ppInfo', 'ppBenefit', 'ppSchedule', 'ppScope', 'isActive'],
+    editable: true,
+    paginatedLabel: 'Promo Payment',
+    filterBarId: 'ppFilterBar',
     idField: 'promopaymentId',
     modalTitle: 'Promo Payment',
     xlModal: true,
+    canDeleteInModal(row) {
+        return row?.approvalStatus === 'DRAFT' || row?.approvalStatus === 'RETURNED';
+    },
     formatCell(col, val, row) {
         return formatPpCell(col, val, row);
     },
@@ -181,8 +191,12 @@ registerMenu('promopayment', {
         if (act !== '') params.set('isActive', act);
     },
     bindActions(container, rows) {
-        container.querySelectorAll('.view-pp-btn').forEach(btn => {
-            btn.addEventListener('click', () => showPromoPaymentDetail(rows[Number(btn.dataset.idx)]));
+        container.querySelectorAll('.view-pp-link').forEach(link => {
+            link.addEventListener('click', (ev) => {
+                ev.preventDefault();
+                const row = rows.find(r => String(r.promopaymentId) === String(link.dataset.ppId));
+                if (row) showPromoPaymentDetail(row);
+            });
         });
         container.querySelectorAll('.pp-request-btn').forEach(btn => {
             btn.addEventListener('click', () => runWorkflowAction(rows[Number(btn.dataset.idx)].promopaymentId, 'request'));

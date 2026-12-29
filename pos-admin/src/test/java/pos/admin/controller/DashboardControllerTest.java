@@ -30,15 +30,20 @@ class DashboardControllerTest {
         when(jdbc.query(anyString(), any(RowMapper.class), eq(1L))).thenReturn(List.of());
         when(jdbc.queryForObject(anyString(), eq(Long.class))).thenReturn(12L);
         when(jdbc.queryForObject(anyString(), eq(BigDecimal.class), any(Object[].class))).thenReturn(BigDecimal.TEN);
+        when(jdbc.queryForObject(anyString(), any(RowMapper.class))).thenReturn(Map.of("totalBinsets", 12L));
 
         DashboardController controller = new DashboardController(jdbc);
         var auth = new TestingAuthenticationToken("admin", "pw", List.of(new SimpleGrantedAuthority("ROLE_ADMIN")));
-        Map<String, Object> res = controller.summary(auth);
+        Map<String, Object> meta = controller.summary(auth);
+        Map<String, Object> kpi = controller.kpi(auth);
+        Map<String, Object> activity = controller.activity(auth);
+        Map<String, Object> counts = controller.counts(auth);
 
-        assertEquals("ADMIN", res.get("roleCode"));
-        assertTrue(res.containsKey("attentionTerminals"));
-        assertTrue(res.containsKey("recentAudits"));
-        assertEquals(12L, res.get("totalBinsets"));
+        assertEquals("ADMIN", meta.get("roleCode"));
+        assertTrue(kpi.containsKey("todaySalesAmount"));
+        assertTrue(activity.containsKey("attentionTerminals"));
+        assertTrue(activity.containsKey("recentAudits"));
+        assertEquals(12L, counts.get("totalBinsets"));
     }
 
     @Test
@@ -55,13 +60,17 @@ class DashboardControllerTest {
 
         DashboardController controller = new DashboardController(jdbc);
         var auth = new TestingAuthenticationToken("partner_mode", "pw", List.of(new SimpleGrantedAuthority("ROLE_PARTNER")));
-        Map<String, Object> res = controller.summary(auth);
+        Map<String, Object> meta = controller.summary(auth);
+        Map<String, Object> kpi = controller.kpi(auth);
+        Map<String, Object> activity = controller.activity(auth);
+        Map<String, Object> counts = controller.counts(auth);
 
-        assertEquals("PARTNER", res.get("roleCode"));
-        assertEquals("PT Mitra Mode Nusantara", res.get("partnerName"));
-        assertTrue(res.containsKey("topPartnerSkus"));
-        assertTrue(res.containsKey("partnerSiteSales"));
-        assertEquals(4L, res.get("partnerBrandsCount"));
+        assertEquals("PARTNER", meta.get("roleCode"));
+        assertEquals("PT Mitra Mode Nusantara", meta.get("partnerName"));
+        assertTrue(kpi.containsKey("partnerTodayAmount"));
+        assertTrue(activity.containsKey("topPartnerSkus"));
+        assertTrue(activity.containsKey("partnerSiteSales"));
+        assertEquals(4L, counts.get("partnerBrandsCount"));
     }
 
     @Test
@@ -76,21 +85,25 @@ class DashboardControllerTest {
 
         // Fallback via GrantedAuthority when user row is empty in mock
         var spvAuth = new TestingAuthenticationToken("spv01", "pw", List.of(new SimpleGrantedAuthority("ROLE_SUPERVISOR")));
-        Map<String, Object> spvRes = controller.summary(spvAuth);
-        assertEquals("SUPERVISOR", spvRes.get("roleCode"));
-        assertTrue(spvRes.containsKey("openShifts"));
-        assertTrue(spvRes.containsKey("recentVoidReturns"));
+        Map<String, Object> spvMeta = controller.summary(spvAuth);
+        Map<String, Object> spvActivity = controller.activity(spvAuth);
+        assertEquals("SUPERVISOR", spvMeta.get("roleCode"));
+        assertTrue(spvActivity.containsKey("openShifts"));
+        assertTrue(spvActivity.containsKey("recentVoidReturns"));
 
         var mgrAuth = new TestingAuthenticationToken("mgr01", "pw", List.of(new SimpleGrantedAuthority("ROLE_MANAGER")));
-        Map<String, Object> mgrRes = controller.summary(mgrAuth);
-        assertEquals("MANAGER", mgrRes.get("roleCode"));
-        assertTrue(mgrRes.containsKey("topSites"));
-        assertTrue(mgrRes.containsKey("paymentMix"));
-        assertTrue(mgrRes.containsKey("avgBasketSize"));
+        Map<String, Object> mgrMeta = controller.summary(mgrAuth);
+        Map<String, Object> mgrKpi = controller.kpi(mgrAuth);
+        Map<String, Object> mgrActivity = controller.activity(mgrAuth);
+        assertEquals("MANAGER", mgrMeta.get("roleCode"));
+        assertTrue(mgrActivity.containsKey("topSites"));
+        assertTrue(mgrActivity.containsKey("paymentMix"));
+        assertTrue(mgrKpi.containsKey("avgBasketSize"));
 
         var kasirAuth = new TestingAuthenticationToken("kasir01", "pw", List.of(new SimpleGrantedAuthority("ROLE_CASHIER")));
-        Map<String, Object> kasirRes = controller.summary(kasirAuth);
-        assertEquals("CASHIER", kasirRes.get("roleCode"));
-        assertTrue(kasirRes.containsKey("myRecentShifts"));
+        Map<String, Object> kasirMeta = controller.summary(kasirAuth);
+        Map<String, Object> kasirActivity = controller.activity(kasirAuth);
+        assertEquals("CASHIER", kasirMeta.get("roleCode"));
+        assertTrue(kasirActivity.containsKey("myRecentShifts"));
     }
 }

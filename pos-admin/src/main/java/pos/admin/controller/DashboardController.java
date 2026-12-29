@@ -25,13 +25,42 @@ public class DashboardController {
 
     @GetMapping
     public Map<String, Object> summary(Authentication authentication) {
+        return baseMeta(resolveContext(authentication));
+    }
+
+    @GetMapping("/kpi")
+    public Map<String, Object> kpi(Authentication authentication) {
         UserDashboardContext ctx = resolveContext(authentication);
         return switch (ctx.roleCode()) {
-            case "PARTNER" -> buildPartnerDashboard(ctx);
-            case "SUPERVISOR" -> buildSupervisorDashboard(ctx);
-            case "MANAGER" -> buildManagerDashboard(ctx);
-            case "CASHIER" -> buildCashierDashboard(ctx);
-            default -> buildAdminDashboard(ctx);
+            case "PARTNER" -> buildPartnerKpi(ctx);
+            case "SUPERVISOR" -> buildSupervisorKpi(ctx);
+            case "MANAGER" -> buildManagerKpi(ctx);
+            case "CASHIER" -> buildCashierKpi(ctx);
+            default -> buildAdminKpi();
+        };
+    }
+
+    @GetMapping("/activity")
+    public Map<String, Object> activity(Authentication authentication) {
+        UserDashboardContext ctx = resolveContext(authentication);
+        return switch (ctx.roleCode()) {
+            case "PARTNER" -> buildPartnerActivity(ctx);
+            case "SUPERVISOR" -> buildSupervisorActivity(ctx);
+            case "MANAGER" -> buildManagerActivity(ctx);
+            case "CASHIER" -> buildCashierActivity(ctx);
+            default -> buildAdminActivity();
+        };
+    }
+
+    @GetMapping("/counts")
+    public Map<String, Object> counts(Authentication authentication) {
+        UserDashboardContext ctx = resolveContext(authentication);
+        return switch (ctx.roleCode()) {
+            case "PARTNER" -> buildPartnerCounts(ctx);
+            case "SUPERVISOR" -> buildSupervisorCounts(ctx);
+            case "MANAGER" -> buildManagerCounts(ctx);
+            case "CASHIER" -> Map.of();
+            default -> buildAdminCounts();
         };
     }
 
@@ -99,8 +128,8 @@ public class DashboardController {
         );
     }
 
-    private Map<String, Object> buildAdminDashboard(UserDashboardContext ctx) {
-        Map<String, Object> out = baseMeta(ctx);
+    private Map<String, Object> buildAdminKpi() {
+        Map<String, Object> out = new HashMap<>();
 
         SalesTotals todaySales = querySalesTotals(" AND st.tx_date >= CURRENT_DATE", List.of());
         out.put("todayTxCount", todaySales.txCount());
@@ -120,19 +149,47 @@ public class DashboardController {
         out.put("openShiftsCount", queryCount("SELECT COUNT(*) FROM shift WHERE shift_status = 'OPEN'"));
         out.put("todayClosedShiftsCount", queryCount("SELECT COUNT(*) FROM shift WHERE shift_status = 'CLOSED' AND closed_at >= CURRENT_DATE"));
         out.put("todayVoidReturnCount", queryCount("SELECT COUNT(*) FROM sales_tx WHERE tx_date >= CURRENT_DATE AND txstatus_id IN (2, 3)"));
+        return out;
+    }
 
-        out.put("totalUnits", queryCount("SELECT COUNT(*) FROM unit"));
-        out.put("totalPartners", queryCount("SELECT COUNT(*) FROM partner"));
-        out.put("totalBrands", queryCount("SELECT COUNT(*) FROM brand"));
-        out.put("totalSkus", queryCount("SELECT COUNT(*) FROM sku"));
-        out.put("totalSites", queryCount("SELECT COUNT(*) FROM site"));
-        out.put("totalDevices", queryCount("SELECT COUNT(*) FROM device"));
-        out.put("totalPaymentMethods", queryCount("SELECT COUNT(*) FROM paymentmethod"));
-        out.put("totalBinsets", queryCount("SELECT COUNT(*) FROM binset"));
-        out.put("totalUsers", queryCount("SELECT COUNT(*) FROM \"user\""));
-        out.put("totalSalespersons", queryCount("SELECT COUNT(*) FROM salesperson"));
-        out.put("totalCustomers", queryCount("SELECT COUNT(*) FROM customer"));
-        out.put("totalPromos", queryCount("SELECT COUNT(*) FROM promoitem"));
+    private Map<String, Object> buildAdminCounts() {
+        Map<String, Object> counts = jdbcTemplate.queryForObject("""
+                SELECT
+                    (SELECT COUNT(*) FROM unit) AS total_units,
+                    (SELECT COUNT(*) FROM partner) AS total_partners,
+                    (SELECT COUNT(*) FROM brand) AS total_brands,
+                    (SELECT COUNT(*) FROM sku) AS total_skus,
+                    (SELECT COUNT(*) FROM site) AS total_sites,
+                    (SELECT COUNT(*) FROM device) AS total_devices,
+                    (SELECT COUNT(*) FROM paymentmethod) AS total_payment_methods,
+                    (SELECT COUNT(*) FROM binset) AS total_binsets,
+                    (SELECT COUNT(*) FROM "user") AS total_users,
+                    (SELECT COUNT(*) FROM salesperson) AS total_salespersons,
+                    (SELECT COUNT(*) FROM customer) AS total_customers,
+                    (SELECT COUNT(*) FROM promoitem) AS total_promos
+                """,
+                (rs, rowNum) -> {
+                    Map<String, Object> out = new HashMap<>();
+                    out.put("totalUnits", rs.getLong("total_units"));
+                    out.put("totalPartners", rs.getLong("total_partners"));
+                    out.put("totalBrands", rs.getLong("total_brands"));
+                    out.put("totalSkus", rs.getLong("total_skus"));
+                    out.put("totalSites", rs.getLong("total_sites"));
+                    out.put("totalDevices", rs.getLong("total_devices"));
+                    out.put("totalPaymentMethods", rs.getLong("total_payment_methods"));
+                    out.put("totalBinsets", rs.getLong("total_binsets"));
+                    out.put("totalUsers", rs.getLong("total_users"));
+                    out.put("totalSalespersons", rs.getLong("total_salespersons"));
+                    out.put("totalCustomers", rs.getLong("total_customers"));
+                    out.put("totalPromos", rs.getLong("total_promos"));
+                    return out;
+                }
+        );
+        return counts != null ? counts : Map.of();
+    }
+
+    private Map<String, Object> buildAdminActivity() {
+        Map<String, Object> out = new HashMap<>();
 
         List<TerminalHealthDto> attentionTerminals = jdbcTemplate.query("""
                 SELECT
@@ -202,8 +259,8 @@ public class DashboardController {
         return out;
     }
 
-    private Map<String, Object> buildManagerDashboard(UserDashboardContext ctx) {
-        Map<String, Object> out = baseMeta(ctx);
+    private Map<String, Object> buildManagerKpi(UserDashboardContext ctx) {
+        Map<String, Object> out = new HashMap<>();
         List<Object> siteParams = new ArrayList<>();
         String siteFilter = buildInClause("st.site_id", ctx.allowedSiteIds(), siteParams);
 
@@ -223,7 +280,11 @@ public class DashboardController {
         out.put("monthSalesAmount", monthSales.netAmount());
         out.put("monthSalesQty", monthSales.totalQty());
         out.put("avgBasketSize", avgBasket);
+        return out;
+    }
 
+    private Map<String, Object> buildManagerCounts(UserDashboardContext ctx) {
+        Map<String, Object> out = new HashMap<>();
         long scopedSitesCount = ctx.allowedSiteIds().isEmpty()
                 ? queryCount("SELECT COUNT(*) FROM site WHERE is_active = TRUE")
                 : ctx.allowedSiteIds().size();
@@ -239,6 +300,11 @@ public class DashboardController {
         out.put("pendingPromosCount", queryCount(
                 "SELECT COUNT(*) FROM promoitem WHERE is_active = TRUE AND start_at > CURRENT_TIMESTAMP"
         ));
+        return out;
+    }
+
+    private Map<String, Object> buildManagerActivity(UserDashboardContext ctx) {
+        Map<String, Object> out = new HashMap<>();
 
         List<SitePerformanceDto> topSites = jdbcTemplate.query("""
                 SELECT
@@ -295,8 +361,8 @@ public class DashboardController {
         return out;
     }
 
-    private Map<String, Object> buildSupervisorDashboard(UserDashboardContext ctx) {
-        Map<String, Object> out = baseMeta(ctx);
+    private Map<String, Object> buildSupervisorKpi(UserDashboardContext ctx) {
+        Map<String, Object> out = new HashMap<>();
         List<Integer> siteIds = ctx.allowedSiteIds();
 
         List<Object> salesParams = new ArrayList<>();
@@ -336,7 +402,12 @@ public class DashboardController {
                 "SELECT COUNT(*) FROM sales_tx st WHERE st.tx_date >= CURRENT_DATE AND st.txstatus_id = 3" + vrSiteFilter,
                 vrParams
         ));
+        return out;
+    }
 
+    private Map<String, Object> buildSupervisorCounts(UserDashboardContext ctx) {
+        Map<String, Object> out = new HashMap<>();
+        List<Integer> siteIds = ctx.allowedSiteIds();
         List<Object> assignedSiteParams = new ArrayList<>();
         String assignedSiteClause = buildInClause("s.site_id", siteIds, assignedSiteParams);
         List<String> managedSiteCodes = jdbcTemplate.query(
@@ -345,6 +416,12 @@ public class DashboardController {
                 assignedSiteParams.toArray()
         );
         out.put("managedSiteCodes", managedSiteCodes);
+        return out;
+    }
+
+    private Map<String, Object> buildSupervisorActivity(UserDashboardContext ctx) {
+        Map<String, Object> out = new HashMap<>();
+        List<Integer> siteIds = ctx.allowedSiteIds();
 
         List<Object> openShiftsParams = new ArrayList<>();
         String openShiftFilter = buildInClause("sh.site_id", siteIds, openShiftsParams);
@@ -429,21 +506,16 @@ public class DashboardController {
         return out;
     }
 
-    private Map<String, Object> buildPartnerDashboard(UserDashboardContext ctx) {
-        Map<String, Object> out = baseMeta(ctx);
+    private Map<String, Object> buildPartnerKpi(UserDashboardContext ctx) {
+        Map<String, Object> out = new HashMap<>();
         Integer partnerId = ctx.partnerId();
         if (partnerId == null) {
             out.put("partnerTodayAmount", BigDecimal.ZERO);
             out.put("partnerTodayQty", BigDecimal.ZERO);
+            out.put("partnerTodayTxCount", 0L);
             out.put("partnerMonthAmount", BigDecimal.ZERO);
             out.put("partnerMonthQty", BigDecimal.ZERO);
             out.put("partnerMonthTxCount", 0L);
-            out.put("partnerBrandsCount", 0L);
-            out.put("partnerActiveSkusCount", 0L);
-            out.put("partnerRunningPromosCount", 0L);
-            out.put("partnerSalespersonsCount", 0L);
-            out.put("topPartnerSkus", List.of());
-            out.put("partnerSiteSales", List.of());
             return out;
         }
 
@@ -456,7 +528,19 @@ public class DashboardController {
         out.put("partnerMonthAmount", monthCons.subtotal());
         out.put("partnerMonthQty", monthCons.qty());
         out.put("partnerMonthTxCount", monthCons.txCount());
+        return out;
+    }
 
+    private Map<String, Object> buildPartnerCounts(UserDashboardContext ctx) {
+        Map<String, Object> out = new HashMap<>();
+        Integer partnerId = ctx.partnerId();
+        if (partnerId == null) {
+            out.put("partnerBrandsCount", 0L);
+            out.put("partnerActiveSkusCount", 0L);
+            out.put("partnerRunningPromosCount", 0L);
+            out.put("partnerSalespersonsCount", 0L);
+            return out;
+        }
         out.put("partnerBrandsCount", queryCountWithParams(
                 "SELECT COUNT(*) FROM brand WHERE partner_id = ? AND is_active = TRUE",
                 List.of(partnerId)
@@ -473,6 +557,17 @@ public class DashboardController {
                 "SELECT COUNT(*) FROM salesperson WHERE partner_id = ? AND is_active = TRUE",
                 List.of(partnerId)
         ));
+        return out;
+    }
+
+    private Map<String, Object> buildPartnerActivity(UserDashboardContext ctx) {
+        Map<String, Object> out = new HashMap<>();
+        Integer partnerId = ctx.partnerId();
+        if (partnerId == null) {
+            out.put("topPartnerSkus", List.of());
+            out.put("partnerSiteSales", List.of());
+            return out;
+        }
 
         List<PartnerTopSkuDto> topPartnerSkus = jdbcTemplate.query("""
                 SELECT
@@ -527,14 +622,14 @@ public class DashboardController {
         return out;
     }
 
-    private Map<String, Object> buildCashierDashboard(UserDashboardContext ctx) {
-        Map<String, Object> out = baseMeta(ctx);
+    private Map<String, Object> buildCashierKpi(UserDashboardContext ctx) {
+        Map<String, Object> out = new HashMap<>();
         Long userId = ctx.userId();
         if (userId == null) {
             out.put("myTodayTxCount", 0L);
             out.put("myTodaySalesAmount", BigDecimal.ZERO);
+            out.put("myTodaySalesQty", BigDecimal.ZERO);
             out.put("myOpenShiftsCount", 0L);
-            out.put("myRecentShifts", List.of());
             return out;
         }
 
@@ -546,6 +641,16 @@ public class DashboardController {
                 "SELECT COUNT(*) FROM shift WHERE cashier_id = ? AND shift_status = 'OPEN'",
                 List.of(userId)
         ));
+        return out;
+    }
+
+    private Map<String, Object> buildCashierActivity(UserDashboardContext ctx) {
+        Map<String, Object> out = new HashMap<>();
+        Long userId = ctx.userId();
+        if (userId == null) {
+            out.put("myRecentShifts", List.of());
+            return out;
+        }
 
         List<CashierShiftItemDto> myRecentShifts = jdbcTemplate.query("""
                 SELECT

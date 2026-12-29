@@ -190,6 +190,8 @@ async function moveMenuOrder(menuId, direction) {
 }
 
 registerMenu('menusidebar', {
+    title: 'Menu Sidebar',
+    url: '/api/admin/menus',
     async renderCustom(content) {
         await fetchMenusAndGroups();
 

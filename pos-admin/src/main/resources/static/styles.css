@@ -667,3 +667,18 @@ body.modal-resizing {
 .navbar-profile-link:focus-visible {
     text-decoration: underline;
 }
+
+.grid-view-link {
+    text-decoration: none;
+    color: var(--bs-link-color);
+}
+
+.grid-view-link:hover,
+.grid-view-link:focus-visible {
+    text-decoration: underline;
+}
+
+body.app-busy,
+body.app-busy * {
+    cursor: wait !important;
+}

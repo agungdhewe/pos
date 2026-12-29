@@ -41,15 +41,31 @@ export async function showGroupDetail(row) {
 }
 
 registerMenu('group', {
+    title: 'Group Produk',
+    url: '/api/admin/groups',
+    cols: ['groId', 'groName', 'groDescr', 'totalCategories', 'totalSkus'],
+    editable: true,
+    paginatedLabel: 'Group',
+    filterBarId: 'groupFilterBar',
     idField: 'groId',
     modalTitle: 'Group Produk',
+    formatCell(col, val, row) {
+        if (col === 'groName' && row) {
+            return renderTemplate('group', 'col-groName', { groId: row.groId, groName: val || '-' });
+        }
+        return undefined;
+    },
     buildParams(params) {
         const q = document.getElementById('groupSearchInput')?.value.trim() || '';
         if (q) params.set('q', q);
     },
     bindActions(container, rows) {
-        container.querySelectorAll('.view-group-btn').forEach(btn => {
-            btn.addEventListener('click', () => showGroupDetail(rows[Number(btn.dataset.idx)]));
+        container.querySelectorAll('.view-group-link').forEach(link => {
+            link.addEventListener('click', ev => {
+                ev.preventDefault();
+                const target = rows.find(r => Number(r.groId) === Number(link.dataset.groId));
+                if (target) showGroupDetail(target);
+            });
         });
     },
     renderForm(body, row, isEdit) {

@@ -61,8 +61,22 @@ export async function showSalesDetail(tx) {
 }
 
 registerMenu('sales', {
+    title: 'Sales (Transaksi)',
+    url: '/api/admin/sales',
+    cols: ['txNumber', 'siteCode', 'terminalCode', 'cashierName', 'txDate', 'txstatusCode', 'netAmount'],
+    paginatedLabel: 'Transaksi',
+    filterBarId: 'salesFilterBar',
     idField: 'txId',
     colWidths: {},
+    formatCell(col, val, row) {
+        if (col === 'txNumber' && row) {
+            return renderTemplate('sales', 'col-txNumber', {
+                txId: row.txId,
+                txNumber: val || '-'
+            });
+        }
+        return undefined;
+    },
     buildParams(params) {
         const txNumber = document.getElementById('salesTxNumber').value.trim();
         const siteId = document.getElementById('salesSiteFilter').value;
@@ -80,8 +94,12 @@ registerMenu('sales', {
         if (txstatusId) params.set('txstatusId', txstatusId);
     },
     bindActions(container, rows) {
-        container.querySelectorAll('.view-sales-btn').forEach(btn => {
-            btn.addEventListener('click', () => showSalesDetail(rows[Number(btn.dataset.idx)]));
+        container.querySelectorAll('.view-sales-link').forEach(link => {
+            link.addEventListener('click', ev => {
+                ev.preventDefault();
+                const target = rows.find(r => Number(r.txId) === Number(link.dataset.txId));
+                if (target) showSalesDetail(target);
+            });
         });
     },
     initEvents() {

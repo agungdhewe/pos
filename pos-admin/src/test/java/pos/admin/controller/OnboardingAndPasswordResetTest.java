@@ -33,6 +33,7 @@ import pos.admin.entity.UserEntity;
 import pos.admin.repository.UserRepository;
 import pos.admin.service.AuditLogService;
 import pos.admin.service.EmailService;
+import pos.admin.service.LoginAttemptService;
 import pos.admin.service.PasswordPolicyValidator;
 import pos.admin.service.PublicRateLimiter;
 import pos.admin.service.TokenUtils;
@@ -184,6 +185,7 @@ class OnboardingAndPasswordResetTest {
         ObjectProvider<StringRedisTemplate> redisProvider = mock(ObjectProvider.class);
         when(redisProvider.getIfAvailable()).thenReturn(null);
         PublicRateLimiter rateLimiter = new PublicRateLimiter(redisProvider);
+        LoginAttemptService loginAttemptService = new LoginAttemptService(redisProvider, 5, 5);
 
         PublicPasswordResetController controller = new PublicPasswordResetController(
                 jdbc,
@@ -192,6 +194,7 @@ class OnboardingAndPasswordResetTest {
                 emailService,
                 auditLogService,
                 rateLimiter,
+                loginAttemptService,
                 45
         );
 

@@ -23,15 +23,15 @@
     <th data-col="isActive">Status</th>    
 </template>
 
+<template data-tpl="col-terminalName">
+    <a href="#" class="fw-semibold grid-view-link view-term-link" data-term-id="{{terminalId}}">{{terminalName}}</a>
+</template>
+
 <!-- Kolom Aksi Tabel -->
 <template data-tpl="actions">
     <td class="text-nowrap">
-        <button class="btn btn-outline-info btn-sm me-1 view-term-btn" data-idx="{{idx}}">
-            <i class="bi bi-eye me-1"></i>View
-        </button>
         {{#if editable}}
-        <button class="btn btn-outline-primary btn-sm me-1 edit-btn" data-idx="{{idx}}">Edit</button>
-        <button class="btn btn-outline-danger btn-sm del-btn" data-id="{{idVal}}" data-idx="{{idx}}">Hapus</button>
+        <button class="btn btn-outline-primary btn-sm edit-btn" data-idx="{{idx}}">Edit</button>
         {{/if}}
     </td>
 </template>

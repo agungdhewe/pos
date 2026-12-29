@@ -29,8 +29,20 @@ export function showSalespersonDetail(sp) {
 }
 
 registerMenu('salesperson', {
+    title: 'Sales Person (SPG)',
+    url: '/api/admin/salespersons',
+    cols: ['salespersonId', 'salespersonCode', 'salespersonName', 'siteLabel', 'partnerLabel', 'managedUnits', 'totalTxCount', 'totalSalesAmount', 'isActive'],
+    editable: true,
+    paginatedLabel: 'Salesperson',
+    filterBarId: 'salespersonFilterBar',
     idField: 'salespersonId',
     modalTitle: 'Salesperson',
+    formatCell(col, val, row) {
+        if (col === 'salespersonName' && row) {
+            return renderTemplate('salesperson', 'col-salespersonName', { salespersonId: row.salespersonId, salespersonName: val || '-' });
+        }
+        return undefined;
+    },
     buildParams(params) {
         const q = document.getElementById('spSearch')?.value.trim() || '';
         const unitId = document.getElementById('spUnitFilter')?.value || '';
@@ -44,8 +56,12 @@ registerMenu('salesperson', {
         if (isActive !== '') params.set('isActive', isActive);
     },
     bindActions(container, rows) {
-        container.querySelectorAll('.view-sp-btn').forEach(btn => {
-            btn.addEventListener('click', () => showSalespersonDetail(rows[Number(btn.dataset.idx)]));
+        container.querySelectorAll('.view-sp-link').forEach(link => {
+            link.addEventListener('click', ev => {
+                ev.preventDefault();
+                const target = rows.find(r => Number(r.salespersonId) === Number(link.dataset.spId));
+                if (target) showSalespersonDetail(target);
+            });
         });
     },
     renderForm(body, row, isEdit) {

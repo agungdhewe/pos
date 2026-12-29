@@ -1,12 +1,43 @@
-import { EDITABLE_TABS, FILTER_BAR_IDS, PAGINATED_LABELS, endpoints } from './config.js';
 import { formatCell } from './format.js';
 import { getMenuHandler } from './registry.js';
 import { state } from './state.js';
-import { getColumnClasses, getColumnLabels, hasTemplate, renderTemplate } from './template.js';
-import { buildPaginationFooterHtml } from './ui.js';
+import { getColumnClasses, getColumnLabels, hasTemplate, loadMenuTemplateFile, mountMenuShellTemplates, renderTemplate } from './template.js';
+import { buildPaginationFooterHtml, initResizableModals, setBusyCursor } from './ui.js';
+
+const loadedMenus = new Set();
+const loadingMenuPromises = new Map();
+
+export async function ensureMenuLoaded(tab) {
+    if (loadedMenus.has(tab)) return;
+    if (loadingMenuPromises.has(tab)) {
+        await loadingMenuPromises.get(tab);
+        return;
+    }
+    const loadPromise = (async () => {
+        const safeTab = encodeURIComponent(tab);
+        await Promise.all([
+            import(`../menus/${safeTab}.js`),
+            loadMenuTemplateFile(tab)
+        ]);
+        mountMenuShellTemplates([tab]);
+        initResizableModals();
+        const handler = getMenuHandler(tab);
+        if (handler.initEvents) {
+            await handler.initEvents();
+        }
+        loadedMenus.add(tab);
+    })();
+    loadingMenuPromises.set(tab, loadPromise);
+    try {
+        await loadPromise;
+    } finally {
+        loadingMenuPromises.delete(tab);
+    }
+}
 
 export function canEditTab(tab) {
-    if (!EDITABLE_TABS.includes(tab)) return false;
+    const handler = getMenuHandler(tab);
+    if (!handler.editable) return false;
     if (state.isAdmin) return true;
     if (state.userRoleCode === 'PARTNER' && (tab === 'sku' || tab === 'promoitem')) return true;
     return state.userRoleCode === 'MARKETING' && tab === 'promopayment';
@@ -23,16 +54,30 @@ export async function loadTab(tab) {
         btn.classList.toggle('active', btn.dataset.tab === tab);
     });
 
-    Object.entries(FILTER_BAR_IDS).forEach(([tabKey, barId]) => {
-        const el = document.getElementById(barId);
-        if (el) el.classList.toggle('d-none', tab !== tabKey);
+    const content = document.getElementById('content');
+    content.innerHTML = '<div class="p-4 text-center text-muted">Memuat data...</div>';
+    setBusyCursor(true);
+
+    try {
+        await ensureMenuLoaded(tab);
+    } catch (err) {
+        setBusyCursor(false);
+        content.innerHTML = `<div class="p-4 text-danger">Gagal memuat modul ${tab}: ${err.message}</div>`;
+        return;
+    }
+
+    const handler = getMenuHandler(tab);
+    document.querySelectorAll('#filterBarContainer > *').forEach(el => {
+        el.classList.add('d-none');
     });
+    if (handler.filterBarId) {
+        document.getElementById(handler.filterBarId)?.classList.remove('d-none');
+    }
 
     const editable = canEditTab(tab);
     document.getElementById('addBtn').classList.toggle('d-none', !editable);
 
-    const cfg = endpoints[tab];
-    const handler = getMenuHandler(tab);
+    const titleText = handler.title || tab;
     const activeIcon = document.querySelector(`#adminTabs .nav-link[data-tab="${tab}"] i`);
     const titleIconEl = document.getElementById('tabTitleIcon');
     const titleTextEl = document.getElementById('tabTitleText');
@@ -42,19 +87,17 @@ export async function loadTab(tab) {
         titleIconEl.className = 'bi bi-person-circle';
     }
     if (titleTextEl) {
-        titleTextEl.textContent = cfg.title;
+        titleTextEl.textContent = titleText;
     } else {
-        document.getElementById('tabTitle').textContent = cfg.title;
+        document.getElementById('tabTitle').textContent = titleText;
     }
-    const content = document.getElementById('content');
-    content.innerHTML = '<div class="p-4 text-center text-muted">Memuat data...</div>';
 
-    let url = cfg.url;
+    let url = handler.url;
     const params = new URLSearchParams();
     if (handler.buildParams) {
         handler.buildParams(params);
     }
-    if (PAGINATED_LABELS[tab]) {
+    if (handler.paginatedLabel) {
         const st = state.tabPageState[tab];
         params.set('page', String(st.page));
         params.set('size', String(st.size));
@@ -98,7 +141,8 @@ export async function loadTab(tab) {
         const colLabels = getColumnLabels(tab);
         const colClasses = getColumnClasses(tab);
         const getColClass = c => colClasses.get(c) ?? (c === 'sellprice' ? 'text-end' : '');
-        const headers = cfg.cols.map(c => {
+        const cols = handler.cols || [];
+        const headers = cols.map(c => {
             const w = colWidths[c] ? ` style="width:${colWidths[c]};"` : '';
             const label = colLabels.get(c) ?? c;
             const cls = getColClass(c);
@@ -116,12 +160,11 @@ export async function loadTab(tab) {
                 actions = renderTemplate(tab, 'actions', { idx, editable, isAdmin: state.isAdmin, idVal });
             } else if (editable) {
                 actions = `<td class="text-nowrap row-actions-cell">
-                    <button class="btn btn-outline-primary btn-sm me-1 edit-btn" data-idx="${idx}">Edit</button>
-                    <button class="btn btn-outline-danger btn-sm del-btn" data-id="${idVal}" data-idx="${idx}">Hapus</button>
+                    <button class="btn btn-outline-primary btn-sm edit-btn" data-idx="${idx}">Edit</button>
                    </td>`;
             }
             const trClass = handler.rowClass ? handler.rowClass(r) : '';
-            return `<tr${trClass ? ` class="${trClass}"` : ''}>${cfg.cols.map(c => {
+            return `<tr${trClass ? ` class="${trClass}"` : ''}>${cols.map(c => {
                 const cls = getColClass(c);
                 const cellVal = c === 'rowNumber' ? (startRowNum + idx + 1) : r[c];
                 const customHtml = handler.formatCell ? handler.formatCell(c, cellVal, r, formatCell) : undefined;
@@ -130,12 +173,12 @@ export async function loadTab(tab) {
             }).join('')}${actions}</tr>`;
         }).join('');
 
-        const paginationHtml = (pageMeta && PAGINATED_LABELS[tab])
-            ? buildPaginationFooterHtml(pageMeta, PAGINATED_LABELS[tab])
+        const paginationHtml = (pageMeta && handler.paginatedLabel)
+            ? buildPaginationFooterHtml(pageMeta, handler.paginatedLabel)
             : '';
         content.innerHTML = `<div class="table-grid-scroll"><table class="table table-striped table-hover align-middle mb-0"><thead><tr>${headers}</tr></thead><tbody>${body}</tbody></table></div>${paginationHtml}`;
 
-        if (pageMeta && PAGINATED_LABELS[tab] && state.tabPageState[tab]) {
+        if (pageMeta && handler.paginatedLabel && state.tabPageState[tab]) {
             const activePage = state.tabPageState[tab].page;
             content.querySelectorAll('.table-page-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
@@ -162,13 +205,33 @@ export async function loadTab(tab) {
 
         if (editable && crudActionHandler) {
             content.querySelectorAll('.edit-btn').forEach(btn => {
-                btn.addEventListener('click', () => crudActionHandler.openCrudModal(tab, state.currentRows[Number(btn.dataset.idx)]));
+                btn.addEventListener('click', async () => {
+                    if (btn.disabled) return;
+                    btn.disabled = true;
+                    setBusyCursor(true);
+                    try {
+                        await crudActionHandler.openCrudModal(tab, state.currentRows[Number(btn.dataset.idx)]);
+                    } finally {
+                        setBusyCursor(false);
+                        btn.disabled = false;
+                    }
+                });
             });
             content.querySelectorAll('.del-btn').forEach(btn => {
-                btn.addEventListener('click', () => crudActionHandler.deleteRow(tab, btn.dataset.id, state.currentRows[Number(btn.dataset.idx)]));
+                btn.addEventListener('click', async () => {
+                    if (btn.disabled) return;
+                    btn.disabled = true;
+                    try {
+                        await crudActionHandler.deleteRow(tab, btn.dataset.id, state.currentRows[Number(btn.dataset.idx)]);
+                    } finally {
+                        btn.disabled = false;
+                    }
+                });
             });
         }
     } catch (err) {
         content.innerHTML = `<div class="p-4 text-danger">Gagal memuat data: ${err.message}</div>`;
+    } finally {
+        setBusyCursor(false);
     }
 }

@@ -4,7 +4,13 @@ import { loadTab } from '../core/router.js';
 import { resetTabPage } from '../core/state.js';
 import { fillForm, renderList, renderTemplate } from '../core/template.js';
 
-function formatPmCell(col, _val, row) {
+function formatPmCell(col, val, row) {
+    if (col === 'paymentmethodName' && row) {
+        return renderTemplate('paymentmethod', 'col-paymentmethodName', {
+            paymentmethodId: row.paymentmethodId,
+            paymentmethodName: val || '-'
+        });
+    }
     if (col === 'pmFlags' && row) {
         const isCash = Boolean(row.isCash);
         const allowSplitDefault = Boolean(row.allowSplitDefault);
@@ -77,6 +83,12 @@ export async function showPaymentMethodDetail(row) {
 }
 
 registerMenu('paymentmethod', {
+    title: 'Payment Method',
+    url: '/api/admin/payment-methods',
+    cols: ['paymentmethodId', 'paymentmethodCode', 'paymentmethodName', 'pmFlags', 'totalBinsets', 'totalTxCount', 'totalPaymentAmount', 'isActive'],
+    editable: true,
+    paginatedLabel: 'Payment Method',
+    filterBarId: 'paymentmethodFilterBar',
     idField: 'paymentmethodId',
     modalTitle: 'Payment Method',
     largeModal: true,
@@ -90,8 +102,12 @@ registerMenu('paymentmethod', {
         if (isActive !== '') params.set('isActive', isActive);
     },
     bindActions(container, rows) {
-        container.querySelectorAll('.view-pm-btn').forEach(btn => {
-            btn.addEventListener('click', () => showPaymentMethodDetail(rows[Number(btn.dataset.idx)]));
+        container.querySelectorAll('.view-pm-link').forEach(link => {
+            link.addEventListener('click', ev => {
+                ev.preventDefault();
+                const target = rows.find(r => Number(r.paymentmethodId) === Number(link.dataset.pmId));
+                if (target) showPaymentMethodDetail(target);
+            });
         });
     },
     async renderForm(body, row, isEdit) {

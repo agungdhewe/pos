@@ -31,6 +31,10 @@ Gunakan dokumen ini bersama [docs/admin/database-schema.md](docs/admin/database-
          - Markup tampilan disimpan di `static/views/menus/<namaMenu>.html` menggunakan `<template data-tpl="...">` (`filter`, `actions`, `view`, `detail`, `form`, `modal`, `col-*`, dll.).
          - Logika bisnis, event handler, dan fetch API disimpan di `static/js/menus/<namaMenu>.js` dan dirender melalui helper di `static/js/core/template.js` (`renderTemplate`, `renderList`, `fillForm`) serta API DOM standar (mis. `new Option(...)`).
          - Formatter sel/kolom komposit yang spesifik untuk satu menu didefinisikan lewat hook `formatCell(col, val, row, coreFormatCell)` di `static/js/menus/<namaMenu>.js` menggunakan `<template data-tpl="col-...">`, sedangkan `static/js/core/format.js` hanya menyimpan formatter bersama lintas menu.
+         - **Standar Grid, View Link & Aksi Edit/Hapus:**
+           - Kolom aksi di grid hanya menampilkan tombol **Edit** (untuk menu CRUD standar).
+           - Aksi **View/Detail** ditempatkan pada kolom nama/judul utama sebagai hyperlink yang dapat diklik (`grid-view-link`, tanpa garis bawah saat normal dan bergaris bawah saat *hover*).
+           - Tombol **Hapus** ditempatkan di dalam modal **Edit** pada posisi **paling kiri bawah** (`#crudDeleteBtn` di footer modal).
          - **Pemilihan Data Master Bervolume Besar (`Brand`, `SKU`, `Product`, `Partner`):** Dilarang memakai `<select>` biasa tanpa pencarian untuk memilih `Brand`, `SKU`, `Product`, maupun `Partner`. Wajib gunakan komponen *searchable combobox* (`populateBrandSelectEl` / `populatePartnerSelectEl` / `enhanceSearchableEntitySelect` di `static/js/core/ui.js`) atau *picker* dengan input pencarian agar tetap nyaman digunakan saat data berjumlah besar.
        - **Dilarang menulis markup HTML inline** di dalam `static/js/menus/*.js` agar kode tetap *readable* dan *editable*.
    - **Single Source of Truth**:

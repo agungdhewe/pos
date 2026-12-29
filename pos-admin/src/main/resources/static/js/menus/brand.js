@@ -53,8 +53,20 @@ export async function showBrandDetail(brandRow) {
 }
 
 registerMenu('brand', {
+    title: 'Brand',
+    url: '/api/admin/brands',
+    cols: ['brandId', 'brandCode', 'brandName', 'unitLabel', 'consignmentPartnerLabel', 'totalSites', 'totalSkus', 'isActive'],
+    editable: true,
+    paginatedLabel: 'Brand',
+    filterBarId: 'brandFilterBar',
     idField: 'brandId',
     modalTitle: 'Brand',
+    formatCell(col, val, row) {
+        if (col === 'brandName' && row) {
+            return renderTemplate('brand', 'col-brandName', { brandId: row.brandId, brandName: val || '-' });
+        }
+        return undefined;
+    },
     buildParams(params) {
         const code = document.getElementById('brandFilterCode')?.value.trim() || '';
         const name = document.getElementById('brandFilterName')?.value.trim() || '';
@@ -70,8 +82,12 @@ registerMenu('brand', {
         if (isActive !== '') params.set('isActive', isActive);
     },
     bindActions(container, rows) {
-        container.querySelectorAll('.view-brand-btn').forEach(btn => {
-            btn.addEventListener('click', () => showBrandDetail(rows[Number(btn.dataset.idx)]));
+        container.querySelectorAll('.view-brand-link').forEach(link => {
+            link.addEventListener('click', ev => {
+                ev.preventDefault();
+                const target = rows.find(r => Number(r.brandId) === Number(link.dataset.brandId));
+                if (target) showBrandDetail(target);
+            });
         });
     },
     renderForm(body, row, isEdit) {

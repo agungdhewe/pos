@@ -77,11 +77,26 @@ export async function showUnitDetail(unitRow) {
 }
 
 registerMenu('unit', {
+    title: 'Unit Bisnis',
+    url: '/api/admin/units',
+    cols: ['unitId', 'unitCode', 'unitName', 'description', 'totalBrands', 'totalSites', 'totalUsers', 'isActive'],
+    editable: true,
+    paginatedLabel: 'Unit',
     idField: 'unitId',
     modalTitle: 'Unit Bisnis',
+    formatCell(col, val, row) {
+        if (col === 'unitName' && row) {
+            return renderTemplate('unit', 'col-unitName', { unitId: row.unitId, unitName: val || '-' });
+        }
+        return undefined;
+    },
     bindActions(container, rows) {
-        container.querySelectorAll('.view-unit-btn').forEach(btn => {
-            btn.addEventListener('click', () => showUnitDetail(rows[Number(btn.dataset.idx)]));
+        container.querySelectorAll('.view-unit-link').forEach(link => {
+            link.addEventListener('click', ev => {
+                ev.preventDefault();
+                const target = rows.find(r => Number(r.unitId) === Number(link.dataset.unitId));
+                if (target) showUnitDetail(target);
+            });
         });
     },
     renderForm(body, row, isEdit) {

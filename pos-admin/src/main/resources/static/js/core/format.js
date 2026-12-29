@@ -216,7 +216,7 @@ export function formatCell(col, val, row) {
         const cls = g === 'A'
             ? 'text-bg-success-subtle text-success-emphasis'
             : (g === 'B' ? 'text-bg-primary-subtle text-primary-emphasis' : 'text-bg-warning-subtle text-warning-emphasis');
-        return `<span class="badge ${cls} border">Grade ${escapeHtml(g)}</span>`;
+        return `<span class="badge ${cls} border">${escapeHtml(g)}</span>`;
     }
     if (col === 'skuStatus' && row) {
         return row.skuIsdisabled
