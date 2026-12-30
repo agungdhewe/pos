@@ -87,7 +87,7 @@ export async function showPaymentMethodDetail(row) {
 registerMenu('paymentmethod', {
     title: 'Payment Method',
     url: '/api/admin/payment-methods',
-    cols: ['paymentmethodId', 'paymentmethodCode', 'paymentmethodName', 'pmFlags', 'totalBinsets', 'totalTxCount', 'totalPaymentAmount', 'isActive'],
+    cols: ['rowNumber', 'paymentmethodCode', 'paymentmethodName', 'pmFlags', 'totalBinsets', 'totalTxCount', 'totalPaymentAmount', 'isActive'],
     editable: true,
     paginatedLabel: 'Payment Method',
     filterBarId: 'paymentmethodFilterBar',

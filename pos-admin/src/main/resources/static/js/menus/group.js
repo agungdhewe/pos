@@ -45,15 +45,19 @@ export async function showGroupDetail(row) {
 registerMenu('group', {
     title: 'Group Produk',
     url: '/api/admin/groups',
-    cols: ['groId', 'groName', 'groDescr', 'totalCategories', 'totalSkus'],
+    cols: ['rowNumber', 'groupInfo', 'totalCategories', 'totalSkus'],
     editable: true,
     paginatedLabel: 'Group',
     filterBarId: 'groupFilterBar',
     idField: 'groId',
     modalTitle: 'Group Produk',
     formatCell(col, val, row) {
-        if (col === 'groName' && row) {
-            return renderTemplate('group', 'col-groName', { groId: row.groId, groName: val || '-' });
+        if (col === 'groupInfo' && row) {
+            return renderTemplate('group', 'col-groupInfo', {
+                groId: row.groId,
+                groName: row.groName || '-',
+                groDescr: row.groDescr || ''
+            });
         }
         return undefined;
     },

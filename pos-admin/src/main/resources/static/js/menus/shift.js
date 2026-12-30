@@ -75,7 +75,7 @@ export async function showShiftDetail(row) {
 registerMenu('shift', {
     title: 'Shift Kasir',
     url: '/api/admin/shifts',
-    cols: ['shiftId', 'siteCode', 'terminalCode', 'cashierName', 'openedAt', 'closedAt', 'openingCash', 'totalSales', 'closingCash', 'variance', 'shiftStatus'],
+    cols: ['rowNumber', 'siteCode', 'terminalCode', 'cashierName', 'openedAt', 'closedAt', 'openingCash', 'totalSales', 'closingCash', 'variance', 'shiftStatus'],
     paginatedLabel: 'Shift',
     filterBarId: 'shiftFilterBar',
     idField: 'shiftId',

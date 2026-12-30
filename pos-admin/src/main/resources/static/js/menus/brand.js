@@ -57,15 +57,21 @@ export async function showBrandDetail(brandRow) {
 registerMenu('brand', {
     title: 'Brand',
     url: '/api/admin/brands',
-    cols: ['brandId', 'brandCode', 'brandName', 'unitLabel', 'consignmentPartnerLabel', 'totalSites', 'totalSkus', 'isActive'],
+    cols: ['rowNumber', 'brandInfo', 'totalSites', 'totalSkus', 'isActive'],
     editable: true,
     paginatedLabel: 'Brand',
     filterBarId: 'brandFilterBar',
     idField: 'brandId',
     modalTitle: 'Brand',
-    formatCell(col, val, row) {
-        if (col === 'brandName' && row) {
-            return renderTemplate('brand', 'col-brandName', { brandId: row.brandId, brandName: val || '-' });
+    formatCell(col, val, row, coreFormatCell) {
+        if (col === 'brandInfo' && row) {
+            return renderTemplate('brand', 'col-brandInfo', {
+                brandId: row.brandId,
+                brandCode: row.brandCode || '-',
+                brandName: row.brandName || '-',
+                unitHtml: coreFormatCell('unitLabel', null, row),
+                typeHtml: coreFormatCell('consignmentPartnerLabel', null, row)
+            });
         }
         return undefined;
     },

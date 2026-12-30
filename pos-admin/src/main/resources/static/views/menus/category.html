@@ -17,17 +17,23 @@
 
 <!-- Judul Kolom Grid -->
 <template data-tpl="columns">
-    <th data-col="ctgId">ID</th>
-    <th data-col="ctgCode">Kode</th>
-    <th data-col="ctgName">Nama Category</th>
-    <th data-col="groName">Group Induk</th>
-    <th data-col="ctgDescr">Deskripsi</th>
-    <th data-col="totalSkus">Jumlah SKU</th>
-    <th data-col="isActive">Status</th>
+    <th data-col="rowNumber" class="text-center d-none d-md-table-cell">No</th>
+    <th data-col="categoryInfo">Category</th>
+    <th data-col="groName" class="d-none d-md-table-cell">Group</th>
+    <th data-col="totalSkus" class="text-center d-none d-md-table-cell">SKUs</th>
+    <th data-col="isActive" class="text-center">Status</th>
 </template>
 
-<template data-tpl="col-ctgName">
-    <a href="#" class="fw-semibold grid-view-link view-category-link" data-ctg-id="{{ctgId}}">{{ctgName}}</a>
+<template data-tpl="col-categoryInfo">
+    <div>
+        <div class="font-monospace text-body-secondary lh-sm" style="font-size: 0.78rem;">{{ctgCode}}</div>
+        <div class="lh-sm mt-1">
+            <a href="#" class="fw-semibold grid-view-link view-category-link" data-ctg-id="{{ctgId}}">{{ctgName}}</a>
+        </div>
+        {{#if ctgDescr}}
+        <div class="text-body-secondary fst-italic lh-sm mt-1" style="font-size: 0.78rem;">{{ctgDescr}}</div>
+        {{/if}}
+    </div>
 </template>
 
 <!-- Kolom Aksi Tabel -->

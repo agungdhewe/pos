@@ -82,7 +82,7 @@ function tryAddBinsFromRawInput(rawText) {
 registerMenu('binset', {
     title: 'BIN Set (Kartu Kredit/Debit)',
     url: '/api/admin/binsets',
-    cols: ['binsetId', 'binsetName', 'binsSummary', 'totalBins', 'isActive'],
+    cols: ['rowNumber', 'binsetName', 'binsSummary', 'totalBins', 'isActive'],
     editable: true,
     paginatedLabel: 'BIN Set',
     filterBarId: 'binsetFilterBar',

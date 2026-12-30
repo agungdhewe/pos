@@ -17,13 +17,13 @@
 
 <!-- Judul Kolom Grid (data-col = nama field pada endpoints.device.cols di config.js) -->
 <template data-tpl="columns">
-    <th data-col="deviceId">ID</th>
+    <th data-col="rowNumber" class="text-center d-none d-md-table-cell">No</th>
     <th data-col="deviceCode">Code</th>
     <th data-col="deviceName">Name</th>
     <th data-col="siteLabel">Site</th>
-    <th data-col="totalTxCount">Transactions</th>
+    <th data-col="totalTxCount" class="text-center">Transactions</th>
     <th data-col="totalPaymentAmount">Total Amount</th>
-    <th data-col="isActive">Status</th>
+    <th data-col="isActive" class="text-center">Status</th>
 </template>
 
 <template data-tpl="col-deviceName">
@@ -90,7 +90,7 @@
                     <th>Terminal</th>
                     <th>Ref No</th>
                     <th>Waktu</th>
-                    <th>Status</th>
+                    <th class="text-center">Status</th>
                     <th class="text-end">Jumlah</th>
                 </tr>
             </thead>
@@ -105,7 +105,7 @@
         <td>{{terminalCode}}</td>
         <td>{{referenceNo}}</td>
         <td class="small">{{paidAtText}}</td>
-        <td>{{{statusBadge}}}</td>
+        <td class="text-center">{{{statusBadge}}}</td>
         <td class="text-end fw-semibold">Rp {{amountText}}</td>
     </tr>
 </template>

@@ -556,7 +556,7 @@ export async function showUserDetail(userRow) {
 registerMenu('user', {
     title: 'User',
     url: '/api/admin/users',
-    cols: ['userId', 'userInfo', 'userRolePartner', 'userAuthority', 'userStatusLogin'],
+    cols: ['rowNumber', 'userInfo', 'userRolePartner', 'userAuthority', 'userStatusLogin'],
     editable: true,
     paginatedLabel: 'Pengguna',
     filterBarId: 'userFilterBar',

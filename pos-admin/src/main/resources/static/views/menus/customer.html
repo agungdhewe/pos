@@ -19,15 +19,15 @@
 
 <!-- Judul Kolom Grid (data-col = nama field pada endpoints.customer.cols di config.js) -->
 <template data-tpl="columns">
-    <th data-col="customerId">ID</th>
+    <th data-col="rowNumber" class="text-center d-none d-md-table-cell">No</th>
     <th data-col="customerCode">Code</th>
     <th data-col="customerName">Name</th>
     <th data-col="gender">Gender</th>
     <th data-col="phone">Phone</th>
     <th data-col="email">Email</th>
-    <th data-col="totalTxCount">Transactions</th>
+    <th data-col="totalTxCount" class="text-center">Transactions</th>
     <th data-col="totalSalesAmount">Total Sales</th>
-    <th data-col="isActive">Status</th>
+    <th data-col="isActive" class="text-center">Status</th>
 </template>
 
 <template data-tpl="col-customerName">
@@ -101,7 +101,7 @@
                     <th>No. Transaksi</th>
                     <th>Site / Terminal</th>
                     <th>Tanggal</th>
-                    <th>Status</th>
+                    <th class="text-center">Status</th>
                     <th class="text-end">Net Amount</th>
                 </tr>
             </thead>
@@ -115,7 +115,7 @@
         <td><code>{{txNumber}}</code></td>
         <td>{{siteCode}} / {{terminalCode}}</td>
         <td class="small">{{txDateText}}</td>
-        <td>{{{statusBadge}}}</td>
+        <td class="text-center">{{{statusBadge}}}</td>
         <td class="text-end fw-semibold">Rp {{netAmountText}}</td>
     </tr>
 </template>

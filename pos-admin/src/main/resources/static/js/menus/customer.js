@@ -50,7 +50,7 @@ export async function showCustomerDetail(row) {
 registerMenu('customer', {
     title: 'Customer',
     url: '/api/admin/customers',
-    cols: ['customerId', 'customerCode', 'customerName', 'gender', 'phone', 'email', 'totalTxCount', 'totalSalesAmount', 'isActive'],
+    cols: ['rowNumber', 'customerCode', 'customerName', 'gender', 'phone', 'email', 'totalTxCount', 'totalSalesAmount', 'isActive'],
     editable: true,
     paginatedLabel: 'Customer',
     filterBarId: 'customerFilterBar',

@@ -45,7 +45,7 @@ export async function showSitegradeDetail(row) {
 registerMenu('sitegrade', {
     title: 'Site Grade',
     url: '/api/admin/sitegrades',
-    cols: ['sitegradeId', 'sitegradeName', 'totalSites'],
+    cols: ['rowNumber', 'sitegradeName', 'totalSites'],
     editable: true,
     paginatedLabel: 'Site Grade',
     filterBarId: 'sitegradeFilterBar',

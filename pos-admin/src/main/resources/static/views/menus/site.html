@@ -29,8 +29,8 @@
     <th data-col="rowNumber" class="text-center d-none d-md-table-cell">No</th>
     <th data-col="siteInfo">Site</th>
     <th data-col="siteUnitsBrands" class="d-none d-md-table-cell">Units &amp; Brands</th>
-    <th data-col="terminalCount" class="d-none d-md-table-cell">Terminals</th>
-    <th data-col="isActive">Status</th>
+    <th data-col="terminalCount" class="text-center d-none d-md-table-cell">Terminals</th>
+    <th data-col="isActive" class="text-center">Status</th>
 </template>
 
 <!-- Template Sel Komposit Grid Site -->
@@ -134,7 +134,7 @@
                     <th>ID</th>
                     <th>Kode Unit</th>
                     <th>Nama Unit</th>
-                    <th>Status</th>
+                    <th class="text-center">Status</th>
                 </tr>
             </thead>
             <tbody>{{{unitRowsHtml}}}</tbody>
@@ -153,7 +153,7 @@
                     <th>Kode Brand</th>
                     <th>Nama Brand</th>
                     <th>Unit</th>
-                    <th>Status</th>
+                    <th class="text-center">Status</th>
                 </tr>
             </thead>
             <tbody>{{{brandRowsHtml}}}</tbody>
@@ -166,7 +166,7 @@
         <td>{{unitId}}</td>
         <td><code>{{unitCode}}</code></td>
         <td>{{unitName}}</td>
-        <td>{{{statusBadge}}}</td>
+        <td class="text-center">{{{statusBadge}}}</td>
     </tr>
 </template>
 
@@ -182,7 +182,7 @@
         <td><code>{{brandCode}}</code></td>
         <td>{{brandName}}</td>
         <td><span class="badge text-bg-light border text-dark">{{unitCode}}</span></td>
-        <td>{{{statusBadge}}}</td>
+        <td class="text-center">{{{statusBadge}}}</td>
     </tr>
 </template>
 

@@ -19,17 +19,21 @@
 
 <!-- Judul Kolom Grid -->
 <template data-tpl="columns">
-    <th data-col="seaId">Season ID</th>
-    <th data-col="seaCode">Kode</th>
-    <th data-col="seaName">Nama Season</th>
-    <th data-col="seaYear">Tahun</th>
-    <th data-col="seagroup">Grup</th>
-    <th data-col="totalSkus">Jumlah SKU</th>
-    <th data-col="isActive">Status</th>
+    <th data-col="rowNumber" class="text-center d-none d-md-table-cell">No</th>
+    <th data-col="seasonInfo">Season</th>
+    <th data-col="seaYear" class="d-none d-md-table-cell">Tahun</th>
+    <th data-col="seagroup" class="d-none d-md-table-cell">Grup</th>
+    <th data-col="totalSkus" class="text-center d-none d-md-table-cell">Jumlah SKU</th>
+    <th data-col="isActive" class="text-center">Status</th>
 </template>
 
-<template data-tpl="col-seaName">
-    <a href="#" class="fw-semibold grid-view-link view-season-link" data-sea-id="{{seaId}}">{{seaName}}</a>
+<template data-tpl="col-seasonInfo">
+    <div>
+        <div class="font-monospace text-body-secondary lh-sm" style="font-size: 0.78rem;">{{seaCode}}</div>
+        <div class="lh-sm mt-1">
+            <a href="#" class="fw-semibold grid-view-link view-season-link" data-sea-id="{{seaId}}">{{seaName}}</a>
+        </div>
+    </div>
 </template>
 
 <!-- Kolom Aksi Tabel -->

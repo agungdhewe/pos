@@ -24,20 +24,23 @@
     </div>
 </template>
 
-<!-- Judul Kolom Grid (data-col = nama field pada endpoints.brand.cols di config.js) -->
+<!-- Judul Kolom Grid (data-col = nama field pada cols di brand.js) -->
 <template data-tpl="columns">
-    <th data-col="brandId">ID</th>
-    <th data-col="brandCode">Code</th>
-    <th data-col="brandName">Name</th>
-    <th data-col="unitLabel">Unit</th>
-    <th data-col="consignmentPartnerLabel">Type</th>
-    <th data-col="totalSites">Sites</th>
-    <th data-col="totalSkus">SKUs</th>
-    <th data-col="isActive">Status</th>
+    <th data-col="rowNumber" class="text-center d-none d-md-table-cell">No</th>
+    <th data-col="brandInfo">Brand</th>
+    <th data-col="totalSites" class="text-center d-none d-md-table-cell">Sites</th>
+    <th data-col="totalSkus" class="text-center d-none d-md-table-cell">SKUs</th>
+    <th data-col="isActive" class="text-center">Status</th>
 </template>
 
-<template data-tpl="col-brandName">
-    <a href="#" class="fw-semibold grid-view-link view-brand-link" data-brand-id="{{brandId}}">{{brandName}}</a>
+<template data-tpl="col-brandInfo">
+    <div>
+        <div class="font-monospace text-body-secondary lh-sm" style="font-size: 0.78rem;">{{brandCode}}</div>
+        <div class="lh-sm mt-1">
+            <a href="#" class="fw-semibold grid-view-link view-brand-link" data-brand-id="{{brandId}}">{{brandName}}</a>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-1 mt-1">{{{unitHtml}}}{{{typeHtml}}}</div>
+    </div>
 </template>
 
 <!-- Kolom Aksi Tabel -->
@@ -115,12 +118,12 @@
         <table class="table table-sm table-bordered align-middle mb-0">
             <thead>
                 <tr>
-                    <th>ID</th>
-                    <th>Kode Site</th>
+                    <th class="d-none d-md-table-cell">ID</th>
+                    <th class="d-none d-md-table-cell">Kode Site</th>
                     <th>Nama Site</th>
-                    <th>Sumber Cakupan</th>
-                    <th class="text-center">Terminal</th>
-                    <th>Status</th>
+                    <th class="d-none d-md-table-cell">Sumber Cakupan</th>
+                    <th class="text-center d-none d-md-table-cell">Terminal</th>
+                    <th class="text-center">Status</th>
                 </tr>
             </thead>
             <tbody>{{{siteRowsHtml}}}</tbody>
@@ -130,18 +133,18 @@
 
 <template data-tpl="site-row">
     <tr>
-        <td>#{{siteId}}</td>
-        <td><code>{{siteCode}}</code></td>
+        <td class="d-none d-md-table-cell">#{{siteId}}</td>
+        <td class="d-none d-md-table-cell"><code>{{siteCode}}</code></td>
         <td class="fw-medium">{{siteName}}</td>
-        <td>
+        <td class="d-none d-md-table-cell">
             {{#if allUnitBrands}}
             <span class="badge text-bg-success-subtle text-success-emphasis border"><i class="bi bi-check2-all me-1"></i>Otomatis (Semua Brand Unit)</span>
             {{else}}
             <span class="badge text-bg-primary-subtle text-primary-emphasis border"><i class="bi bi-funnel me-1"></i>Pilihan Spesifik (site_brand)</span>
             {{/if}}
         </td>
-        <td class="text-center">{{terminalCountText}}</td>
-        <td>{{{statusBadge}}}</td>
+        <td class="text-center d-none d-md-table-cell">{{terminalCountText}}</td>
+        <td class="text-center">{{{statusBadge}}}</td>
     </tr>
 </template>
 

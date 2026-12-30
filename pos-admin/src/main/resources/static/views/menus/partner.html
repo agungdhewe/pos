@@ -16,12 +16,12 @@
 <template data-tpl="columns">
     <th data-col="rowNumber" class="text-center d-none d-md-table-cell">No</th>
     <th data-col="partnerName">Partner Name</th>
-    <th data-col="totalBrands" class="d-none d-md-table-cell">Brands</th>
-    <th data-col="totalSkus" class="d-none d-md-table-cell">SKUs</th>
-    <th data-col="totalPromos" class="d-none d-md-table-cell">Promos</th>
-    <th data-col="totalSalespersons" class="d-none d-md-table-cell">Sales Persons</th>
-    <th data-col="totalUsers" class="d-none d-md-table-cell">Users</th>
-    <th data-col="isActive">Status</th>
+    <th data-col="totalBrands" class="text-center d-none d-md-table-cell">Brands</th>
+    <th data-col="totalSkus" class="text-center d-none d-md-table-cell">SKUs</th>
+    <th data-col="totalPromos" class="text-center d-none d-md-table-cell">Promos</th>
+    <th data-col="totalSalespersons" class="text-center d-none d-md-table-cell">Sales Persons</th>
+    <th data-col="totalUsers" class="text-center d-none d-md-table-cell">Users</th>
+    <th data-col="isActive" class="text-center">Status</th>
 </template>
 
 <template data-tpl="col-partnerName">
@@ -96,7 +96,7 @@
                     <th>Nama Brand</th>
                     <th class="d-none d-md-table-cell">Unit</th>
                     <th class="text-end d-none d-md-table-cell">Jumlah SKU</th>
-                    <th>Status</th>
+                    <th class="text-center">Status</th>
                 </tr>
             </thead>
             <tbody>{{{brandRowsHtml}}}</tbody>
@@ -115,7 +115,7 @@
                         <tr>
                             <th class="d-none d-md-table-cell">Username</th>
                             <th>Nama Lengkap</th>
-                            <th>Status</th>
+                            <th class="text-center">Status</th>
                         </tr>
                     </thead>
                     <tbody>{{{userRowsHtml}}}</tbody>
@@ -134,7 +134,7 @@
                             <th class="d-none d-md-table-cell">Kode SPG</th>
                             <th>Nama</th>
                             <th class="d-none d-md-table-cell">Site</th>
-                            <th>Status</th>
+                            <th class="text-center">Status</th>
                         </tr>
                     </thead>
                     <tbody>{{{spRowsHtml}}}</tbody>
@@ -151,7 +151,7 @@
         <td class="fw-medium">{{brandName}}</td>
         <td class="d-none d-md-table-cell"><span class="badge text-bg-light border text-dark">{{unitCode}}</span></td>
         <td class="text-end d-none d-md-table-cell">{{skuCountText}}</td>
-        <td>{{{statusBadge}}}</td>
+        <td class="text-center">{{{statusBadge}}}</td>
     </tr>
 </template>
 
@@ -165,7 +165,7 @@
     <tr>
         <td class="d-none d-md-table-cell"><code>{{username}}</code></td>
         <td>{{fullName}}</td>
-        <td>{{{statusBadge}}}</td>
+        <td class="text-center">{{{statusBadge}}}</td>
     </tr>
 </template>
 
@@ -180,7 +180,7 @@
         <td class="d-none d-md-table-cell"><code>{{salespersonCode}}</code></td>
         <td>{{salespersonName}}</td>
         <td class="d-none d-md-table-cell">{{siteCode}}</td>
-        <td>{{{statusBadge}}}</td>
+        <td class="text-center">{{{statusBadge}}}</td>
     </tr>
 </template>
 

@@ -32,7 +32,7 @@ export async function showSeasonDetail(row) {
 registerMenu('season', {
     title: 'Season Koleksi',
     url: '/api/admin/seasons',
-    cols: ['seaId', 'seaCode', 'seaName', 'seaYear', 'seagroup', 'totalSkus', 'isActive'],
+    cols: ['rowNumber', 'seasonInfo', 'seaYear', 'seagroup', 'totalSkus', 'isActive'],
     editable: true,
     paginatedLabel: 'Season',
     filterBarId: 'seasonFilterBar',
@@ -47,8 +47,12 @@ registerMenu('season', {
         if (isActive !== '') params.set('isActive', isActive);
     },
     formatCell(col, val, row) {
-        if (col === 'seaName' && row) {
-            return renderTemplate('season', 'col-seaName', { seaId: row.seaId, seaName: val || '-' });
+        if (col === 'seasonInfo' && row) {
+            return renderTemplate('season', 'col-seasonInfo', {
+                seaId: row.seaId,
+                seaCode: row.seaCode || '-',
+                seaName: row.seaName || '-'
+            });
         }
         return undefined;
     },

@@ -160,7 +160,7 @@ function openRolePermModal(row, triggerEl = null) {
 registerMenu('role', {
     title: 'Role',
     url: '/api/admin/roles',
-    cols: ['roleId', 'roleCode', 'roleName', 'allowWebLogin', 'allowViewItemCost', 'roleMenusSummary'],
+    cols: ['rowNumber', 'roleCode', 'roleName', 'allowWebLogin', 'allowViewItemCost', 'roleMenusSummary'],
     paginatedLabel: 'Role',
     idField: 'roleId',
     formatCell(col, val, row) {

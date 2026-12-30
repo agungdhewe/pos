@@ -124,7 +124,7 @@
                             <thead>
                                 <tr>
                                     <th>No. Struk</th>
-                                    <th>Status</th>
+                                    <th class="text-center">Status</th>
                                     <th>Kasir</th>
                                     <th>Alasan</th>
                                     <th class="text-end">Nominal</th>
@@ -166,7 +166,7 @@
 <template data-tpl="alert-row">
     <tr>
         <td><code class="small">{{txNumber}}</code><div class="text-body-secondary" style="font-size:0.72rem;">{{siteCode}} • {{txDateText}}</div></td>
-        <td>{{{statusBadge}}}</td>
+        <td class="text-center">{{{statusBadge}}}</td>
         <td class="small">{{cashierName}}</td>
         <td class="small text-truncate" style="max-width: 150px;" title="{{voidReason}}">{{voidReason}}</td>
         <td class="text-end fw-semibold">Rp {{netAmountText}}</td>

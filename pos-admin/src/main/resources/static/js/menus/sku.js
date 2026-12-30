@@ -57,7 +57,7 @@ export async function showSkuDetail(sku) {
 registerMenu('sku', {
     title: 'SKU',
     url: '/api/admin/skus',
-    cols: ['skuId', 'skuCode', 'skuName', 'productCode', 'brandLabel', 'unitLabel', 'sellprice', 'skuStatus', 'syncVersion'],
+    cols: ['rowNumber', 'skuCode', 'skuName', 'productCode', 'brandLabel', 'unitLabel', 'sellprice', 'skuStatus', 'syncVersion'],
     editable: true,
     paginatedLabel: 'SKU',
     filterBarId: 'skuFilterBar',

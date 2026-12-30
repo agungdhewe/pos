@@ -23,14 +23,14 @@
 
 <!-- Judul Kolom Grid (data-col = nama field pada endpoints.sku.cols di config.js) -->
 <template data-tpl="columns">
-    <th data-col="skuId">ID</th>
+    <th data-col="rowNumber" class="text-center d-none d-md-table-cell">No</th>
     <th data-col="skuCode">Code</th>
     <th data-col="skuName">Name</th>
     <th data-col="productCode">Product Code</th>
     <th data-col="brandLabel">Brand</th>
     <th data-col="unitLabel">Unit</th>
     <th data-col="sellprice">Harga Jual</th>
-    <th data-col="skuStatus">Status</th>
+    <th data-col="skuStatus" class="text-center">Status</th>
     <th data-col="syncVersion">Sync Version</th>
 </template>
 
@@ -113,7 +113,7 @@
                 <tr>
                     <th>Barcode</th>
                     <th>Tipe</th>
-                    <th>Status</th>
+                    <th class="text-center">Status</th>
                     <th>Sync Version</th>
                 </tr>
             </thead>
@@ -126,7 +126,7 @@
     <tr>
         <td><code>{{barcode}}</code></td>
         <td>{{#if isPrimary}}<span class="badge text-bg-primary">Primary</span>{{else}}<span class="badge text-bg-secondary">Alt</span>{{/if}}</td>
-        <td>{{#if isActive}}<span class="badge text-bg-success">Aktif</span>{{else}}<span class="badge text-bg-secondary">Nonaktif</span>{{/if}}</td>
+        <td class="text-center">{{#if isActive}}<span class="badge text-bg-success">Aktif</span>{{else}}<span class="badge text-bg-secondary">Nonaktif</span>{{/if}}</td>
         <td>{{syncVersion}}</td>
     </tr>
 </template>
@@ -135,7 +135,7 @@
     <tr>
         <td><code>{{barcode}}</code></td>
         <td>{{#if isPrimary}}<span class="badge text-bg-primary">Primary</span>{{else}}<span class="badge text-bg-secondary">Alt</span>{{/if}}</td>
-        <td>{{#if isActive}}<span class="badge text-bg-success">Aktif</span>{{else}}<span class="badge text-bg-secondary">Nonaktif</span>{{/if}}</td>
+        <td class="text-center">{{#if isActive}}<span class="badge text-bg-success">Aktif</span>{{else}}<span class="badge text-bg-secondary">Nonaktif</span>{{/if}}</td>
         <td>{{syncVersion}}</td>
         <td class="text-end text-nowrap">
             <button type="button" class="btn btn-outline-primary btn-sm me-1 edit-sku-bc-btn" data-idx="{{idx}}">Edit</button>
@@ -276,7 +276,7 @@
                     <tr>
                         <th>Barcode</th>
                         <th>Tipe</th>
-                        <th>Status</th>
+                        <th class="text-center">Status</th>
                         <th>Sync Version</th>
                         <th class="text-end">Aksi</th>
                     </tr>

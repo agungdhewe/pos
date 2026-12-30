@@ -33,7 +33,7 @@ export function showSalespersonDetail(sp) {
 registerMenu('salesperson', {
     title: 'Sales Person (SPG)',
     url: '/api/admin/salespersons',
-    cols: ['salespersonId', 'salespersonCode', 'salespersonName', 'siteLabel', 'partnerLabel', 'managedUnits', 'totalTxCount', 'totalSalesAmount', 'isActive'],
+    cols: ['rowNumber', 'salespersonCode', 'salespersonName', 'siteLabel', 'partnerLabel', 'managedUnits', 'totalTxCount', 'totalSalesAmount', 'isActive'],
     editable: true,
     paginatedLabel: 'Salesperson',
     filterBarId: 'salespersonFilterBar',

@@ -27,7 +27,7 @@ export function showTerminalDetail(t) {
 registerMenu('terminal', {
     title: 'Terminal',
     url: '/api/admin/terminals',
-    cols: ['terminalId', 'terminalCode', 'siteId', 'terminalName', 'online', 'lastSyncAt', 'isActive'],
+    cols: ['rowNumber', 'terminalCode', 'siteId', 'terminalName', 'online', 'lastSyncAt', 'isActive'],
     editable: true,
     paginatedLabel: 'Terminal',
     filterBarId: 'terminalFilterBar',

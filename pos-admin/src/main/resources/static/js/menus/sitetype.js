@@ -45,7 +45,7 @@ export async function showSitetypeDetail(row) {
 registerMenu('sitetype', {
     title: 'Site Type',
     url: '/api/admin/sitetypes',
-    cols: ['sitetypeId', 'sitetypeName', 'totalSites'],
+    cols: ['rowNumber', 'sitetypeName', 'totalSites'],
     editable: true,
     paginatedLabel: 'Site Type',
     filterBarId: 'sitetypeFilterBar',

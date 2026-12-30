@@ -52,15 +52,20 @@ export async function showCategoryDetail(row) {
 registerMenu('category', {
     title: 'Category Produk',
     url: '/api/admin/categories',
-    cols: ['ctgId', 'ctgCode', 'ctgName', 'groName', 'ctgDescr', 'totalSkus', 'isActive'],
+    cols: ['rowNumber', 'categoryInfo', 'groName', 'totalSkus', 'isActive'],
     editable: true,
     paginatedLabel: 'Category',
     filterBarId: 'categoryFilterBar',
     idField: 'ctgId',
     modalTitle: 'Category Produk',
     formatCell(col, val, row) {
-        if (col === 'ctgName' && row) {
-            return renderTemplate('category', 'col-ctgName', { ctgId: row.ctgId, ctgName: val || '-' });
+        if (col === 'categoryInfo' && row) {
+            return renderTemplate('category', 'col-categoryInfo', {
+                ctgId: row.ctgId,
+                ctgCode: row.ctgCode || '-',
+                ctgName: row.ctgName || '-',
+                ctgDescr: row.ctgDescr || ''
+            });
         }
         return undefined;
     },

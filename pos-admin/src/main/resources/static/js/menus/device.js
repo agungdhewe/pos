@@ -48,7 +48,7 @@ export async function showDeviceDetail(row) {
 registerMenu('device', {
     title: 'Device',
     url: '/api/admin/devices',
-    cols: ['deviceId', 'deviceCode', 'deviceName', 'siteLabel', 'totalTxCount', 'totalPaymentAmount', 'isActive'],
+    cols: ['rowNumber', 'deviceCode', 'deviceName', 'siteLabel', 'totalTxCount', 'totalPaymentAmount', 'isActive'],
     editable: true,
     paginatedLabel: 'Device',
     filterBarId: 'deviceFilterBar',

@@ -9,9 +9,9 @@
 
 <!-- Judul Kolom Grid (data-col = nama field pada endpoints.sitegrade.cols di config.js) -->
 <template data-tpl="columns">
-    <th data-col="sitegradeId">ID</th>
+    <th data-col="rowNumber" class="text-center d-none d-md-table-cell">No</th>
     <th data-col="sitegradeName">Nama Grade</th>
-    <th data-col="totalSites">Jumlah</th>
+    <th data-col="totalSites" class="text-center">Jumlah</th>
 </template>
 
 <template data-tpl="col-sitegradeName">
@@ -59,7 +59,7 @@
                     <th>Nama Site</th>
                     <th>Tipe Site</th>
                     <th class="text-center">Terminal</th>
-                    <th>Status</th>
+                    <th class="text-center">Status</th>
                 </tr>
             </thead>
             <tbody>{{{siteRowsHtml}}}</tbody>
@@ -74,7 +74,7 @@
         <td class="fw-medium">{{siteName}}</td>
         <td>{{{typeBadge}}}</td>
         <td class="text-center">{{terminalCountText}}</td>
-        <td>{{{statusBadge}}}</td>
+        <td class="text-center">{{{statusBadge}}}</td>
     </tr>
 </template>
 

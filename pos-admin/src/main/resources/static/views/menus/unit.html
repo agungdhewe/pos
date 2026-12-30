@@ -96,7 +96,7 @@
                     <th>Nama Site</th>
                     <th class="d-none d-md-table-cell">Cakupan Brand Unit</th>
                     <th class="text-center d-none d-md-table-cell">Terminal</th>
-                    <th>Status</th>
+                    <th class="text-center">Status</th>
                 </tr>
             </thead>
             <tbody>{{{siteRowsHtml}}}</tbody>
@@ -115,7 +115,7 @@
                     <th class="d-none d-md-table-cell">Kode Brand</th>
                     <th>Nama Brand</th>
                     <th class="text-end d-none d-md-table-cell">Total SKU</th>
-                    <th>Status</th>
+                    <th class="text-center">Status</th>
                 </tr>
             </thead>
             <tbody>{{{brandRowsHtml}}}</tbody>
@@ -130,7 +130,7 @@
         <td class="fw-medium">{{siteName}}</td>
         <td class="d-none d-md-table-cell">{{{brandScopeHtml}}}</td>
         <td class="text-center d-none d-md-table-cell">{{terminalCountText}}</td>
-        <td>{{{statusBadge}}}</td>
+        <td class="text-center">{{{statusBadge}}}</td>
     </tr>
 </template>
 
@@ -160,7 +160,7 @@
         <td class="d-none d-md-table-cell"><code>{{brandCode}}</code></td>
         <td>{{brandName}}</td>
         <td class="text-end d-none d-md-table-cell">{{totalSkusText}}</td>
-        <td>{{{statusBadge}}}</td>
+        <td class="text-center">{{{statusBadge}}}</td>
     </tr>
 </template>
 

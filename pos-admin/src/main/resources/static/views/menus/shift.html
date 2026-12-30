@@ -29,7 +29,7 @@
 
 <!-- Judul Kolom Grid (data-col = nama field pada endpoints.shift.cols di config.js) -->
 <template data-tpl="columns">
-    <th data-col="shiftId">ID</th>
+    <th data-col="rowNumber" class="text-center d-none d-md-table-cell">No</th>
     <th data-col="siteCode">Site</th>
     <th data-col="terminalCode">Terminal</th>
     <th data-col="cashierName">Kasir</th>
@@ -39,7 +39,7 @@
     <th data-col="totalSales">Total Sales</th>
     <th data-col="closingCash">Kas Akhir</th>
     <th data-col="variance">Selisih Kas</th>
-    <th data-col="shiftStatus">Status</th>
+    <th data-col="shiftStatus" class="text-center">Status</th>
 </template>
 
 <template data-tpl="col-shiftId">
@@ -148,7 +148,7 @@
                     <th>No. Transaksi</th>
                     <th>Waktu</th>
                     <th>Customer</th>
-                    <th>Status</th>
+                    <th class="text-center">Status</th>
                     <th class="text-end">Net Amount</th>
                 </tr>
             </thead>
@@ -177,7 +177,7 @@
         <td><code>{{txNumber}}</code></td>
         <td class="small">{{txDateText}}</td>
         <td>{{customerName}}</td>
-        <td>{{{statusBadge}}}</td>
+        <td class="text-center">{{{statusBadge}}}</td>
         <td class="text-end fw-semibold">Rp {{netAmountText}}</td>
     </tr>
 </template>

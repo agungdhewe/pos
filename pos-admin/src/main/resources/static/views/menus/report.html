@@ -36,7 +36,7 @@
                         <th class="text-end">Modal Awal</th>
                         <th class="text-end">Kas Akhir</th>
                         <th class="text-end">Selisih Kas</th>
-                        <th>Status</th>
+                        <th class="text-center">Status</th>
                     </tr>
                 </thead>
                 <tbody>{{{shiftRowsHtml}}}</tbody>
@@ -94,7 +94,7 @@
         <td class="text-end">Rp {{openingCash}}</td>
         <td class="text-end">{{closingCash}}</td>
         <td class="text-end {{#if hasVariance}}text-danger fw-semibold{{/if}}">{{variance}}</td>
-        <td><span class="badge {{#if isOpen}}text-bg-success{{else}}text-bg-secondary{{/if}}">{{shiftStatus}}</span></td>
+        <td class="text-center"><span class="badge {{#if isOpen}}text-bg-success{{else}}text-bg-secondary{{/if}}">{{shiftStatus}}</span></td>
     </tr>
 </template>
 

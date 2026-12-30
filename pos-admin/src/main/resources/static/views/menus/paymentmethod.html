@@ -14,14 +14,14 @@
 
 <!-- Judul Kolom Grid (data-col = nama field pada endpoints.paymentmethod.cols di config.js) -->
 <template data-tpl="columns">
-    <th data-col="paymentmethodId">ID</th>
+    <th data-col="rowNumber" class="text-center d-none d-md-table-cell">No</th>
     <th data-col="paymentmethodCode">Code</th>
     <th data-col="paymentmethodName">Name</th>
     <th data-col="pmFlags">Pengaturan</th>
-    <th data-col="totalBinsets">BIN Set</th>
-    <th data-col="totalTxCount">Transactions</th>
+    <th data-col="totalBinsets" class="text-center">BIN Set</th>
+    <th data-col="totalTxCount" class="text-center">Transactions</th>
     <th data-col="totalPaymentAmount">Total Amount</th>
-    <th data-col="isActive">Status</th>
+    <th data-col="isActive" class="text-center">Status</th>
 </template>
 
 <template data-tpl="col-pmFlags">
@@ -105,7 +105,7 @@
                     <th>ID</th>
                     <th>Nama BIN Set</th>
                     <th>Jumlah BIN</th>
-                    <th>Status</th>
+                    <th class="text-center">Status</th>
                 </tr>
             </thead>
             <tbody>{{{binsetRowsHtml}}}</tbody>
@@ -124,7 +124,7 @@
                     <th>Nama Promo</th>
                     <th>Tipe</th>
                     <th>Approval</th>
-                    <th>Status</th>
+                    <th class="text-center">Status</th>
                 </tr>
             </thead>
             <tbody>{{{promoRowsHtml}}}</tbody>
@@ -137,7 +137,7 @@
         <td>#{{binsetId}}</td>
         <td class="fw-medium">{{binsetName}}</td>
         <td>{{totalBins}} BIN</td>
-        <td>{{{statusBadge}}}</td>
+        <td class="text-center">{{{statusBadge}}}</td>
     </tr>
 </template>
 
@@ -153,7 +153,7 @@
         <td class="fw-medium">{{promopaymentName}}</td>
         <td>{{#if isAlways}}<span class="badge text-bg-primary">ALWAYS</span>{{else}}<span class="badge text-bg-info">OVERRIDE</span>{{/if}}</td>
         <td><span class="badge text-bg-secondary">{{approvalStatus}}</span></td>
-        <td>{{{statusBadge}}}</td>
+        <td class="text-center">{{{statusBadge}}}</td>
     </tr>
 </template>
 

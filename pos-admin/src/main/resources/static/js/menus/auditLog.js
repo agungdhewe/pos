@@ -22,7 +22,7 @@ function showAuditLogDetail(row) {
 registerMenu('auditLog', {
     title: 'Audit Log',
     url: '/api/admin/audit-logs',
-    cols: ['auditId', 'siteCode', 'terminalCode', 'username', 'action', 'entityName', 'entityId', 'reason', 'createdAt'],
+    cols: ['rowNumber', 'siteCode', 'terminalCode', 'username', 'action', 'entityName', 'entityId', 'reason', 'createdAt'],
     paginatedLabel: 'Audit Log',
     formatCell(col, val, row) {
         if (col === 'action' && row) {

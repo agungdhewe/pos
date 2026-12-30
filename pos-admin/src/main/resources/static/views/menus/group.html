@@ -9,15 +9,21 @@
 
 <!-- Judul Kolom Grid -->
 <template data-tpl="columns">
-    <th data-col="groId">ID</th>
-    <th data-col="groName">Nama Group</th>
-    <th data-col="groDescr">Deskripsi</th>
-    <th data-col="totalCategories">Jumlah Category</th>
-    <th data-col="totalSkus">Jumlah SKU</th>
+    <th data-col="rowNumber" class="text-center d-none d-md-table-cell">No</th>
+    <th data-col="groupInfo">Group</th>
+    <th data-col="totalCategories" class="text-center d-none d-md-table-cell">Jumlah Category</th>
+    <th data-col="totalSkus" class="text-center d-none d-md-table-cell">Jumlah SKU</th>
 </template>
 
-<template data-tpl="col-groName">
-    <a href="#" class="fw-semibold grid-view-link view-group-link" data-gro-id="{{groId}}">{{groName}}</a>
+<template data-tpl="col-groupInfo">
+    <div>
+        <div class="lh-sm">
+            <a href="#" class="fw-semibold grid-view-link view-group-link" data-gro-id="{{groId}}">{{groName}}</a>
+        </div>
+        {{#if groDescr}}
+        <div class="text-body-secondary fst-italic lh-sm mt-1" style="font-size: 0.78rem;">{{groDescr}}</div>
+        {{/if}}
+    </div>
 </template>
 
 <!-- Kolom Aksi Tabel -->
@@ -55,11 +61,11 @@
         <table class="table table-sm table-bordered align-middle mb-0">
             <thead>
                 <tr>
-                    <th>ID</th>
-                    <th>Kode Category</th>
-                    <th>Nama Category</th>
-                    <th class="text-end">Jumlah SKU</th>
-                    <th>Status</th>
+                    <th class="d-none d-md-table-cell">ID</th>
+                    <th class="d-none d-md-table-cell">Kode Category</th>
+                    <th>Category</th>
+                    <th class="text-end d-none d-md-table-cell">Jumlah SKU</th>
+                    <th class="text-center">Status</th>
                 </tr>
             </thead>
             <tbody>{{{categoryRowsHtml}}}</tbody>
@@ -69,11 +75,11 @@
 
 <template data-tpl="category-row">
     <tr>
-        <td>#{{ctgId}}</td>
-        <td><code>{{ctgCode}}</code></td>
+        <td class="d-none d-md-table-cell">#{{ctgId}}</td>
+        <td class="d-none d-md-table-cell"><code>{{ctgCode}}</code></td>
         <td>{{ctgName}}</td>
-        <td class="text-end">{{totalSkusText}}</td>
-        <td>{{{statusBadge}}}</td>
+        <td class="text-end d-none d-md-table-cell">{{totalSkusText}}</td>
+        <td class="text-center">{{{statusBadge}}}</td>
     </tr>
 </template>
 

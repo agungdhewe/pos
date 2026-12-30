@@ -14,11 +14,11 @@
 
 <!-- Judul Kolom Grid (data-col = nama field pada endpoints.binset.cols di config.js) -->
 <template data-tpl="columns">
-    <th data-col="binsetId">ID</th>
+    <th data-col="rowNumber" class="text-center d-none d-md-table-cell">No</th>
     <th data-col="binsetName">Nama BIN Set</th>
     <th data-col="binsSummary">Daftar Kode BIN</th>
-    <th data-col="totalBins">Jumlah BIN</th>
-    <th data-col="isActive">Status</th>
+    <th data-col="totalBins" class="text-center">Jumlah BIN</th>
+    <th data-col="isActive" class="text-center">Status</th>
 </template>
 
 <template data-tpl="col-binsetName">

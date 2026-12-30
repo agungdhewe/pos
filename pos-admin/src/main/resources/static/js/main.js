@@ -3,13 +3,39 @@ import { deleteRow, initCrudForm, openCrudModal } from './core/crud.js';
 import { getMenuHandler } from './core/registry.js';
 import { loadTab, setCrudActionHandler } from './core/router.js';
 import { state } from './core/state.js';
-import { applyTheme, initResizableModals } from './core/ui.js';
+import { applyTheme, initResizableModals, showActionConfirmDialog } from './core/ui.js';
 
 setCrudActionHandler({ openCrudModal, deleteRow });
 
 applyTheme(localStorage.getItem('posadmin_theme') || 'light');
 
 const SIDEBAR_GROUPS_STORAGE_PREFIX = 'posadmin_sidebar_groups_';
+const SIDEBAR_COLLAPSED_STORAGE_KEY = 'posadmin_sidebar_collapsed';
+
+function applySidebarCollapsed(collapsed) {
+    document.body.classList.toggle('sidebar-collapsed', Boolean(collapsed));
+    const btn = document.getElementById('sidebarCollapseBtn');
+    if (btn) {
+        btn.title = collapsed ? 'Perlebar sidebar' : 'Kecilkan sidebar';
+        const icon = btn.querySelector('i');
+        if (icon) {
+            icon.className = collapsed ? 'bi bi-layout-sidebar-inset-reverse' : 'bi bi-layout-sidebar-inset';
+        }
+    }
+}
+
+function initSidebarCollapseToggle() {
+    applySidebarCollapsed(localStorage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY) === '1');
+    const btn = document.getElementById('sidebarCollapseBtn');
+    if (!btn) return;
+    btn.addEventListener('click', () => {
+        const next = !document.body.classList.contains('sidebar-collapsed');
+        applySidebarCollapsed(next);
+        try {
+            localStorage.setItem(SIDEBAR_COLLAPSED_STORAGE_KEY, next ? '1' : '0');
+        } catch (_) {}
+    });
+}
 
 function getSidebarGroupStateMap() {
     const key = SIDEBAR_GROUPS_STORAGE_PREFIX + (document.getElementById('navbarUserName')?.textContent || 'default');
@@ -40,11 +66,16 @@ function createMenuNavItem(item, isPinned = false) {
     btn.className = 'nav-link w-100 text-start' + (state.currentTab === item.menuKey ? ' active' : '');
     btn.dataset.tab = item.menuKey;
     btn.dataset.roleAllowed = '1';
+    btn.title = item.menuLabel || item.menuKey;
 
     const icon = document.createElement('i');
-    icon.className = `bi ${item.iconClass || 'bi-circle'} me-2`;
+    icon.className = `bi ${item.iconClass || 'bi-circle'} sidebar-item-icon`;
     btn.appendChild(icon);
-    btn.appendChild(document.createTextNode(item.menuLabel || item.menuKey));
+
+    const label = document.createElement('span');
+    label.className = 'sidebar-item-label text-truncate';
+    label.textContent = item.menuLabel || item.menuKey;
+    btn.appendChild(label);
 
     btn.addEventListener('click', () => {
         loadTab(item.menuKey);
@@ -222,6 +253,23 @@ function initSidebarMenuSearch() {
 }
 
 initSidebarMenuSearch();
+initSidebarCollapseToggle();
+
+document.getElementById('sidebarLogoutLink')?.addEventListener('click', async ev => {
+    ev.preventDefault();
+    const targetHref = ev.currentTarget.getAttribute('href') || '/logout';
+    const { confirmed } = await showActionConfirmDialog({
+        title: 'Konfirmasi Logout',
+        message: 'Apakah Anda yakin ingin keluar dari sesi saat ini?',
+        confirmText: 'Ya, Logout',
+        confirmBtnClass: 'btn-danger',
+        iconClass: 'bi-box-arrow-right text-danger',
+        confirmIconClass: 'bi-box-arrow-right'
+    });
+    if (confirmed) {
+        window.location.href = targetHref;
+    }
+});
 
 document.getElementById('refreshBtn').addEventListener('click', () => loadTab(state.currentTab));
 document.getElementById('navbarProfileBtn')?.addEventListener('click', () => loadTab('profile'));

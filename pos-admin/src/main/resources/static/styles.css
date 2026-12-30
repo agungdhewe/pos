@@ -39,6 +39,7 @@ body.app-shell > footer {
         align-self: stretch;
         min-height: 0;
         overflow: hidden;
+        transition: width 0.2s ease, flex-basis 0.2s ease;
     }
 
     .app-sidebar-col > #sidebarMenu {
@@ -46,6 +47,72 @@ body.app-shell > footer {
         flex-direction: column;
         flex: 1 1 0;
         min-height: 0;
+    }
+
+    body.sidebar-collapsed .app-sidebar-col {
+        width: 68px;
+        flex: 0 0 68px;
+    }
+
+    body.sidebar-collapsed .app-main-col {
+        flex: 1 1 0;
+        width: auto;
+    }
+
+    body.sidebar-collapsed .sidebar-desktop-header {
+        justify-content: center !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+    }
+
+    body.sidebar-collapsed .sidebar-desktop-title,
+    body.sidebar-collapsed #sidebarMenuSearchWrap,
+    body.sidebar-collapsed .sidebar-group-header,
+    body.sidebar-collapsed .sidebar-item-label {
+        display: none !important;
+    }
+
+    body.sidebar-collapsed .sidebar-menu-scroll {
+        padding-left: 0.5rem !important;
+        padding-right: 0.5rem !important;
+    }
+
+    body.sidebar-collapsed .sidebar-group-wrap {
+        margin-top: 0.5rem !important;
+        padding-top: 0.5rem;
+        border-top: 1px solid var(--bs-border-color-translucent);
+    }
+
+    body.sidebar-collapsed .sidebar-group-list {
+        display: flex !important;
+        border-left: 0;
+        margin-left: 0;
+        padding-left: 0 !important;
+        margin-top: 0 !important;
+    }
+
+    body.sidebar-collapsed #adminTabs .nav-link {
+        justify-content: center;
+        padding: 0.6rem 0.25rem;
+    }
+
+    body.sidebar-collapsed #adminTabs .nav-link.active::before {
+        top: 24%;
+        bottom: 24%;
+    }
+
+    body.sidebar-collapsed .sidebar-item-icon {
+        font-size: 1.1rem;
+    }
+
+    body.sidebar-collapsed .sidebar-logout-wrap {
+        padding-left: 0.5rem !important;
+        padding-right: 0.5rem !important;
+    }
+
+    body.sidebar-collapsed .sidebar-logout-link {
+        justify-content: center;
+        padding: 0.6rem 0.25rem;
     }
 }
 
@@ -57,9 +124,54 @@ body.app-shell > footer {
     overflow: hidden;
 }
 
+.sidebar-desktop-title {
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+}
+
+.sidebar-collapse-btn {
+    width: 30px;
+    height: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.45rem;
+    color: var(--bs-secondary-color);
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.sidebar-collapse-btn:hover,
+.sidebar-collapse-btn:focus-visible {
+    background-color: var(--bs-tertiary-bg);
+    color: var(--bs-body-color);
+}
+
 .sidebar-menu-search-wrap {
     z-index: 3;
     background-color: var(--bs-body-bg);
+}
+
+.sidebar-search-group .input-group-text,
+.sidebar-search-group .form-control,
+.sidebar-search-group .btn {
+    border-color: var(--bs-border-color-translucent);
+}
+
+.sidebar-search-group .input-group-text {
+    border-top-left-radius: 0.5rem;
+    border-bottom-left-radius: 0.5rem;
+}
+
+.sidebar-search-group .form-control:last-child,
+.sidebar-search-group .btn:last-child {
+    border-top-right-radius: 0.5rem;
+    border-bottom-right-radius: 0.5rem;
+}
+
+.sidebar-search-group .form-control:focus {
+    background-color: var(--bs-body-bg) !important;
+    box-shadow: none;
+    border-color: rgba(var(--bs-primary-rgb), 0.45);
 }
 
 .sidebar-menu-scroll {
@@ -67,6 +179,8 @@ body.app-shell > footer {
     min-height: 0;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(var(--bs-emphasis-color-rgb), 0.18) transparent;
 }
 
 .sidebar-pinned-item {
@@ -74,7 +188,121 @@ body.app-shell > footer {
     top: 0;
     z-index: 2;
     background-color: var(--bs-body-bg);
-    padding-bottom: 0.25rem;
+    padding-bottom: 0.5rem;
+    margin-bottom: 0.25rem;
+    border-bottom: 1px solid var(--bs-border-color-translucent);
+}
+
+#adminTabs .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--bs-body-color);
+    position: relative;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+#adminTabs .sidebar-item-icon {
+    width: 1.15rem;
+    text-align: center;
+    font-size: 0.95rem;
+    flex-shrink: 0;
+    color: var(--bs-secondary-color);
+    transition: color 0.15s ease;
+}
+
+#adminTabs .nav-link:hover {
+    background-color: var(--bs-tertiary-bg);
+    color: var(--bs-emphasis-color);
+}
+
+#adminTabs .nav-link:hover .sidebar-item-icon {
+    color: var(--bs-primary);
+}
+
+#adminTabs .nav-link.active {
+    background-color: rgba(var(--bs-primary-rgb), 0.12);
+    color: var(--bs-primary);
+    font-weight: 600;
+}
+
+[data-bs-theme="dark"] #adminTabs .nav-link.active {
+    background-color: rgba(var(--bs-primary-rgb), 0.22);
+    color: #8ec5ff;
+}
+
+#adminTabs .nav-link.active::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 20%;
+    bottom: 20%;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background-color: var(--bs-primary);
+}
+
+#adminTabs .nav-link.active .sidebar-item-icon {
+    color: inherit;
+}
+
+.sidebar-group-header {
+    font-size: 0.72rem !important;
+    letter-spacing: 0.06em;
+    border-radius: 0.4rem;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.sidebar-group-header:not(:disabled):hover {
+    background-color: var(--bs-tertiary-bg);
+    color: var(--bs-body-color) !important;
+}
+
+.sidebar-group-chevron {
+    transition: transform 0.15s ease;
+}
+
+.sidebar-group-list {
+    border-left: 1px solid var(--bs-border-color);
+    margin-left: 0.85rem;
+    padding-left: 0.55rem !important;
+}
+
+.sidebar-logout-wrap {
+    background-color: var(--bs-body-bg);
+    padding-top: 0.75rem !important;
+    padding-bottom: 0.75rem !important;
+}
+
+.sidebar-logout-link {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--bs-danger-text-emphasis);
+    text-decoration: none;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.sidebar-logout-link .sidebar-item-icon {
+    width: 1.15rem;
+    text-align: center;
+    font-size: 0.95rem;
+    flex-shrink: 0;
+    color: var(--bs-danger);
+}
+
+.sidebar-logout-link:hover,
+.sidebar-logout-link:focus-visible {
+    background-color: var(--bs-danger-bg-subtle);
+    color: var(--bs-danger);
 }
 
 /* Dashboard Welcome Banner — Cool & Netral untuk Light dan Dark Mode */
@@ -528,6 +756,10 @@ body.app-shell > footer {
     display: none;
 }
 
+.app-footer {
+    font-size: 0.75rem !important;
+}
+
 /* Dialog Utama Full-Screen di Mobile (< 768px) */
 @media (max-width: 767.98px) {
     #crudModalDialog,
@@ -608,6 +840,20 @@ body.app-shell > footer {
 
     #skuDetailBody > .row.g-3 {
         --bs-gutter-y: 3.75rem;
+    }
+
+    /* Footer ringkas 1 baris di mobile */
+    .app-footer {
+        font-size: 0.72rem !important;
+        padding-top: 0.4rem !important;
+        padding-bottom: 0.4rem !important;
+    }
+
+    .app-footer-text {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 100%;
     }
 }
 
@@ -749,6 +995,17 @@ body.modal-resizing {
     text-decoration: underline;
 }
 
+@media (max-width: 767.98px) {
+    .navbar-user-name {
+        max-width: 150px;
+    }
+
+    .navbar-profile-link .bi-person-circle {
+        font-size: 1.25rem;
+        line-height: 1;
+    }
+}
+
 .grid-view-link {
     text-decoration: none;
     color: var(--bs-link-color);
@@ -766,4 +1023,32 @@ body.modal-resizing {
 body.app-busy,
 body.app-busy * {
     cursor: wait !important;
+}
+
+/* ==========================================================================
+   Overlay Peringatan Portrait-Only untuk Ponsel di Mode Landscape
+   ========================================================================== */
+.mobile-landscape-guard {
+    display: none;
+}
+
+.mobile-landscape-guard-icon {
+    transform: rotate(-90deg);
+}
+
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
+    .mobile-landscape-guard {
+        position: fixed;
+        inset: 0;
+        z-index: 2000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: var(--bs-body-bg);
+        color: var(--bs-body-color);
+    }
+
+    .mobile-landscape-guard-card {
+        max-width: 360px;
+    }
 }

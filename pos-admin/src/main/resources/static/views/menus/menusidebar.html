@@ -31,7 +31,7 @@
                         <th style="width: 115px;">Urutan</th>
                         <th>Menu</th>
                         <th>Kelompok</th>
-                        <th>Status</th>
+                        <th class="text-center">Status</th>
                         <th>Akses Role</th>
                         <th style="width: 100px;">Aksi</th>
                     </tr>
@@ -51,7 +51,7 @@
                         <th>Collapsible</th>
                         <th>Default Expand</th>
                         <th>Jumlah Menu</th>
-                        <th>Status</th>
+                        <th class="text-center">Status</th>
                         <th style="width: 145px;">Aksi</th>
                     </tr>
                 </thead>
@@ -94,7 +94,7 @@
             <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle">Pinned (Atas)</span>
             {{/if}}
         </td>
-        <td>{{{statusBadge}}}</td>
+        <td class="text-center">{{{statusBadge}}}</td>
         <td>{{{rolesHtml}}}</td>
         <td class="text-nowrap">
             {{#if isAdmin}}
@@ -123,7 +123,7 @@
         <td>{{{collapsibleBadge}}}</td>
         <td>{{{expandedBadge}}}</td>
         <td><span class="badge text-bg-info">{{menuCount}} Menu</span></td>
-        <td>{{{statusBadge}}}</td>
+        <td class="text-center">{{{statusBadge}}}</td>
         <td class="text-nowrap">
             {{#if isAdmin}}
             <button type="button" class="btn btn-outline-primary btn-sm me-1 edit-menu-group-btn" data-id="{{groupId}}">Edit</button>
